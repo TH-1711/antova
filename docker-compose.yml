@@ -1,0 +1,20 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: antova
+      POSTGRES_USER: antova
+      POSTGRES_PASSWORD: ${ANTOVA_DB_PASSWORD:?Chạy npm run setup trước}
+    ports:
+      # 5433 để không đụng PostgreSQL cài sẵn trên máy. Chỉ mở cho máy này.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U antova -d antova"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

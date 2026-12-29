@@ -1,0 +1,39 @@
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
+import { AiHubScreen } from '@/screens/ai-hub/AiHubScreen';
+import { BidManagementScreen } from '@/screens/bid-management/BidManagementScreen';
+import { CompanyProfileScreen } from '@/screens/company-profile/CompanyProfileScreen';
+import { LoginScreen } from '@/screens/login/LoginScreen';
+import { RegisterScreen } from '@/screens/register/RegisterScreen';
+import { RiskRadarScreen } from '@/screens/risk-radar/RiskRadarScreen';
+import { TenderDetailScreen } from '@/screens/tender-detail/TenderDetailScreen';
+import { TenderListScreen } from '@/screens/tender-list/TenderListScreen';
+import { TovabotScreen } from '@/screens/tovabot/TovabotScreen';
+import { GuestOnly, SignedInLayout } from './guards';
+
+// Mỗi screen một route. Thêm screen: tạo thư mục trong src/screens rồi khai báo ở đây.
+const router = createBrowserRouter([
+  {
+    element: <GuestOnly />,
+    children: [
+      { path: '/login', element: <LoginScreen /> },
+      { path: '/register', element: <RegisterScreen /> },
+    ],
+  },
+  {
+    element: <SignedInLayout />,
+    children: [
+      { path: '/tovabot', element: <TovabotScreen /> },
+      { path: '/tenders', element: <TenderListScreen /> },
+      { path: '/tenders/:tenderId', element: <TenderDetailScreen /> },
+      { path: '/bids', element: <BidManagementScreen /> },
+      { path: '/company', element: <CompanyProfileScreen /> },
+      { path: '/risk-radar', element: <RiskRadarScreen /> },
+      { path: '/ai-hub', element: <AiHubScreen /> },
+    ],
+  },
+  { path: '*', element: <Navigate to="/tenders" replace /> },
+]);
+
+export function App() {
+  return <RouterProvider router={router} />;
+}

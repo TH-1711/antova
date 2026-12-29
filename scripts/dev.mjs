@@ -1,0 +1,120 @@
+// Một lệnh chạy cả backend và frontend, có hot reload. Thêm --ai để chạy kèm FastAPI.
+//
+// Backend: chạy thẳng `java` trên target/classes. Khi file đổi, mvnd biên dịch lại; biên dịch xong
+// mới chạm .reloadtrigger để Spring DevTools restart, nên lỗi cú pháp không làm sập app đang chạy.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, watch, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
+import { delimiter, join } from 'node:path';
+import { at, createEnv, fail, killTree, loadEnv, mavenCommand, nodeTool, python, run, start } from './lib.mjs';
+
+const withAi = process.argv.includes('--ai');
+const children = [];
+let stopping = false;
+
+function stop(code = 0) {
+  if (stopping) return;
+  stopping = true;
+  children.forEach(killTree);
+  process.exit(code);
+}
+process.on('SIGINT', () => stop());
+process.on('SIGTERM', () => stop());
+
+const COLORS = { api: 34, web: 32, ai: 35, dev: 36 };
+const log = (tag, text) => process.stdout.write(`\x1b[${COLORS[tag]}m[${tag}]\x1b[0m ${text}\n`);
+
+function serve(tag, command, options) {
+  const child = start(command, options);
+  children.push(child);
+  for (const stream of [child.stdout, child.stderr]) {
+    let rest = '';
+    stream.setEncoding('utf8').on('data', (chunk) => {
+      const lines = (rest + chunk).split(/\r?\n/);
+      rest = lines.pop();
+      lines.forEach((line) => log(tag, line));
+    });
+  }
+  child.on('error', (e) => log(tag, e.message));
+  child.on('exit', (code) => {
+    if (stopping) return;
+    log(tag, `đã dừng (mã ${code}). Tắt phần còn lại.`);
+    stop(1);
+  });
+}
+
+const isOpen = (port) => new Promise((resolve) => {
+  const socket = connect({ port, host: '127.0.0.1' });
+  const done = (open) => { socket.destroy(); resolve(open); };
+  socket.setTimeout(1000, () => done(false)).on('connect', () => done(true)).on('error', () => done(false));
+});
+
+async function ensureDatabase(env) {
+  // Tự khai ANTOVA_DB_URL nghĩa là dùng database khác, không đụng tới Docker.
+  if (env.ANTOVA_DB_URL || (await isOpen(5433))) return;
+  if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
+    fail('Database chưa chạy. Mở Docker Desktop, chờ báo sẵn sàng rồi chạy lại.');
+  }
+  log('dev', 'Đang bật PostgreSQL…');
+  const { status } = spawnSync('docker', ['compose', 'up', '-d', '--wait', 'db'], { cwd: at(), env, stdio: 'inherit' });
+  if (status !== 0) fail('Không bật được PostgreSQL.');
+}
+
+createEnv();
+const env = loadEnv();
+if (!existsSync(at('frontend/node_modules')) || (withAi && !existsSync(python()))) {
+  fail('Chưa cài thư viện. Chạy: npm run setup');
+}
+for (const port of [8080, 5173, ...(withAi ? [8000] : [])]) {
+  if (await isOpen(port)) fail(`Cổng ${port} đang có chương trình khác dùng.`);
+}
+
+const classes = at('backend/target/classes');
+const classpathFile = at('backend/target/dev-classpath.txt');
+const compile = () => run(mavenCommand('-o', '-q', 'compile'), { env });
+
+async function buildBackend() {
+  const { code, output } = await run(
+    mavenCommand('-q', 'compile', 'dependency:build-classpath', '-Dmdep.includeScope=runtime', `-Dmdep.outputFile=${classpathFile}`),
+    { env },
+  );
+  if (code !== 0) fail(`Backend biên dịch lỗi:\n${output}`);
+}
+await Promise.all([ensureDatabase(env), buildBackend()]);
+
+serve('api', [
+  join(env.JAVA_HOME, 'bin', 'java'),
+  '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC', '-Xmx512m', '-Dfile.encoding=UTF-8',
+  '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8',
+  '-cp', [classes, readFileSync(classpathFile, 'utf8').trim()].join(delimiter),
+  'vn.antova.AntovaApplication',
+], { env: { ...env, SPRING_PROFILES_ACTIVE: 'dev' }, cwd: at('backend') });
+serve('web', nodeTool('vite/bin/vite.js'), { cwd: at('frontend') });
+if (withAi) {
+  serve('ai', [python(), '-m', 'uvicorn', 'app.main:app', '--reload', '--reload-dir', 'app', '--host', '127.0.0.1', '--port', '8000'], { cwd: at('ai-service') });
+}
+
+let timer;
+let compiling = false;
+let dirty = false;
+async function recompile() {
+  if (compiling) { dirty = true; return; }
+  compiling = true;
+  do {
+    dirty = false;
+    const began = Date.now();
+    const { code, output } = await compile();
+    if (code === 0) {
+      writeFileSync(join(classes, '.reloadtrigger'), String(Date.now()));
+      log('dev', `Biên dịch xong sau ${((Date.now() - began) / 1000).toFixed(1)}s, backend đang khởi động lại…`);
+    } else {
+      log('dev', `Biên dịch lỗi, backend vẫn chạy bản cũ:\n${output}`);
+    }
+  } while (dirty);
+  compiling = false;
+}
+watch(at('backend/src/main'), { recursive: true }, () => {
+  clearTimeout(timer);
+  timer = setTimeout(recompile, 150);
+});
+log('dev', 'Mở http://127.0.0.1:5173 khi backend báo "Started AntovaApplication". Ctrl+C để tắt hết.');

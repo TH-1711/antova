@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+
+/*
+ * Golden ref cấp 1: token. Nguồn màu, bo góc và font duy nhất của giao diện.
+ * --color-primary sinh ra bg-primary, text-primary, border-primary...
+ */
+@theme {
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+
+  --color-navy: #10234e; /* nền đậm thương hiệu */
+  --color-primary: #1239c5; /* hành động chính, liên kết */
+  --color-canvas: #f4f6fb; /* nền trang */
+  --color-surface: #ffffff; /* nền khối */
+  --color-ink: #10234e; /* chữ chính */
+  --color-muted: #53627b; /* chữ phụ */
+  --color-line: #dce3ef; /* đường kẻ, viền khối */
+  --color-control: #7c8aa5; /* viền ô nhập, đạt tương phản 3:1 */
+  --color-wash: #edf2ff; /* nền mục đang chọn */
+  --color-danger: #aa2941;
+  --color-warning: #925300;
+  --color-success: #057052;
+
+  --radius-control: 10px; /* nút, ô nhập */
+  --radius-panel: 16px; /* khối lớn */
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans text-[15px]/[1.55] antialiased;
+  }
+  h1 {
+    @apply text-2xl font-bold tracking-tight text-balance;
+  }
+  h2 {
+    @apply text-lg font-semibold text-balance;
+  }
+  :focus-visible {
+    @apply outline-primary outline-3 outline-offset-2;
+  }
+  button {
+    @apply cursor-pointer disabled:cursor-not-allowed;
+  }
+}

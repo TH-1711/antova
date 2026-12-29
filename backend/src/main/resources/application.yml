@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: antova
+  datasource:
+    url: ${ANTOVA_DB_URL:jdbc:postgresql://localhost:5433/antova}
+    username: ${ANTOVA_DB_USER:antova}
+    password: ${ANTOVA_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog.yaml
+    # Để trống thì Liquibase chạy mọi context, kể cả dữ liệu mẫu.
+    contexts: prod
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  address: 127.0.0.1
+  port: 8080
+
+antova:
+  jwt:
+    secret: ${ANTOVA_JWT_SECRET}
+  ai:
+    base-url: ${ANTOVA_AI_URL:http://127.0.0.1:8000}

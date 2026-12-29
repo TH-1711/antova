@@ -1,0 +1,9 @@
+spring:
+  liquibase:
+    contexts: demo
+  devtools:
+    restart:
+      # scripts/dev.mjs chạm vào file này sau khi biên dịch xong, nên không restart giữa chừng.
+      trigger-file: .reloadtrigger
+      poll-interval: 300ms
+      quiet-period: 100ms
