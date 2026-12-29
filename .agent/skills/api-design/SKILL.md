@@ -85,6 +85,8 @@ Lỗi nghiệp vụ ném `ApiException` từ logic. Không bắt lỗi trong con
 - Đổi bảng bằng file mới trong `resources/db/changes/`, số thứ tự tăng dần. Không sửa changeset đã commit.
 - SQL phải chạy được trên cả PostgreSQL và H2. Phần riêng của PostgreSQL ghi `dbms:postgresql`.
 - Dữ liệu mẫu ghi `context:demo`.
+- Backend chạy theo UTC, đặt trong `AntovaApplication`. Đổi sang giờ Việt Nam ở frontend.
+- Test dùng H2 nên không thấy lỗi riêng của PostgreSQL. Đổi migration hay kết nối thì chạy `npm run dev` một lần.
 - Khóa ngoại và cột hay lọc phải có index.
 
 ## Test
