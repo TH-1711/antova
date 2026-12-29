@@ -1,6 +1,7 @@
 .env
 node_modules/
 target/
+target-dev/
 dist/
 .venv/
 __pycache__/

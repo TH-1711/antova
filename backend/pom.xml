@@ -17,6 +17,8 @@
   <properties>
     <java.version>21</java.version>
     <archunit.version>1.5.1</archunit.version>
+    <!-- npm run dev đổi sang target-dev, để IDE hay npm test ghi vào target không làm sập app đang chạy. -->
+    <antova.build.directory>target</antova.build.directory>
   </properties>
 
   <dependencies>
@@ -71,6 +73,7 @@
   </dependencies>
 
   <build>
+    <directory>${antova.build.directory}</directory>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

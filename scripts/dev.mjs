@@ -1,6 +1,6 @@
 // Một lệnh chạy cả backend và frontend, có hot reload. Thêm --ai để chạy kèm FastAPI.
 //
-// Backend: chạy thẳng `java` trên target/classes. Khi file đổi, mvnd biên dịch lại; biên dịch xong
+// Backend: chạy thẳng `java` trên target-dev/classes. Khi file đổi, mvnd biên dịch lại; biên dịch xong
 // mới chạm .reloadtrigger để Spring DevTools restart, nên lỗi cú pháp không làm sập app đang chạy.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, watch, writeFileSync } from 'node:fs';
@@ -69,13 +69,16 @@ for (const port of [8080, 5173, ...(withAi ? [8000] : [])]) {
   if (await isOpen(port)) fail(`Cổng ${port} đang có chương trình khác dùng.`);
 }
 
-const classes = at('backend/target/classes');
-const classpathFile = at('backend/target/dev-classpath.txt');
-const compile = () => run(mavenCommand('-o', '-q', 'compile'), { env });
+// Thư mục riêng: extension Java của IDE xóa và dựng lại target/classes bất cứ lúc nào.
+const BUILD_DIR = 'target-dev';
+const inBuildDir = `-Dantova.build.directory=${BUILD_DIR}`;
+const classes = at('backend', BUILD_DIR, 'classes');
+const classpathFile = at('backend', BUILD_DIR, 'dev-classpath.txt');
+const compile = () => run(mavenCommand('-o', '-q', inBuildDir, 'compile'), { env });
 
 async function buildBackend() {
   const { code, output } = await run(
-    mavenCommand('-q', 'compile', 'dependency:build-classpath', '-Dmdep.includeScope=runtime', `-Dmdep.outputFile=${classpathFile}`),
+    mavenCommand('-q', inBuildDir, 'compile', 'dependency:build-classpath', '-DincludeScope=runtime', `-Dmdep.outputFile=${classpathFile}`),
     { env },
   );
   if (code !== 0) fail(`Backend biên dịch lỗi:\n${output}`);

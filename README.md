@@ -18,7 +18,7 @@ Mở http://127.0.0.1:5173 rồi đăng ký một tài khoản. Lần đầu Doc
 ## Hot reload
 
 - **Frontend:** lưu file là trình duyệt cập nhật.
-- **Backend:** lưu file Java thì script biên dịch lại rồi Spring khởi động lại. Biên dịch lỗi thì bản cũ vẫn chạy.
+- **Backend:** lưu file Java thì script biên dịch lại rồi Spring khởi động lại. Biên dịch lỗi thì bản cũ vẫn chạy. Bản dev nằm ở `backend/target-dev`, tách khỏi `target` mà IDE và `npm test` dùng.
 - **FastAPI:** Uvicorn tự nạp lại.
 
 ## Kiểm tra
