@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * Golden ref cấp 1: token. Nguồn màu, bo góc và font duy nhất của giao diện.
+ * Golden ref cấp 1 (global). Nguồn màu, bo góc và font duy nhất của giao diện.
  * --color-primary sinh ra bg-primary, text-primary, border-primary...
  */
 @theme {

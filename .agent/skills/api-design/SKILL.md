@@ -1,47 +1,38 @@
 ---
 name: api-design
-description: Quy ước REST API và kiến trúc backend Spring Boot của ANTOVA. Dùng khi thêm hoặc sửa endpoint, module, service, logic, repo, entity, migration Liquibase, luồng gọi AI, hoặc khi ArchUnit báo lỗi.
+description: Quy ước REST API, backend Spring Boot và AI service FastAPI của ANTOVA. Dùng khi thêm hoặc sửa endpoint, module, service, logic, repo, entity, migration Liquibase; khi sửa bất cứ gì trong ai-service (router, schema Pydantic, ETL, embedding, LLM); khi đổi luồng gọi AI hay hợp đồng JSON giữa hai dịch vụ; hoặc khi ArchUnit báo lỗi.
 metadata:
-  origin: Viết lại từ skill api-design của ECC
+  origin: Viết lại từ skill api-design của ECC, bổ sung theo các nguồn ghi trong .agent/README.md
 ---
 
 # API và backend ANTOVA
 
-## Mẫu chuẩn
+File này là phần chung của hai dịch vụ. Đọc thêm **đúng phần đang sửa**:
 
-Mở mẫu gần nhất và làm theo, trước khi tự nghĩ cách mới.
-
-| Cần làm | Mẫu |
+| Sửa | Đọc thêm |
 |---|---|
-| Đọc danh sách, chi tiết, phân trang | `forecast/` |
-| Ghi dữ liệu, gọi module khác | `account/service/AuthService.java` |
-| Có gọi AI | `aihub/` |
-| Dữ liệu riêng theo công ty | `aihub/repo/ExtractionRepo.java` |
+| `backend/` | [references/spring-boot.md](references/spring-boot.md) |
+| `ai-service/` | [references/fastapi.md](references/fastapi.md) |
+| JSON giữa hai dịch vụ, `AiClient` | Cả hai |
 
-## Module và lớp
+## Bắt đầu từ golden ref
 
-Module: `account`, `company`, `forecast`, `aihub`, `riskradar`. `common` chứa hạ tầng và không biết module nào.
+Mở [golden/backend.md](../../../golden/backend.md), hoặc [golden/ai-service.md](../../../golden/ai-service.md) nếu sửa FastAPI. Chọn mẫu gần nhất rồi làm theo, trước khi tự nghĩ cách mới. Module có `GOLDEN.md` riêng thì file đó thắng mẫu chung.
 
-| Lớp | Việc | Được gọi | `@Transactional` |
-|---|---|---|---|
-| `controller` | Nhận request, kiểm tra đầu vào, trả DTO | service cùng module | Không |
-| `service` | Điều phối một use case, đổi entity thành DTO | logic cùng module, service module khác | Có, là nơi mở transaction |
-| `logic` | Quy tắc nghiệp vụ, tính toán | repo cùng module | `propagation = MANDATORY` |
-| `repo` | Truy vấn | database | `propagation = MANDATORY` |
-| `job` | Gọi FastAPI, chạy nền | `AiClient`, service cùng module | Không |
-| `entity`, `dto` | Dữ liệu | | |
+## Hai dịch vụ, hai vai
 
-- Service không chứa quy tắc nghiệp vụ. Có câu `if` về nghiệp vụ thì chuyển xuống logic.
-- Service chỉ đọc thì dùng `@Transactional(readOnly = true)`.
-- Module khác chỉ được thấy `service` và `dto`. Entity không ra khỏi module.
-- Hai module cần nhau hai chiều thì một chiều dùng sự kiện, vì gọi vòng tròn bị chặn.
-- Repo kế thừa `BaseRepo`, không dùng `JpaRepository`. Hàm có sẵn của `JpaRepository` tự mở transaction nên làm mất tác dụng của `MANDATORY`.
-- Repo con phải tự ghi lại `@Transactional(propagation = Propagation.MANDATORY)`, không thừa hưởng từ `BaseRepo`.
+| | Spring Boot | FastAPI |
+|---|---|---|
+| Ai gọi | Frontend | Chỉ `AiClient` của backend |
+| Đăng nhập, phân quyền | Có | Không, chạy trong mạng nội bộ |
+| Ghi database | Bảng nghiệp vụ | Chỉ schema `ai`: đoạn văn và vector |
+| Trạng thái công việc | Giữ `PENDING`, `DONE`, `FAILED` | Không giữ, nhận việc rồi trả kết quả |
+| Đường dẫn | `/api/v1/...` | `/v1/...` |
+| Thành công | Bọc trong `{"data": ...}` | Trả thẳng schema, không bọc |
+| Lỗi | `{"error": {...}}`, tiếng Việt cho người dùng | Mã HTTP đúng, backend tự báo người dùng |
 
-## Ai sở hữu dữ liệu
-
-- Chỉ Spring Boot ghi bảng nghiệp vụ. FastAPI trả kết quả qua HTTP, logic kiểm tra rồi mới lưu.
-- FastAPI chỉ đọc ghi schema `ai`: đoạn văn và vector. Backend không truy vấn schema này.
+- FastAPI trả kết quả qua HTTP, logic của Spring Boot kiểm tra rồi mới lưu.
+- Backend không truy vấn schema `ai`.
 - Kết quả AI phải có số trang và câu trích. Thiếu thì coi cả lần chạy là lỗi, không tự điền.
 
 ## Luồng gọi AI
@@ -54,24 +45,28 @@ AI có thể chạy hàng chục giây. Gọi trong transaction sẽ giữ kết
 4. Job gọi service để lưu `DONE` hoặc `FAILED`. Mọi lỗi đều phải tới `FAILED`, không để kẹt ở `PENDING`.
 5. Frontend hỏi lại `GET` cho tới khi trạng thái khác `PENDING`.
 
-Thêm loại lệnh AI mới: thêm hàm vào `AiClient`, thêm router vào `ai-service/app`. JSON hai bên dùng camelCase.
+Bấm hai lần không được chạy AI hai lần: đang có lần chạy dở thì trả lại lần đó. Bản ghi `PENDING` quá lâu coi như đã chết và được chạy lại, xem `ExtractionLogic.findRunning`.
+
+Thêm loại lệnh AI mới, theo thứ tự: schema và router trong `ai-service/app`, test hợp đồng, hàm trong `AiClient`, rồi job. JSON hai bên dùng camelCase.
 
 ## REST
 
-- Đường dẫn: `/api/v1/` + danh từ số nhiều, kebab-case. Ví dụ `/api/v1/tenders/{id}/extractions`.
-- JSON camelCase. ID là UUID. Thời gian là ISO-8601 UTC. Tiền là số nguyên VND.
+Áp dụng cho API mà frontend gọi.
+
+- Đường dẫn: `/api/v1/` + danh từ số nhiều, kebab-case. Ví dụ `/api/v1/tenders/{id}/extractions`. Việc không phải thêm, sửa, xóa thì đặt tên thành danh từ: tạo một `extraction`, không phải `/extract`.
+- `GET` không làm đổi dữ liệu. Sửa một phần dùng `PATCH`. `DELETE` trả `204`, không có nội dung; `request` trong `api.ts` đang luôn đọc JSON nên endpoint `DELETE` đầu tiên phải sửa cả chỗ đó.
+- JSON camelCase. ID là UUID. Thời gian là ISO-8601 UTC. Tiền là số nguyên VND. Giá trị cố định viết `UPPER_SNAKE`, như `PENDING`.
 - Thành công: `{"data": ...}` bằng `DataResponse`. Danh sách có thể dài thì dùng `PageResponse`, có `page` từ 1 và `perPage` tối đa 100.
 - Lỗi: `{"error": {"code", "message", "details"}}`. `code` ổn định, viết snake_case. `message` là tiếng Việt cho người dùng đọc.
+- Thêm trường mới vào response thì được. Đổi tên, đổi kiểu hay bỏ trường thì phải sửa frontend cùng lúc.
 
 | Mã | Khi nào |
 |---|---|
-| 200 / 201 / 202 | Đọc / tạo xong / đã nhận, đang chạy nền |
+| 200 / 201 / 202 / 204 | Đọc, sửa / tạo xong / đã nhận, đang chạy nền / đã xóa |
 | 400 | Dữ liệu nhập sai, `details` ghi từng ô |
 | 401 | Thiếu token, token sai, sai mật khẩu |
 | 404 | Không có, hoặc là của công ty khác |
 | 409 | Trùng hoặc sai trạng thái |
-
-Lỗi nghiệp vụ ném `ApiException` từ logic. Không bắt lỗi trong controller, `ApiExceptionHandler` đã lo.
 
 ## Bảo mật
 
@@ -80,24 +75,12 @@ Lỗi nghiệp vụ ném `ApiException` từ logic. Không bắt lỗi trong con
 - Truy vấn dữ liệu riêng luôn lọc theo `companyId` ngay trong repo.
 - Không ghi log mật khẩu, token, giá dự thầu hay nội dung hồ sơ.
 
-## Database
-
-- Đổi bảng bằng file mới trong `resources/db/changes/`, số thứ tự tăng dần. Không sửa changeset đã commit.
-- SQL phải chạy được trên cả PostgreSQL và H2. Phần riêng của PostgreSQL ghi `dbms:postgresql`.
-- Dữ liệu mẫu ghi `context:demo`.
-- Backend chạy theo UTC, đặt trong `AntovaApplication`. Đổi sang giờ Việt Nam ở frontend.
-- Test dùng H2 nên không thấy lỗi riêng của PostgreSQL. Đổi migration hay kết nối thì chạy `npm run dev` một lần.
-- Khóa ngoại và cột hay lọc phải có index.
-
-## Test
-
-- Logic thuần: JUnit, không bật Spring.
-- Cần Spring: thêm vào `ApiTest`, không tạo lớp `@SpringBootTest` mới, vì mỗi lần khởi động thêm mất nhiều giây.
-- Endpoint có dữ liệu riêng phải có test công ty khác nhận `404`.
-
 ## Trước khi báo xong
 
-- [ ] `npm run test:arch` đạt, không nới luật
+- [ ] `npm run test:arch` đạt, không nới luật, đã xử lý cảnh báo do phần mình sửa
+- [ ] Đã nêu theo mẫu nào và khác mẫu ở đâu
 - [ ] `npm test` đạt
 - [ ] Endpoint mới có kiểm tra đầu vào, đúng mã lỗi, đúng vỏ response
-- [ ] Đổi hợp đồng API thì sửa luôn `frontend/src/lib/api.ts`
+- [ ] Danh sách có giới hạn, không truy vấn trong vòng lặp
+- [ ] Đổi API cho frontend thì sửa luôn `frontend/src/lib/api.ts`
+- [ ] Đổi JSON giữa hai dịch vụ thì sửa cả `schemas.py`, `AiClient` và test hợp đồng

@@ -10,6 +10,7 @@ import vn.antova.aihub.dto.ExtractionResponse;
 import vn.antova.aihub.dto.RequirementData;
 import vn.antova.aihub.dto.RequirementResponse;
 import vn.antova.aihub.entity.Extraction;
+import vn.antova.aihub.entity.Requirement;
 import vn.antova.aihub.logic.ExtractionLogic;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.forecast.service.TenderService;
@@ -47,7 +48,7 @@ public class ExtractionService {
 
     @Transactional(readOnly = true)
     public List<ExtractionResponse> list(CurrentUser user, UUID tenderId) {
-        return extractionLogic.list(user.companyId(), tenderId).stream().map(this::toResponse).toList();
+        return toResponses(extractionLogic.list(user.companyId(), tenderId));
     }
 
     /** Job gọi khi AI trả kết quả. */
@@ -60,8 +61,19 @@ public class ExtractionService {
         extractionLogic.fail(extractionId);
     }
 
-    private ExtractionResponse toResponse(Extraction e) {
-        var requirements = extractionLogic.requirementsOf(e.getId()).stream()
+    private ExtractionResponse toResponse(Extraction extraction) {
+        return toResponses(List.of(extraction)).getFirst();
+    }
+
+    private List<ExtractionResponse> toResponses(List<Extraction> extractions) {
+        var requirements = extractionLogic.requirementsOf(extractions.stream().map(Extraction::getId).toList());
+        return extractions.stream()
+                .map(e -> toResponse(e, requirements.getOrDefault(e.getId(), List.of())))
+                .toList();
+    }
+
+    private static ExtractionResponse toResponse(Extraction e, List<Requirement> items) {
+        var requirements = items.stream()
                 .map(r -> new RequirementResponse(
                         r.getId(), r.getName(), r.getCondition(), r.getPageNumber(), r.getQuote(), r.getSeverity()))
                 .toList();

@@ -42,6 +42,10 @@ public class Requirement {
         return id;
     }
 
+    public UUID getExtractionId() {
+        return extractionId;
+    }
+
     public String getName() {
         return name;
     }

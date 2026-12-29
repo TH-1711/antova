@@ -1,0 +1,58 @@
+# Golden ref: frontend
+
+Cách đọc và thứ tự ưu tiên: [README.md](README.md). Lý do của từng quy ước: [ui-design](../.agent/skills/ui-design/SKILL.md).
+
+## Cấp 1: Global
+
+Token nằm trong [tokens.css](../frontend/src/styles/tokens.css):
+
+| Nhóm | Class |
+|---|---|
+| Hành động chính, liên kết | `bg-primary`, `text-primary` |
+| Nền trang, nền khối, mục đang chọn | `bg-canvas`, `bg-surface`, `bg-wash` |
+| Chữ chính, chữ phụ | `text-ink`, `text-muted` |
+| Viền khối, viền ô nhập | `border-line`, `border-control` |
+| Lỗi, cảnh báo, tốt | `danger`, `warning`, `success` |
+| Bo góc nút, bo góc khối | `rounded-control`, `rounded-panel` |
+
+| Cần | Mẫu |
+|---|---|
+| Gọi API, kiểu dữ liệu, lỗi API | [api.ts](../frontend/src/lib/api.ts) |
+| Tải dữ liệu, hỏi lại khi AI đang chạy | [useQuery](../frontend/src/lib/useQuery.ts) |
+| Gửi form, lỗi từng ô | [useSubmit](../frontend/src/lib/useSubmit.ts) |
+| Phiên đăng nhập | [session.ts](../frontend/src/lib/session.ts) |
+| Tiền, ngày, số ngày còn lại | [format.ts](../frontend/src/lib/format.ts) |
+| Khai báo route | [App.tsx](../frontend/src/app/App.tsx) |
+
+## Cấp 2: Component
+
+| Cần | Dùng |
+|---|---|
+| Nút | [Button](../frontend/src/components/Button.tsx) |
+| Ô nhập, ô chọn | [TextField](../frontend/src/components/TextField.tsx), [SelectField](../frontend/src/components/SelectField.tsx) |
+| Bảng, tự xếp thành thẻ trên điện thoại | [DataTable](../frontend/src/components/DataTable.tsx) |
+| Chuyển trang | [Pagination](../frontend/src/components/Pagination.tsx) |
+| Khối nội dung, đầu trang | [Panel](../frontend/src/components/Panel.tsx), [PageHeader](../frontend/src/components/PageHeader.tsx) |
+| Cặp nhãn và giá trị | [DescriptionList](../frontend/src/components/DescriptionList.tsx) |
+| Nhãn trạng thái | [Tag](../frontend/src/components/Tag.tsx) |
+| Lỗi, trạng thái trống | [Alert](../frontend/src/components/Alert.tsx), [EmptyState](../frontend/src/components/EmptyState.tsx) |
+| Hình biểu tượng | [Icon](../frontend/src/components/Icon.tsx) |
+| Khung app, khung đăng nhập | [AppShell](../frontend/src/components/AppShell.tsx), [AuthCard](../frontend/src/components/AuthCard.tsx) |
+
+[ComingSoon](../frontend/src/components/ComingSoon.tsx) chỉ giữ chỗ cho screen chưa dựng, không phải mẫu.
+
+Component có nhiều kiểu thì theo cách khai báo `variant` của [Button](../frontend/src/components/Button.tsx).
+
+## Cấp 3: Loại screen
+
+| Loại | Mẫu | Cách chia file |
+|---|---|---|
+| Form | [register](../frontend/src/screens/register/) | Một file, trạng thái nằm trong `useSubmit` |
+| Danh sách có lọc và phân trang | [tender-list](../frontend/src/screens/tender-list/) | Screen ghép các phần; hook giữ bộ lọc trên URL; form lọc và phần kết quả mỗi thứ một file |
+| Chi tiết, có tác vụ AI chạy nền | [tender-detail](../frontend/src/screens/tender-detail/) | Screen tải bản ghi; mỗi khối có dữ liệu riêng là một Panel kèm hook |
+
+Screen chỉ ghép và chọn trạng thái hiển thị. Có từ ba `useState`, hoặc logic không phải JSX dài hơn phần JSX, thì tách hook.
+
+## Cấp 4: Screen
+
+`GOLDEN.md` trong `frontend/src/screens/<screen>/`. Hiện chưa screen nào có khác biệt.

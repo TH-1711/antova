@@ -13,11 +13,13 @@ class ExtractionRequest(ApiModel):
 
 
 class Requirement(ApiModel):
-    name: str
-    condition: str
+    """Độ dài khớp với cột của bảng requirement bên Spring Boot."""
+
+    name: str = Field(min_length=1, max_length=300)
+    condition: str = Field(min_length=1, max_length=1000)
     page: int = Field(gt=0)
-    quote: str = Field(min_length=1)
-    severity: str
+    quote: str = Field(min_length=1, max_length=2000)
+    severity: str = Field(min_length=1, max_length=50)
 
 
 class ExtractionResult(ApiModel):

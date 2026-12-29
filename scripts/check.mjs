@@ -1,13 +1,15 @@
-// Chạy các bước kiểm tra song song, chỉ in log của bước lỗi.
+// Chạy các bước kiểm tra song song. In log của bước lỗi, và cảnh báo của bước đạt.
 import { at, loadEnv, mavenCommand, nodeTool, python, run } from './lib.mjs';
 
 const frontend = { cwd: at('frontend') };
-const lint = { name: 'Frontend ESLint', command: () => nodeTool('eslint/bin/eslint.js', '.', '--cache', '--cache-location', 'node_modules/.cache/eslint'), options: frontend };
+const lint = { name: 'Frontend ESLint', command: () => nodeTool('eslint/bin/eslint.js', '.', '--cache', '--cache-location', 'node_modules/.cache/eslint'), options: frontend, warns: true };
 const types = { name: 'Frontend kiểu dữ liệu', command: () => nodeTool('typescript/bin/tsc', '--noEmit'), options: frontend };
+const rules = { name: 'Kích thước mã và golden ref', command: () => [process.execPath, at('scripts/check-rules.mjs')], warns: true };
 const TASKS = {
   arch: [{ name: 'Backend ArchUnit', command: () => mavenCommand('-o', 'test', '-Dtest=ArchitectureTest'), java: true }],
   be: [{ name: 'Backend test', command: () => mavenCommand('-o', 'test'), java: true }],
   lint: [lint],
+  rules: [rules],
   fe: [lint, types],
   ai: [{ name: 'FastAPI test', command: () => [python(), '-m', 'pytest', '-q'], options: { cwd: at('ai-service') } }],
   build: [
@@ -26,5 +28,7 @@ const results = await Promise.all(tasks.map(async (t) => {
   return { ...t, code, output };
 }));
 const failed = results.filter((r) => r.code !== 0);
+// Bước có warns chỉ in ra khi có điều cần báo, nên log khác rỗng nghĩa là có cảnh báo.
+for (const w of results.filter((r) => r.code === 0 && r.warns && r.output.trim())) console.log(`\n===== Cảnh báo: ${w.name}\n${w.output.trimEnd()}`);
 for (const f of failed) console.log(`\n===== ${f.name}\n${f.output}`);
 process.exit(failed.length ? 1 : 0);

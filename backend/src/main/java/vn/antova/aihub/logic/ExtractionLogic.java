@@ -2,9 +2,14 @@ package vn.antova.aihub.logic;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,8 +42,25 @@ public class ExtractionLogic {
                 companyId, tenderId, ExtractionStatus.PENDING, Instant.now().minus(STALE_AFTER));
     }
 
+    /** Hai request tới cùng lúc đều qua được findRunning, nên ràng buộc trong database mới là chốt chặn cuối. */
     public Extraction start(UUID companyId, UUID tenderId) {
-        return extractionRepo.save(new Extraction(companyId, tenderId, Instant.now()));
+        releaseStale(companyId, tenderId);
+        try {
+            return extractionRepo.saveAndFlush(new Extraction(companyId, tenderId, Instant.now()));
+        } catch (DataIntegrityViolationException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "extraction_running",
+                    "AI đang đọc HSMT của gói này. Tải lại trang để xem kết quả.");
+        }
+    }
+
+    /** Lần trích đã chết vẫn giữ chỗ. Phải ghi ngay, vì Hibernate chạy insert trước update. */
+    private void releaseStale(UUID companyId, UUID tenderId) {
+        var stale = extractionRepo.findByCompanyIdAndTenderIdAndStatusAndCreatedAtBefore(
+                companyId, tenderId, ExtractionStatus.PENDING, Instant.now().minus(STALE_AFTER));
+        for (var extraction : stale) {
+            extraction.finish(ExtractionStatus.FAILED);
+            extractionRepo.saveAndFlush(extraction);
+        }
     }
 
     /** Của công ty khác thì báo không tìm thấy, để không lộ là bản ghi có tồn tại. */
@@ -51,8 +73,10 @@ public class ExtractionLogic {
         return extractionRepo.findTop20ByCompanyIdAndTenderIdOrderByCreatedAtDesc(companyId, tenderId);
     }
 
-    public List<Requirement> requirementsOf(UUID extractionId) {
-        return requirementRepo.findByExtractionIdOrderByPageNumberAscNameAsc(extractionId);
+    /** Lấy một lần cho nhiều lần trích, gom theo ID của lần trích. */
+    public Map<UUID, List<Requirement>> requirementsOf(Collection<UUID> extractionIds) {
+        return requirementRepo.findByExtractionIdInOrderByPageNumberAscNameAsc(extractionIds).stream()
+                .collect(Collectors.groupingBy(Requirement::getExtractionId));
     }
 
     /** Chỉ giữ yêu cầu có đủ số trang và câu trích. Có câu nào thiếu căn cứ thì cả lần trích là lỗi. */

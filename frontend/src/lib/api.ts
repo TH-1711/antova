@@ -49,32 +49,45 @@ type ErrorBody = {
   error?: { code: string; message: string; details?: { field: string; message: string }[] };
 };
 
-async function request<T>(path: string, { method = 'GET', body, signal }: Options = {}): Promise<T> {
-  const token = getSession()?.token;
-  let response: Response;
+function headersFor(body: unknown, token?: string): Record<string, string> {
+  return {
+    ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
+async function send(path: string, { method = 'GET', body, signal }: Options, token?: string): Promise<Response> {
   try {
-    response = await fetch('/api/v1' + path, {
+    return await fetch('/api/v1' + path, {
       method,
       signal,
-      headers: {
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: headersFor(body, token),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (e) {
     if (signal?.aborted) throw e;
     throw new ApiError('network', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
   }
-  if (response.ok) return (await response.json()) as T;
+}
 
-  const error = ((await response.json().catch(() => ({}))) as ErrorBody).error;
-  if (response.status === 401 && token) signOut();
-  throw new ApiError(
+/** Máy chủ hỏng có thể trả nội dung không phải JSON, khi đó dùng lời báo chung. */
+async function toApiError(response: Response): Promise<ApiError> {
+  const { error } = (await response.json().catch(() => ({}))) as ErrorBody;
+  return new ApiError(
     error?.code ?? 'unknown',
     error?.message ?? 'Máy chủ chưa phản hồi được. Vui lòng thử lại.',
     Object.fromEntries((error?.details ?? []).map((d) => [d.field, d.message])),
   );
+}
+
+async function request<T>(path: string, options: Options = {}): Promise<T> {
+  const token = getSession()?.token;
+  const response = await send(path, options, token);
+  if (response.ok) return (await response.json()) as T;
+
+  const error = await toApiError(response);
+  if (response.status === 401 && token) signOut();
+  throw error;
 }
 
 type Data<T> = { data: T };

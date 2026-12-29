@@ -8,8 +8,8 @@
     "setup": "node scripts/setup.mjs",
     "dev": "node scripts/dev.mjs",
     "dev:all": "node scripts/dev.mjs --ai",
-    "test": "node scripts/check.mjs be fe ai",
-    "test:arch": "node scripts/check.mjs arch lint",
+    "test": "node scripts/check.mjs be fe ai rules",
+    "test:arch": "node scripts/check.mjs arch lint rules",
     "build": "node scripts/check.mjs build"
   }
 }

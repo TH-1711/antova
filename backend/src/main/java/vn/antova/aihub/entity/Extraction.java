@@ -27,6 +27,9 @@ public class Extraction {
 
     private Instant createdAt;
 
+    /** true khi đang chạy, null khi đã xong. Cùng ràng buộc unique, mỗi gói chỉ có một lần đang chạy. */
+    private Boolean running;
+
     protected Extraction() {}
 
     public Extraction(UUID companyId, UUID tenderId, Instant createdAt) {
@@ -34,10 +37,12 @@ public class Extraction {
         this.tenderId = tenderId;
         this.createdAt = createdAt;
         this.status = ExtractionStatus.PENDING;
+        this.running = true;
     }
 
     public void finish(ExtractionStatus result) {
         this.status = result;
+        this.running = null;
     }
 
     public UUID getId() {

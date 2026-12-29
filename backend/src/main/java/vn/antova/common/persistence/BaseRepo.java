@@ -17,6 +17,9 @@ public interface BaseRepo<T, ID> extends Repository<T, ID> {
 
     <S extends T> S save(S entity);
 
+    /** Ghi ngay thay vì chờ commit, để logic bắt được lỗi vi phạm ràng buộc. */
+    <S extends T> S saveAndFlush(S entity);
+
     <S extends T> Iterable<S> saveAll(Iterable<S> entities);
 
     Optional<T> findById(ID id);

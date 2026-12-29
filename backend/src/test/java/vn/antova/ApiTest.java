@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.support.TransactionTemplate;
+import vn.antova.aihub.entity.Extraction;
+import vn.antova.aihub.entity.ExtractionStatus;
+import vn.antova.aihub.logic.ExtractionLogic;
+import vn.antova.aihub.repo.ExtractionRepo;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiClient.ExtractedRequirement;
 import vn.antova.company.entity.Company;
@@ -32,13 +39,23 @@ import vn.antova.company.repo.CompanyRepo;
 @ActiveProfiles("test")
 class ApiTest {
 
-    private static final String TENDER = "/api/v1/tenders/00000000-0000-4000-8000-000000000001";
+    private static final UUID TENDER_ID = UUID.fromString("00000000-0000-4000-8000-000000000001");
+    private static final String TENDER = "/api/v1/tenders/" + TENDER_ID;
 
     @Autowired
     MockMvc mvc;
 
     @Autowired
     CompanyRepo companyRepo;
+
+    @Autowired
+    ExtractionLogic extractionLogic;
+
+    @Autowired
+    ExtractionRepo extractionRepo;
+
+    @Autowired
+    TransactionTemplate tx;
 
     @MockitoBean
     AiClient aiClient;
@@ -107,6 +124,8 @@ class ApiTest {
         assertThat(waitForStatus(location, owner)).isEqualTo("DONE");
         mvc.perform(get(location).header("Authorization", owner))
                 .andExpect(jsonPath("$.data.requirements[0].page").value(51));
+        mvc.perform(get(TENDER + "/extractions").header("Authorization", owner))
+                .andExpect(jsonPath("$.data[0].requirements[0].page").value(51));
         mvc.perform(get(location).header("Authorization", stranger)).andExpect(status().isNotFound());
         mvc.perform(get(TENDER + "/extractions").header("Authorization", stranger))
                 .andExpect(jsonPath("$.data.length()").value(0));
@@ -120,6 +139,24 @@ class ApiTest {
         var location = mvc.perform(post(TENDER + "/extractions").header("Authorization", token))
                 .andReturn().getResponse().getHeader("Location");
         assertThat(waitForStatus(location, token)).isEqualTo("FAILED");
+    }
+
+    @Test
+    void haiRequestCungLucChiMotLanTrichDuocTao() {
+        var company = newCompany();
+        tx.execute(s -> extractionLogic.start(company, TENDER_ID));
+        assertThatThrownBy(() -> tx.execute(s -> extractionLogic.start(company, TENDER_ID)))
+                .hasMessageContaining("AI đang đọc HSMT");
+    }
+
+    @Test
+    void lanTrichBiTreoThiDuocChayLai() {
+        var company = newCompany();
+        var sixMinutesAgo = Instant.now().minus(Duration.ofMinutes(6));
+        var stale = tx.execute(s -> extractionRepo.save(new Extraction(company, TENDER_ID, sixMinutesAgo)));
+        tx.execute(s -> extractionLogic.start(company, TENDER_ID));
+        assertThat(tx.execute(s -> extractionLogic.get(company, stale.getId())).getStatus())
+                .isEqualTo(ExtractionStatus.FAILED);
     }
 
     @Test
@@ -151,6 +188,10 @@ class ApiTest {
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder json(
             String url, String body) {
         return post(url).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    private UUID newCompany() {
+        return tx.execute(s -> companyRepo.save(new Company("Minh An Tech"))).getId();
     }
 
     private static String newEmail() {
