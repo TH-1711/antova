@@ -23,7 +23,7 @@ Mở http://127.0.0.1:5173 rồi đăng ký một tài khoản. Lần đầu Doc
 
 ## Kiểm tra
 
-- `npm run test:arch`: chỉ luật kiến trúc.
+- `npm run test:arch`: luật kiến trúc, kích thước mã và golden ref. Cảnh báo không làm lệnh lỗi.
 - `npm test`: toàn bộ test, không cần Docker.
 - `npm run build`: đóng gói.
 
@@ -33,4 +33,16 @@ Mở http://127.0.0.1:5173 rồi đăng ký một tài khoản. Lần đầu Doc
 - **Database chưa chạy:** mở Docker Desktop, chờ sẵn sàng rồi chạy lại.
 - **Sai mật khẩu database sau khi xóa `.env`:** mật khẩu mới không khớp dữ liệu cũ. Khôi phục `.env` cũ. Nếu chấp nhận mất dữ liệu dev thì chạy `docker compose down -v`.
 
-Quy ước viết mã: [AGENTS.md](AGENTS.md).
+- **Báo "AI đang đọc HSMT của gói này":** gói đó đang có một lần trích chạy dở. Tải lại trang để theo dõi. Lần trích bị treo thì sau 5 phút sẽ chạy lại được.
+
+## Tài liệu
+
+| Cần biết | Đọc |
+|---|---|
+| Luật chung, phạm vi MVP | [AGENTS.md](AGENTS.md) |
+| Mẫu chuẩn để viết mã mới | [golden/README.md](golden/README.md) |
+| REST API, hợp đồng giữa hai dịch vụ | [api-design](.agent/skills/api-design/SKILL.md) |
+| Backend Spring Boot | [spring-boot.md](.agent/skills/api-design/references/spring-boot.md) |
+| AI service FastAPI | [fastapi.md](.agent/skills/api-design/references/fastapi.md) |
+| Giao diện | [ui-design](.agent/skills/ui-design/SKILL.md) |
+| Skill cho agent và nguồn tham khảo | [.agent/README.md](.agent/README.md) |
