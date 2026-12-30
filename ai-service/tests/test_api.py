@@ -34,7 +34,7 @@ def test_risk_scan_matches_backend_contract(client: TestClient, context: dict) -
     assert set(body["warnings"][0]) == {"title", "detail", "severity", "lossCaseId", "page", "quote"}
 
 
-@pytest.mark.parametrize("path", ["requirement-extractions", "drafts", "answers", "risk-scans"])
+@pytest.mark.parametrize("path", ["requirement-extractions", "drafts", "draft-reviews", "answers", "risk-scans"])
 def test_wrong_field_name_is_rejected(client: TestClient, path: str) -> None:
     assert client.post(f"/v1/{path}", json={"code": "IB2500123456"}).status_code == 422
 
