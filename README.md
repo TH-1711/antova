@@ -11,7 +11,7 @@ npm run setup
 npm run dev
 ```
 
-Mở http://127.0.0.1:5173 rồi đăng ký một tài khoản. Lần đầu Docker sẽ tải image `pgvector/pgvector:pg17`.
+Mở http://127.0.0.1:9005 rồi đăng ký một tài khoản. Backend chạy tại `http://127.0.0.1:8085`. Lần đầu Docker sẽ tải image `pgvector/pgvector:pg17`.
 
 `npm run dev:all` chạy thêm FastAPI, cần khi thử mọi phần có AI: **Trích yêu cầu**, **AI Hub**, **TovaBot**, **Radar Rủi Ro**.
 

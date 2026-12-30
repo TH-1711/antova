@@ -2,7 +2,7 @@ spring:
   application:
     name: antova
   datasource:
-    url: ${ANTOVA_DB_URL:jdbc:postgresql://localhost:5433/antova}
+    url: ${ANTOVA_DB_URL:jdbc:postgresql://localhost:5434/antova}
     username: ${ANTOVA_DB_USER:antova}
     password: ${ANTOVA_DB_PASSWORD}
   jpa:
@@ -19,7 +19,7 @@ spring:
 
 server:
   address: 127.0.0.1
-  port: 8080
+  port: 8085
 
 antova:
   jwt:
