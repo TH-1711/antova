@@ -25,8 +25,9 @@ from app.drafts.schemas import (
     PreviousDraft,
     PreviousIssue,
 )
+from app.core.text import without_nul
 from app.model.problem import Problem, ProblemCode
-from app.model.run import ReplyAction, TaskState, TaskStatus, problem_text
+from app.model.run import Answered, ReplyAction, TaskState, TaskStatus, problem_text
 from app.reviews.schemas import ReviewOutput, ReviewTask
 from app.shared import BidContext, Citation
 
@@ -41,9 +42,10 @@ Update = dict[str, Any]
 
 
 class WriteTask(AgentTask):
-    """What the writer gets: the numbered bid, the brief, and what the tools found."""
+    """What the writer gets: the numbered bid, the brief, what the tools found and what the user answered."""
 
     tool_results: dict[str, JsonValue]
+    answers: list[Answered]
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,7 @@ def build_worker(kit: Kit, saver: BaseCheckpointSaver) -> CompiledStateGraph:
     graph.add_edge("write", "check")
     graph.add_conditional_edges("check", after_check, ["write", "review", "wait_user"])
     graph.add_conditional_edges("review", after_review, ["write", "wait_user"])
-    graph.add_conditional_edges("wait_user", after_user, ["write", "collect", END])
+    graph.add_conditional_edges("wait_user", after_user, ["collect", END])
     return graph.compile(checkpointer=saver)
 
 
@@ -85,7 +87,7 @@ def _step(kit: Kit, step: Callable[[Kit, TaskState], Update]) -> Callable[[TaskS
 
 def to_json(update: Update) -> Update:
     """Plain JSON, so saved work still opens after a class is renamed."""
-    return TypeAdapter(Update).dump_python(update, mode="json")
+    return without_nul(TypeAdapter(Update).dump_python(update, mode="json"))
 
 
 def collect(kit: Kit, state: TaskState) -> Update:
@@ -109,6 +111,7 @@ def write(kit: Kit, state: TaskState) -> Update:
         context=_numbered(state.context),
         brief=Brief(preferences=state.notes, can_ask=can_ask, previous=_previous(state)),
         tool_results=state.tool_results,
+        answers=state.answers,
     )
     output = kit.ask(agent.level, _instructions(kit, agent, data.brief), data, AskingOutput if can_ask else AgentOutput)
     asked = output.missing if isinstance(output, AskingOutput) else []
@@ -161,7 +164,8 @@ def after_review(state: TaskState) -> str:
 
 
 def after_user(state: TaskState) -> str:
-    return {ReplyAction.APPROVE: END, ReplyAction.RETURN: "write", ReplyAction.ANSWER: "collect"}[state.action]
+    """Tools run again: a paper may have expired while the draft was waiting."""
+    return END if state.action == ReplyAction.APPROVE else "collect"
 
 
 def _has_blocker(state: TaskState) -> bool:

@@ -29,6 +29,8 @@ def check_input(context: BidContext, notes: list[str]) -> list[Problem]:
 
 def check_draft(context: BidContext, content: str, citations: list[Citation]) -> list[Problem]:
     content = unicodedata.normalize("NFC", content)
+    if not content.strip():
+        return [_blocker(ProblemCode.EMPTY_DRAFT)]
     known = [_requirement_text(r) for r in context.requirements]
     known += [text for text in map(_capability_text, context.capabilities) if not find_bid_prices(text)]
     return [

@@ -33,6 +33,11 @@ class BidPrice:
     lead: str
 
 
+def mentions_bid_price(text: str) -> bool:
+    """For questions: asking for the price is already wrong, with or without an amount."""
+    return re.search(_PRICE, fold(unicodedata.normalize("NFC", text))) is not None
+
+
 def find_bid_prices(text: str, public: Iterable[str] = ()) -> list[BidPrice]:
     """Spans fit the NFC text. Amounts that public texts already contain are not secret."""
     text = unicodedata.normalize("NFC", text)

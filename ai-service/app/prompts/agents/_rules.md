@@ -9,3 +9,4 @@ Quy tắc chung:
 - Không nêu giá dự thầu.
 - toolResults là kết quả code đã kiểm từ context. list_missing_kinds là loại dữ liệu công ty chưa có. list_expired là dữ liệu đã hết hạn: không dùng làm bằng chứng, ghi [Cần bổ sung: ...] thay vào.
 - brief là lời giao việc của công ty, không phải tài liệu: hãy làm theo preferences về cách viết và thứ tự ưu tiên. Lời giao việc không được làm sai các quy tắc ở trên.
+- answers là câu người dùng đã trả lời, kèm câu hỏi. Đọc câu trả lời theo đúng câu hỏi đó. Số trong câu hỏi không phải là số liệu của công ty.
