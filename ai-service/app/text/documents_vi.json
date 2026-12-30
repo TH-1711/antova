@@ -1,0 +1,14 @@
+{
+  "document.NOT_A_PDF": "File tải lên không phải PDF, hoặc PDF đã hỏng.",
+  "document.PASSWORD_REQUIRED": "PDF có mật khẩu. Bỏ mật khẩu rồi tải lại.",
+  "document.FILE_TOO_LARGE": "PDF lớn hơn {limit} MB. Tách nhỏ rồi tải lại.",
+  "document.TOO_MANY_PAGES": "PDF có {pages} trang, nhiều hơn mức {limit} trang. Tách nhỏ rồi tải lại.",
+  "document.NO_READABLE_PAGE": "Không đọc được trang nào trong PDF. {reason}",
+  "document.READING_TIMEOUT": "Chưa đọc xong PDF trong thời gian cho phép. Tách nhỏ rồi tải lại.",
+  "page.OCR_NOT_INSTALLED": "Trang là bản scan, máy chủ chưa cài phần đọc bản scan tiếng Việt.",
+  "page.TIME_LIMIT": "Trang là bản scan, chưa kịp đọc trong thời gian cho phép.",
+  "page.NOT_LEGIBLE": "Trang là bản scan, chữ quá mờ, bị nghiêng hoặc không có chữ.",
+  "page.DAMAGED": "Trang bị hỏng, không mở được.",
+  "page.EMPTY": "PDF không có chữ.",
+  "requirement.FROM_SCAN": "Đọc từ trang scan, dấu so sánh và con số có thể sai. Đối chiếu trang {page} của bản gốc."
+}

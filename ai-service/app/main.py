@@ -13,6 +13,7 @@ from app.llm.client import ClaudeLlm
 from app.requirements.router import router as requirements_router
 from app.reviews.router import router as reviews_router
 from app.risks.router import router as risks_router
+from app.router.document_router import router as document_router
 from app.router.run_router import router as run_router
 from app.service.run_service import open_run_service
 
@@ -30,7 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
-for router in (requirements_router, drafts_router, reviews_router, answers_router, risks_router, run_router):
+for router in (requirements_router, drafts_router, reviews_router, answers_router, risks_router, run_router, document_router):
     app.include_router(router)
 
 

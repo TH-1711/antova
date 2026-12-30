@@ -3,12 +3,14 @@ from app.etl.grounding import require_grounded
 from app.llm.client import Llm
 from app.requirements import mock
 from app.requirements.long_document import extract_long
+from app.requirements.scan import scan_reason, split_scanned
 from app.requirements.schemas import (
     ExtractedRequirement,
     ExtractionOutput,
     ExtractionRequest,
     ExtractionResult,
     Requirement,
+    Unproven,
 )
 from app.shared import Citation
 
@@ -34,7 +36,13 @@ def extract(request: ExtractionRequest, llm: Llm | None) -> ExtractionResult:
     if not output.requirements:
         raise ModelError("AI không tìm thấy yêu cầu nào trong HSMT đã nạp. Kiểm tra lại nội dung.")
     require_grounded([Citation(page=r.page, quote=r.quote) for r in output.requirements], request.pages)
-    return ExtractionResult(mode="API", requirements=_as_result(output.requirements))
+    from_text, from_scan = split_scanned(output.requirements, request.pages, lambda item: item.page)
+    result = ExtractionResult(mode="API", requirements=_as_result(from_text))
+    if from_scan:
+        # Set only when needed, so documents without scans keep the old response.
+        result.needs_review = [Unproven(name=item.name, page=item.page, quote=item.quote, reason=scan_reason(item.page))
+                               for item in from_scan]
+    return result
 
 
 def _as_result(requirements: list[Requirement]) -> list[ExtractedRequirement]:
