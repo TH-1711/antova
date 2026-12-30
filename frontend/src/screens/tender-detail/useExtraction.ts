@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { api } from '@/lib/api';
+import { api, failureOf, latestDone, type Extraction } from '@/lib/api';
 import { useQuery } from '@/lib/useQuery';
+
+const foundIn = (list: Extraction[] = []) => latestDone(list)?.requirements ?? [];
 
 /** Lần trích yêu cầu mới nhất của gói thầu: theo dõi tới khi AI chạy xong, và bắt đầu lần mới. */
 export function useExtraction(tenderId: string) {
@@ -27,12 +29,15 @@ export function useExtraction(tenderId: string) {
     }
   }
 
-  const failure =
-    startError ||
-    error ||
-    (status === 'FAILED' && !starting
-      ? (latest?.failureReason ?? 'AI chưa trích được yêu cầu. Kiểm tra dịch vụ AI rồi chạy lại.')
-      : '');
+  const failure = startError || error || (starting ? '' : failureOf(latest));
 
-  return { latest, loaded: data !== undefined, running: starting || status === 'PENDING', failure, start };
+  return {
+    latest,
+    loaded: data !== undefined,
+    running: starting || status === 'PENDING',
+    failure,
+    /** Yêu cầu của lần trích xong mới nhất, còn đó khi lần mới hơn đang chạy hoặc lỗi. */
+    found: foundIn(data),
+    start,
+  };
 }

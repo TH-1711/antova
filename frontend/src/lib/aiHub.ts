@@ -23,6 +23,9 @@ export type Question = AiRun & {
 /** HSMT dạng chữ đã nạp. pageCount là 0 khi chưa nạp. */
 export type TenderDocument = { pageCount: number; updatedAt: string | null };
 
+/** pageCount là số trang có chữ, nên page có thể lớn hơn pageCount. */
+export type DocumentPage = { page: number; text: string; pageCount: number };
+
 const documentPath = (tenderId: string) => `/tenders/${encodeURIComponent(tenderId)}/document`;
 
 export const aiHubApi = {
@@ -30,6 +33,8 @@ export const aiHubApi = {
     requestData<TenderDocument>(documentPath(tenderId), { signal }),
   saveDocument: (tenderId: string, content: string) =>
     requestData<TenderDocument>(documentPath(tenderId), { method: 'PUT', body: { content } }),
+  documentPage: (tenderId: string, page: number, signal: AbortSignal) =>
+    requestData<DocumentPage>(`${documentPath(tenderId)}/pages/${page}`, { signal }),
   drafts: (bidId: string, signal: AbortSignal) => requestData<Draft[]>(`/bids/${bidId}/drafts`, { signal }),
   requestDraft: (bidId: string, kind: DraftKind) =>
     requestData<Draft>(`/bids/${bidId}/drafts`, { method: 'POST', body: { kind } }),

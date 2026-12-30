@@ -72,7 +72,7 @@ public class ExtractionService {
     @Transactional(readOnly = true)
     public List<RequirementResponse> latestRequirements(CurrentUser user, UUID tenderId) {
         return extractionLogic.latestRequirements(user.companyId(), tenderId).stream()
-                .map(ExtractionService::toResponse)
+                .map(RequirementService::toResponse)
                 .toList();
     }
 
@@ -88,15 +88,10 @@ public class ExtractionService {
     }
 
     private static ExtractionResponse toResponse(Extraction e, List<Requirement> items) {
-        var requirements = items.stream().map(ExtractionService::toResponse).toList();
+        var requirements = items.stream().map(RequirementService::toResponse).toList();
         var mode = e.getAiMode() == null ? null : e.getAiMode().name();
         return new ExtractionResponse(
                 e.getId(), e.getTenderId(), e.getStatus().name(), mode, e.getFailureReason(), e.getCreatedAt(),
                 requirements);
-    }
-
-    private static RequirementResponse toResponse(Requirement r) {
-        return new RequirementResponse(
-                r.getId(), r.getName(), r.getCondition(), r.getPageNumber(), r.getQuote(), r.getSeverity());
     }
 }

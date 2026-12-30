@@ -9,6 +9,8 @@ const PATHS = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   back: 'M12 19l-7-7 7-7M19 12H5',
+  next: 'M12 5l7 7-7 7M5 12h14',
+  check: 'M20 6 9 17l-5-5',
 } as const;
 
 export type IconName = keyof typeof PATHS;

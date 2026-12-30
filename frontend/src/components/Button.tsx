@@ -5,6 +5,10 @@ const STYLES = {
   secondary: 'border border-control bg-surface text-ink hover:border-primary',
 };
 
+/** Dáng nút, dùng chung cho Button và LinkButton. */
+export const buttonClass = (variant: keyof typeof STYLES) =>
+  `rounded-control inline-flex min-h-11 items-center justify-center gap-2 px-4 font-semibold transition-colors ${STYLES[variant]}`;
+
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Mỗi vùng màn hình chỉ có một nút primary. */
   variant?: keyof typeof STYLES;
@@ -27,7 +31,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || busy}
-      className={`rounded-control inline-flex min-h-11 items-center justify-center gap-2 px-4 font-semibold transition-colors disabled:opacity-60 ${STYLES[variant]} ${className}`}
+      className={`${buttonClass(variant)} disabled:opacity-60 ${className}`}
       {...rest}
     >
       {busy ? busyLabel : children}

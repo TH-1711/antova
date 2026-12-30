@@ -1,16 +1,15 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Alert } from '@/components/Alert';
+import { BackLink } from '@/components/BackLink';
 import { Button } from '@/components/Button';
 import { DescriptionList } from '@/components/DescriptionList';
-import { Icon } from '@/components/Icon';
-import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { api } from '@/lib/api';
 import { daysLeft, formatDateTime, formatMoney } from '@/lib/format';
 import { useQuery } from '@/lib/useQuery';
-import { BidAction } from './BidAction';
 import { DocumentPanel } from './DocumentPanel';
 import { RequirementsPanel } from './RequirementsPanel';
+import { TenderHeader } from './TenderHeader';
 
 export function TenderDetailScreen() {
   const { tenderId = '' } = useParams();
@@ -18,10 +17,7 @@ export function TenderDetailScreen() {
 
   return (
     <>
-      <Link to="/tenders" className="text-primary inline-flex items-center gap-2 font-semibold hover:underline">
-        <Icon name="back" />
-        Thông tin thầu
-      </Link>
+      <BackLink to="/tenders">Thông tin thầu</BackLink>
       {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
       {!tender && !error && (
         <p role="status" className="text-muted py-12 text-center">
@@ -30,7 +26,7 @@ export function TenderDetailScreen() {
       )}
       {tender && (
         <>
-          <PageHeader title={tender.name} description={tender.code} action={<BidAction tenderId={tender.id} />} />
+          <TenderHeader tender={tender} />
           <Panel title="Thông tin chung">
             <DescriptionList
               items={[
