@@ -13,7 +13,18 @@ npm run dev
 
 Mở http://127.0.0.1:5173 rồi đăng ký một tài khoản. Lần đầu Docker sẽ tải image `pgvector/pgvector:pg17`.
 
-`npm run dev:all` chạy thêm FastAPI, cần khi thử nút **Trích yêu cầu**.
+`npm run dev:all` chạy thêm FastAPI, cần khi thử mọi phần có AI: **Trích yêu cầu**, **AI Hub**, **TovaBot**, **Radar Rủi Ro**.
+
+## Hai chế độ AI
+
+| `ANTOVA_AI_MODE` | AI làm gì |
+|---|---|
+| `mock` (mặc định) | Trả dữ liệu mẫu, không ra mạng, không tốn tiền. Giao diện ghi rõ "Dữ liệu mẫu" |
+| `api` | Gọi Claude thật bằng khóa trong `ANTOVA_LLM_API_KEY`. Có tính phí |
+
+Đặt trong `.env` rồi chạy lại `npm run dev:all`. Chọn `api` mà thiếu khóa thì FastAPI không khởi động, không tự lùi về mẫu.
+
+Chế độ `api` gửi nội dung HSMT và năng lực công ty tới Anthropic, sau khi che số điện thoại, email và số căn cước. Tên người và số tiền vẫn được gửi. Ở chế độ này phải nạp HSMT trước, trong trang chi tiết gói thầu. Hiện chỉ nhận chữ (.txt), chưa đọc PDF.
 
 ## Hot reload
 

@@ -4,5 +4,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/** aiMode trống khi chưa xong. failureReason trống khi không có lời giải thích cụ thể. */
 public record ExtractionResponse(
-        UUID id, UUID tenderId, String status, Instant createdAt, List<RequirementResponse> requirements) {}
+        UUID id,
+        UUID tenderId,
+        String status,
+        String aiMode,
+        String failureReason,
+        Instant createdAt,
+        List<RequirementResponse> requirements) {}

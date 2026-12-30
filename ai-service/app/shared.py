@@ -1,0 +1,59 @@
+"""Kiểu dùng chung giữa các tính năng. Tên trường JSON khớp với DTO mà backend gửi sang."""
+
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
+
+Mode = Literal["MOCK", "API"]
+
+
+class ApiModel(BaseModel):
+    """JSON dùng camelCase để khớp với backend, Python vẫn dùng snake_case."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+class Page(ApiModel):
+    """Một trang HSMT dạng chữ."""
+
+    page: int = Field(gt=0)
+    text: str
+
+
+class Citation(ApiModel):
+    page: int = Field(gt=0)
+    quote: str = Field(min_length=1, max_length=2000)
+
+
+class Tender(ApiModel):
+    code: str
+    name: str
+    investor: str
+    category: str
+
+
+class SourcedRequirement(ApiModel):
+    """Yêu cầu đã trích ở lần chạy trước, kèm căn cứ."""
+
+    name: str
+    condition: str
+    page: int = Field(gt=0)
+    quote: str
+
+
+class Capability(ApiModel):
+    kind: str
+    name: str
+    detail: str = ""
+    amount: int | None = None
+    expires_on: date | None = None
+
+
+class BidContext(ApiModel):
+    """Những gì đã biết về một gói đang dự thầu. Khớp với record BidContext của backend."""
+
+    tender: Tender
+    requirements: list[SourcedRequirement]
+    capabilities: list[Capability]

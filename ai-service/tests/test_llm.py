@@ -1,0 +1,91 @@
+"""Kiểm tra request gửi tới Claude và cách đọc trả lời, không ra mạng."""
+
+import json
+
+import httpx
+import pytest
+
+from app.config import Settings, load_settings
+from app.errors import ModelError, ModelTimeout
+from app.llm.client import ClaudeLlm
+from app.llm.masking import mask
+from app.requirements.schemas import ExtractionOutput
+from app.risks.schemas import RiskOutput
+from app.llm.schema import strict_schema
+from app.shared import Page
+
+DATA = Page(page=1, text="Gọi 0912 345 678")
+
+
+def llm(handler) -> ClaudeLlm:
+    return ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), httpx.MockTransport(handler))
+
+
+def reply(stop_reason: str, text: str = '{"requirements": []}') -> httpx.Response:
+    return httpx.Response(200, json={"stop_reason": stop_reason, "content": [{"type": "text", "text": text}]})
+
+
+def test_request_is_masked_and_structured() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return reply("end_turn")
+
+    assert llm(handler).ask("Trích", DATA, ExtractionOutput).requirements == []
+    body = json.loads(seen[0].content)
+    assert seen[0].headers["x-api-key"] == "khoa-gia"
+    assert "0912" not in body["messages"][0]["content"]
+    assert body["output_config"]["format"]["type"] == "json_schema"
+
+
+@pytest.mark.parametrize(("response", "message"), [
+    (httpx.Response(401), "Khóa API"),
+    (httpx.Response(429), "quá tải"),
+    (httpx.Response(500), "gặp lỗi"),
+    (httpx.Response(200, text="<html>"), "không đọc được"),
+    (reply("refusal"), "từ chối"),
+    (reply("max_tokens"), "bị cắt"),
+    (reply("schema_enforcement_failed"), "đúng mẫu"),
+    (reply("end_turn", "{}"), "đúng mẫu"),
+])
+def test_bad_replies_become_named_errors(response: httpx.Response, message: str) -> None:
+    with pytest.raises(ModelError, match=message):
+        llm(lambda _: response).ask("Trích", DATA, ExtractionOutput)
+
+
+def test_timeout_has_its_own_error() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("chậm", request=request)
+
+    with pytest.raises(ModelTimeout):
+        llm(handler).ask("Trích", DATA, ExtractionOutput)
+
+
+def test_schema_keeps_fields_but_drops_unsupported_limits() -> None:
+    schema = strict_schema(RiskOutput)
+    warning = schema["$defs"]["Warning"]
+    assert set(warning["required"]) == {"title", "detail", "severity", "lossCaseId", "page", "quote"}
+    assert warning["additionalProperties"] is False
+    assert "maxLength" not in json.dumps(schema)
+    assert "exclusiveMinimum" not in json.dumps(schema)
+
+
+def test_mask_leaves_money_and_tender_code() -> None:
+    kept = "Gói IB2500123456 giá 1.000.000.000.000 VND, tối thiểu 900.000.000 VND"
+    assert mask(kept) == kept
+    assert mask("a.b@c.vn, +84 912345678, 001234567890") == "[đã che], [đã che], [đã che]"
+
+
+def test_settings_default_to_mock_and_reject_bad_values() -> None:
+    assert load_settings({}).mode == "mock"
+    assert "bi-mat" not in repr(load_settings({"ANTOVA_AI_MODE": "api", "ANTOVA_LLM_API_KEY": "bi-mat"}))
+    for env in ({"ANTOVA_AI_MODE": "api"}, {"ANTOVA_AI_MODE": "that"}):
+        with pytest.raises(RuntimeError):
+            load_settings(env)
+
+
+def test_masking_keeps_ids_but_hides_personal_numbers() -> None:
+    uuid = "3f2504e0-4f89-11d3-9a0c-012345678901"
+    assert mask(uuid) == uuid
+    assert mask("CCCD 012345678901, a@b.vn, +84 912 345 678") == "CCCD [đã che], [đã che], [đã che]"

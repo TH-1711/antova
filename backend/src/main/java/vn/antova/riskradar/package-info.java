@@ -1,2 +1,2 @@
-/** Module 3, Risk Radar: ca trượt cũ, mẫu kiểm, cảnh báo. Chưa dựng, thêm lớp theo mẫu của module aihub. */
+/** Module 3, Risk Radar: ca trượt cũ, mẫu kiểm, cảnh báo. */
 package vn.antova.riskradar;

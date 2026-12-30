@@ -12,6 +12,7 @@ Cách đọc và thứ tự ưu tiên: [README.md](README.md). Lý do của từ
 | Endpoint không cần token | [SecurityConfig](../backend/src/main/java/vn/antova/common/security/SecurityConfig.java) |
 | Gốc của mọi repo | [BaseRepo](../backend/src/main/java/vn/antova/common/persistence/BaseRepo.java) |
 | Gọi FastAPI | [AiClient](../backend/src/main/java/vn/antova/common/ai/AiClient.java) |
+| Lần chạy AI trên một gói đang dự thầu: trạng thái, chống chạy trùng, lọc theo công ty | Kế thừa [BidRun](../backend/src/main/java/vn/antova/common/persistence/BidRun.java), [BidRunRepo](../backend/src/main/java/vn/antova/common/persistence/BidRunRepo.java), [BidRunLogic](../backend/src/main/java/vn/antova/common/persistence/BidRunLogic.java) như [Question](../backend/src/main/java/vn/antova/aihub/entity/Question.java), [QuestionRepo](../backend/src/main/java/vn/antova/aihub/repo/QuestionRepo.java), [QuestionLogic](../backend/src/main/java/vn/antova/aihub/logic/QuestionLogic.java) |
 
 ## Cấp 2: Layer
 

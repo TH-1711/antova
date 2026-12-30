@@ -7,7 +7,7 @@ Cách đọc và thứ tự ưu tiên: [README.md](README.md). Hợp đồng v�
 | Cần | Mẫu |
 |---|---|
 | Khai báo app và gắn router | [main.py](../ai-service/app/main.py) |
-| JSON camelCase, Python snake_case | `ApiModel` trong [schemas.py](../ai-service/app/requirements/schemas.py) |
+| JSON camelCase, Python snake_case | `ApiModel` trong [shared.py](../ai-service/app/shared.py) |
 
 ## Cấp 2: Layer
 

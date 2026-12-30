@@ -1,5 +1,14 @@
-import { ComingSoon } from '@/components/ComingSoon';
+import { BidPicker } from '@/components/BidPicker';
+import { PageHeader } from '@/components/PageHeader';
+import { useBidChoice } from '@/lib/useBidChoice';
+import { Conversation } from './Conversation';
 
 export function TovabotScreen() {
-  return <ComingSoon title="TovaBot" plan="Hỏi đáp về gói thầu và hồ sơ, mỗi câu trả lời có dẫn nguồn." />;
+  const choice = useBidChoice();
+  return (
+    <>
+      <PageHeader title="TovaBot" description="Hỏi về gói thầu và hồ sơ. Mỗi câu trả lời có dẫn nguồn để bạn kiểm tra." />
+      <BidPicker {...choice}>{(bid) => <Conversation key={bid.id} bidId={bid.id} />}</BidPicker>
+    </>
+  );
 }

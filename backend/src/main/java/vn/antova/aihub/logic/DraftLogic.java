@@ -1,0 +1,81 @@
+package vn.antova.aihub.logic;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import vn.antova.aihub.dto.BidContext;
+import vn.antova.aihub.dto.CitationData;
+import vn.antova.aihub.entity.Citation;
+import vn.antova.aihub.entity.Draft;
+import vn.antova.aihub.entity.DraftKind;
+import vn.antova.aihub.entity.DraftReview;
+import vn.antova.aihub.repo.CitationRepo;
+import vn.antova.aihub.repo.DraftRepo;
+import vn.antova.common.persistence.AiMode;
+import vn.antova.common.persistence.BidRunLogic;
+import vn.antova.common.persistence.RunStatus;
+import vn.antova.common.web.ApiException;
+
+@Component
+@Transactional(propagation = Propagation.MANDATORY)
+public class DraftLogic extends BidRunLogic<Draft> {
+
+    private final CitationRepo citationRepo;
+
+    public DraftLogic(DraftRepo draftRepo, CitationRepo citationRepo) {
+        super(draftRepo);
+        this.citationRepo = citationRepo;
+    }
+
+    /** Bản nháp nào cũng phải dẫn về yêu cầu của HSMT, nên chưa trích yêu cầu thì chưa soạn được. */
+    public Draft start(UUID companyId, UUID bidId, String kind, BidContext context) {
+        if (context.requirements().isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "no_requirements",
+                    "Gói này chưa có yêu cầu nào. Mở gói thầu, bấm Trích yêu cầu rồi quay lại.");
+        }
+        return insert(new Draft(companyId, bidId, parseKind(kind), Instant.now()));
+    }
+
+    public void complete(UUID id, AiMode mode, String content, List<CitationData> citations) {
+        var draft = findPending(id).orElse(null);
+        if (draft == null) {
+            return;
+        }
+        if (citations.isEmpty() || !citations.stream().allMatch(CitationData::hasSource)) {
+            draft.fail("AI trả bản nháp thiếu căn cứ.");
+            return;
+        }
+        citationRepo.saveAll(citations.stream().map(c -> Citation.ofDraft(id, c.page(), c.quote())).toList());
+        draft.complete(mode, content);
+    }
+
+    public Draft review(UUID companyId, UUID id, boolean approved, String note) {
+        var draft = get(companyId, id);
+        if (draft.getStatus() != RunStatus.DONE) {
+            throw new ApiException(HttpStatus.CONFLICT, "draft_not_ready", "Bản nháp này chưa soạn xong.");
+        }
+        draft.review(approved ? DraftReview.APPROVED : DraftReview.REJECTED, note == null ? "" : note.strip());
+        return draft;
+    }
+
+    /** Lấy một lần cho nhiều bản nháp, gom theo ID của bản nháp. */
+    public Map<UUID, List<Citation>> citationsOf(Collection<UUID> draftIds) {
+        return citationRepo.findByDraftIdInOrderByPageNumberAscIdAsc(draftIds).stream()
+                .collect(Collectors.groupingBy(Citation::getDraftId));
+    }
+
+    private static DraftKind parseKind(String kind) {
+        try {
+            return DraftKind.valueOf(kind);
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "unknown_kind", "Mục hồ sơ không hợp lệ.");
+        }
+    }
+}

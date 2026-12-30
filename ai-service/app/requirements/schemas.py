@@ -1,15 +1,11 @@
-from pydantic import BaseModel, ConfigDict, Field
-from pydantic.alias_generators import to_camel
+from pydantic import Field
 
-
-class ApiModel(BaseModel):
-    """JSON dùng camelCase để khớp với backend, Python vẫn dùng snake_case."""
-
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+from app.shared import ApiModel, Mode, Page
 
 
 class ExtractionRequest(ApiModel):
     tender_code: str = Field(min_length=1, max_length=30)
+    pages: list[Page] = []
 
 
 class Requirement(ApiModel):
@@ -22,5 +18,11 @@ class Requirement(ApiModel):
     severity: str = Field(min_length=1, max_length=50)
 
 
-class ExtractionResult(ApiModel):
+class ExtractionOutput(ApiModel):
+    """Phần mô hình phải trả."""
+
     requirements: list[Requirement]
+
+
+class ExtractionResult(ExtractionOutput):
+    mode: Mode

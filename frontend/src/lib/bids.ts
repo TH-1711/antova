@@ -1,0 +1,40 @@
+import { request, requestData, type Page, type Tender } from '@/lib/api';
+
+export type BidStatus = 'SAVED' | 'PREPARING' | 'SUBMITTED' | 'WON' | 'LOST';
+
+export type Bid = {
+  id: string;
+  tender: Tender;
+  status: BidStatus;
+  /** Backend quyết định được chuyển tới đâu. */
+  nextStatuses: BidStatus[];
+  updatedAt: string;
+};
+
+export const BID_STATUS = {
+  SAVED: { label: 'Đã lưu', tone: 'neutral' },
+  PREPARING: { label: 'Đang soạn', tone: 'info' },
+  SUBMITTED: { label: 'Đã nộp', tone: 'warning' },
+  WON: { label: 'Trúng thầu', tone: 'success' },
+  LOST: { label: 'Trượt thầu', tone: 'danger' },
+} as const satisfies Record<BidStatus, { label: string; tone: string }>;
+
+export const bidApi = {
+  list: (query: { status: string; page: number; perPage: number }, signal: AbortSignal) =>
+    request<Page<Bid>>(
+      '/bids?' +
+        new URLSearchParams({
+          status: query.status,
+          page: String(query.page),
+          perPage: String(query.perPage),
+        }).toString(),
+      { signal },
+    ),
+  /** Rỗng khi công ty chưa theo gói này. */
+  ofTender: (tenderId: string, signal: AbortSignal) =>
+    requestData<Bid[]>(`/tenders/${encodeURIComponent(tenderId)}/bids`, { signal }),
+  create: (tenderId: string) =>
+    requestData<Bid>(`/tenders/${encodeURIComponent(tenderId)}/bids`, { method: 'POST' }),
+  move: (id: string, status: BidStatus) => requestData<Bid>(`/bids/${id}`, { method: 'PATCH', body: { status } }),
+  remove: (id: string) => request<void>(`/bids/${id}`, { method: 'DELETE' }),
+};

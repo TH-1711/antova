@@ -1,0 +1,68 @@
+"""Chế độ api với mô hình giả: chỉ kết quả có căn cứ mới được trả về."""
+
+from fastapi.testclient import TestClient
+
+PAGES = [{"page": 3, "text": "Bảo lãnh dự thầu có\n hiệu lực 150 ngày. Liên hệ a@b.vn"}]
+
+
+def extraction(page: int, quote: str) -> dict:
+    return {"requirements": [
+        {"name": "Bảo lãnh", "condition": "150 ngày", "page": page, "quote": quote, "severity": "Gây loại"},
+    ]}
+
+
+def extract(client: TestClient, pages: list) -> object:
+    return client.post("/v1/requirement-extractions", json={"tenderCode": "IB1", "pages": pages})
+
+
+def test_quote_on_the_right_page_is_accepted(client: TestClient, use_llm) -> None:
+    use_llm(extraction(3, "bảo lãnh dự thầu có hiệu lực 150 ngày"))
+    body = extract(client, PAGES).json()
+    assert body["mode"] == "API"
+    assert body["requirements"][0]["page"] == 3
+
+
+def test_masked_quote_is_accepted(client: TestClient, use_llm) -> None:
+    use_llm(extraction(3, "Liên hệ [đã che]"))
+    assert extract(client, PAGES).status_code == 200
+
+
+def test_invented_quote_or_wrong_page_is_rejected(client: TestClient, use_llm) -> None:
+    for reply in (extraction(3, "hiệu lực 180 ngày"), extraction(4, "hiệu lực 150 ngày")):
+        use_llm(reply)
+        response = extract(client, PAGES)
+        assert response.status_code == 502
+        assert "câu trích" in response.json()["detail"]
+
+
+def test_missing_document_is_reported(client: TestClient, use_llm) -> None:
+    use_llm(extraction(3, "x"))
+    response = extract(client, [])
+    assert response.status_code == 422
+    assert "HSMT" in response.json()["detail"]
+
+
+def test_answer_without_source_is_rejected(client: TestClient, use_llm, context: dict) -> None:
+    body = {"question": "Cần gì?", "context": context, "pages": PAGES}
+    use_llm({"found": True, "answer": "Có", "citations": []})
+    assert client.post("/v1/answers", json=body).status_code == 502
+    use_llm({"found": False, "answer": "Không thấy", "citations": []})
+    assert client.post("/v1/answers", json=body).json()["found"] is False
+
+
+def test_draft_must_cite_given_requirements(client: TestClient, use_llm, context: dict) -> None:
+    body = {"kind": "CAPABILITY", "context": context}
+    use_llm({"content": "Nội dung", "citations": [{"page": 51, "quote": "quy mô tối thiểu"}]})
+    assert client.post("/v1/drafts", json=body).json()["mode"] == "API"
+    use_llm({"content": "Nội dung", "citations": [{"page": 9, "quote": "quy mô tối thiểu"}]})
+    assert client.post("/v1/drafts", json=body).status_code == 502
+
+
+def test_risk_must_reference_known_case(client: TestClient, use_llm, context: dict) -> None:
+    case = {"id": "l1", "title": "Ca A", "category": "Phần mềm", "reason": "Thiếu", "lesson": "Đủ"}
+    warning = {"title": "a", "detail": "b", "severity": "HIGH", "page": 51, "quote": "quy mô tối thiểu"}
+    body = {"context": context, "lossCases": [case]}
+    use_llm({"warnings": [warning | {"lossCaseId": "l1"}]})
+    assert client.post("/v1/risk-scans", json=body).status_code == 200
+    use_llm({"warnings": [warning | {"lossCaseId": "khác"}]})
+    assert client.post("/v1/risk-scans", json=body).status_code == 502

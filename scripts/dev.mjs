@@ -94,7 +94,10 @@ serve('api', [
 ], { env: { ...env, SPRING_PROFILES_ACTIVE: 'dev' }, cwd: at('backend') });
 serve('web', nodeTool('vite/bin/vite.js'), { cwd: at('frontend') });
 if (withAi) {
-  serve('ai', [python(), '-m', 'uvicorn', 'app.main:app', '--reload', '--reload-dir', 'app', '--host', '127.0.0.1', '--port', '8000'], { cwd: at('ai-service') });
+  // Chỉ đưa cấu hình AI cho FastAPI, không đưa mật khẩu database hay khóa JWT trong .env.
+  const aiEnv = Object.fromEntries(Object.entries(env).filter(([name]) => /^ANTOVA_(AI|LLM)_/.test(name)));
+  log('dev', `AI chạy ở chế độ ${aiEnv.ANTOVA_AI_MODE || 'mock'}.`);
+  serve('ai', [python(), '-m', 'uvicorn', 'app.main:app', '--reload', '--reload-dir', 'app', '--host', '127.0.0.1', '--port', '8000'], { cwd: at('ai-service'), env: { ...process.env, ...aiEnv } });
 }
 
 let timer;
