@@ -1,5 +1,7 @@
 package vn.antova.forecast.logic;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -27,6 +29,10 @@ public class TenderLogic {
 
     public Tender get(UUID id) {
         return tenderRepo.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy gói thầu."));
+    }
+
+    public List<Tender> getAll(Collection<UUID> ids) {
+        return tenderRepo.findByIdIn(ids);
     }
 
     /** Ký tự % và _ người dùng gõ phải được hiểu là chữ thường, không phải ký tự đại diện. */

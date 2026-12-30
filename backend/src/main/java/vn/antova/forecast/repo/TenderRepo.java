@@ -1,5 +1,7 @@
 package vn.antova.forecast.repo;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +13,8 @@ import vn.antova.forecast.entity.Tender;
 
 @Transactional(propagation = Propagation.MANDATORY)
 public interface TenderRepo extends BaseRepo<Tender, UUID> {
+
+    List<Tender> findByIdIn(Collection<UUID> ids);
 
     @Query("""
             select t from Tender t

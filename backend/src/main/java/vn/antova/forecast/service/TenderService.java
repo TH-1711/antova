@@ -1,6 +1,9 @@
 package vn.antova.forecast.service;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +27,11 @@ public class TenderService {
 
     public TenderResponse get(UUID id) {
         return toResponse(tenderLogic.get(id));
+    }
+
+    /** Lấy nhiều gói một lần, gom theo ID. */
+    public Map<UUID, TenderResponse> getAll(Collection<UUID> ids) {
+        return tenderLogic.getAll(ids).stream().collect(Collectors.toMap(Tender::getId, TenderService::toResponse));
     }
 
     private static TenderResponse toResponse(Tender t) {

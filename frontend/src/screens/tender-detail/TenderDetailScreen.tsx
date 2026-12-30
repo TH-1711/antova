@@ -8,6 +8,7 @@ import { Panel } from '@/components/Panel';
 import { api } from '@/lib/api';
 import { daysLeft, formatDateTime, formatMoney } from '@/lib/format';
 import { useQuery } from '@/lib/useQuery';
+import { BidAction } from './BidAction';
 import { RequirementsPanel } from './RequirementsPanel';
 
 export function TenderDetailScreen() {
@@ -28,7 +29,7 @@ export function TenderDetailScreen() {
       )}
       {tender && (
         <>
-          <PageHeader title={tender.name} description={tender.code} />
+          <PageHeader title={tender.name} description={tender.code} action={<BidAction tenderId={tender.id} />} />
           <Panel title="Thông tin chung">
             <DescriptionList
               items={[
