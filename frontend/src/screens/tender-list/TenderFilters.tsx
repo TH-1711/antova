@@ -1,12 +1,10 @@
 import { Button } from '@/components/Button';
 import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
+import { CATEGORIES } from '@/lib/categories';
 import type { TenderFilterValues } from './useTenderFilters';
 
-const CATEGORIES = [
-  { value: '', label: 'Tất cả lĩnh vực' },
-  ...['Phần mềm', 'Thiết bị', 'Dịch vụ', 'Xây lắp'].map((c) => ({ value: c, label: c })),
-];
+const OPTIONS = [{ value: '', label: 'Tất cả lĩnh vực' }, ...CATEGORIES];
 
 type Props = { filters: TenderFilterValues; onChange: (next: Partial<TenderFilterValues>) => void };
 
@@ -24,7 +22,7 @@ export function TenderFilters({ filters: { q, category }, onChange }: Props) {
       <TextField label="Tìm gói thầu" name="q" type="search" defaultValue={q} maxLength={200} placeholder="Mã, tên gói, chủ đầu tư" />
       <SelectField
         label="Lĩnh vực"
-        options={CATEGORIES}
+        options={OPTIONS}
         value={category}
         onChange={(e) => onChange({ category: e.target.value })}
       />

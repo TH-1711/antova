@@ -1,0 +1,46 @@
+package vn.antova.riskradar.service;
+
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.antova.common.security.CurrentUser;
+import vn.antova.riskradar.dto.LossCaseRequest;
+import vn.antova.riskradar.dto.LossCaseResponse;
+import vn.antova.riskradar.entity.LossCase;
+import vn.antova.riskradar.logic.LossCaseLogic;
+
+@Service
+@Transactional
+public class LossCaseService {
+
+    private final LossCaseLogic lossCaseLogic;
+
+    public LossCaseService(LossCaseLogic lossCaseLogic) {
+        this.lossCaseLogic = lossCaseLogic;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<LossCaseResponse> list(CurrentUser user, int page, int perPage) {
+        return lossCaseLogic.list(user.companyId(), page, perPage).map(LossCaseService::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LossCaseResponse> relevant(CurrentUser user, String category) {
+        return lossCaseLogic.relevant(user.companyId(), category).stream().map(LossCaseService::toResponse).toList();
+    }
+
+    public LossCaseResponse create(CurrentUser user, LossCaseRequest request) {
+        return toResponse(lossCaseLogic.create(user.companyId(), request));
+    }
+
+    public void delete(CurrentUser user, UUID id) {
+        lossCaseLogic.delete(user.companyId(), id);
+    }
+
+    private static LossCaseResponse toResponse(LossCase c) {
+        return new LossCaseResponse(
+                c.getId(), c.getTitle(), c.getCategory(), c.getReason(), c.getLesson(), c.isShared());
+    }
+}
