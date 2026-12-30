@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import vn.antova.aihub.dto.DocumentPageResponse;
 import vn.antova.aihub.dto.DocumentRequest;
 import vn.antova.aihub.dto.DocumentResponse;
 import vn.antova.aihub.service.DocumentService;
@@ -30,6 +31,12 @@ public class DocumentController {
     @GetMapping
     public DataResponse<DocumentResponse> get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenderId) {
         return new DataResponse<>(documentService.get(CurrentUser.from(jwt), tenderId));
+    }
+
+    @GetMapping("/pages/{page}")
+    public DataResponse<DocumentPageResponse> page(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenderId, @PathVariable int page) {
+        return new DataResponse<>(documentService.page(CurrentUser.from(jwt), tenderId, page));
     }
 
     @PutMapping

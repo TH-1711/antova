@@ -4,6 +4,7 @@ import { BidManagementScreen } from '@/screens/bid-management/BidManagementScree
 import { CompanyProfileScreen } from '@/screens/company-profile/CompanyProfileScreen';
 import { LoginScreen } from '@/screens/login/LoginScreen';
 import { RegisterScreen } from '@/screens/register/RegisterScreen';
+import { RequirementReviewScreen } from '@/screens/requirement-review/RequirementReviewScreen';
 import { RiskRadarScreen } from '@/screens/risk-radar/RiskRadarScreen';
 import { TenderDetailScreen } from '@/screens/tender-detail/TenderDetailScreen';
 import { TenderListScreen } from '@/screens/tender-list/TenderListScreen';
@@ -25,6 +26,7 @@ const router = createBrowserRouter([
       { path: '/tovabot', element: <TovabotScreen /> },
       { path: '/tenders', element: <TenderListScreen /> },
       { path: '/tenders/:tenderId', element: <TenderDetailScreen /> },
+      { path: '/tenders/:tenderId/requirements', element: <RequirementReviewScreen /> },
       { path: '/bids', element: <BidManagementScreen /> },
       { path: '/company', element: <CompanyProfileScreen /> },
       { path: '/risk-radar', element: <RiskRadarScreen /> },

@@ -17,7 +17,17 @@ export const formatDate = (day: string) => date.format(new Date(day));
 export const isPastDay = (day: string, now = Date.now()) =>
   new Date(`${day}T23:59:59+07:00`).getTime() < now;
 
+const daysUntil = (iso: string, now: number) => Math.ceil((new Date(iso).getTime() - now) / DAY);
+
+export const isClosed = (iso: string, now = Date.now()) => daysUntil(iso, now) <= 0;
+
+/** Câu nhắc hạn đóng thầu ở đầu trang. */
+export function closingIn(iso: string, now = Date.now()) {
+  const days = daysUntil(iso, now);
+  return days > 0 ? `Đóng thầu sau ${days} ngày` : 'Đã đóng thầu';
+}
+
 export function daysLeft(iso: string, now = Date.now()) {
-  const days = Math.ceil((new Date(iso).getTime() - now) / DAY);
+  const days = daysUntil(iso, now);
   return days > 0 ? `Còn ${days} ngày` : 'Đã đóng';
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.antova.aihub.dto.DocumentPageResponse;
 import vn.antova.aihub.dto.DocumentResponse;
 import vn.antova.aihub.dto.PageData;
 import vn.antova.aihub.entity.TenderDocument;
@@ -28,6 +29,13 @@ public class DocumentService {
         return documentLogic.find(user.companyId(), tenderId)
                 .map(DocumentService::toResponse)
                 .orElse(new DocumentResponse(0, null));
+    }
+
+    @Transactional(readOnly = true)
+    public DocumentPageResponse page(CurrentUser user, UUID tenderId, int number) {
+        var document = documentLogic.get(user.companyId(), tenderId);
+        var page = documentLogic.page(document, number);
+        return new DocumentPageResponse(page.page(), page.text(), document.getPageCount());
     }
 
     public DocumentResponse replace(CurrentUser user, UUID tenderId, String content) {

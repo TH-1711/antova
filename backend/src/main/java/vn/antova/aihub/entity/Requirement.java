@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.UUID;
+import vn.antova.common.text.Texts;
 
 /** Một yêu cầu trích từ HSMT, luôn kèm số trang và câu trích để người kiểm tra lại. */
 @Entity
@@ -26,6 +27,10 @@ public class Requirement {
     private int pageNumber;
     private String quote;
     private String severity;
+    private boolean confirmed;
+    private boolean edited;
+    private String originalName;
+    private String originalCondition;
 
     protected Requirement() {}
 
@@ -36,6 +41,36 @@ public class Requirement {
         this.pageNumber = pageNumber;
         this.quote = quote;
         this.severity = severity;
+    }
+
+    /** Ô null giữ nguyên. Đã sửa một lần thì giữ dấu đã sửa, kể cả khi bỏ xác nhận. */
+    public void review(String newName, String newCondition, boolean nowConfirmed) {
+        var nameChanged = newName != null && !oneLine(newName).equals(oneLine(name));
+        var conditionChanged = newCondition != null && !newCondition.equals(Texts.clean(condition));
+        if (nameChanged || conditionChanged) {
+            markEdited();
+        }
+        if (nameChanged) {
+            name = newName;
+        }
+        if (conditionChanged) {
+            condition = newCondition;
+        }
+        confirmed = nowConfirmed;
+    }
+
+    /** Ô tên trên form chỉ có một dòng, nên khác nhau ở chỗ xuống dòng không tính là sửa. */
+    private static String oneLine(String value) {
+        return Texts.clean(value).replaceAll("\\s*\n\\s*", " ");
+    }
+
+    /** Chỉ lần sửa đầu tiên ghi lại giá trị AI trích, các lần sau không ghi đè. */
+    private void markEdited() {
+        if (!edited) {
+            originalName = name;
+            originalCondition = condition;
+            edited = true;
+        }
     }
 
     public UUID getId() {
@@ -64,5 +99,21 @@ public class Requirement {
 
     public String getSeverity() {
         return severity;
+    }
+
+    public boolean isConfirmed() {
+        return confirmed;
+    }
+
+    public boolean isEdited() {
+        return edited;
+    }
+
+    public String getOriginalName() {
+        return originalName;
+    }
+
+    public String getOriginalCondition() {
+        return originalCondition;
     }
 }

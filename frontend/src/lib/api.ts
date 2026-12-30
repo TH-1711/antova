@@ -23,6 +23,11 @@ export type Requirement = {
   page: number;
   quote: string;
   severity: string;
+  confirmed: boolean;
+  edited: boolean;
+  /** Giá trị AI trích ban đầu, null khi chưa sửa. */
+  originalName: string | null;
+  originalCondition: string | null;
 };
 
 /** Phần chung của mọi lần chạy AI. aiMode là MOCK khi kết quả chỉ là dữ liệu mẫu. */
@@ -38,6 +43,15 @@ export type Extraction = AiRun & {
   tenderId: string;
   requirements: Requirement[];
 };
+
+/** Màn hình chỉ dùng lần trích xong mới nhất. Danh sách xếp mới nhất trước. */
+export const latestDone = (list: readonly Extraction[]) => list.find((e) => e.status === 'DONE');
+
+/** Lời báo khi lần trích bị lỗi, rỗng khi không lỗi. */
+export function failureOf(run?: Extraction) {
+  if (run?.status !== 'FAILED') return '';
+  return run.failureReason ?? 'AI chưa trích được yêu cầu. Kiểm tra dịch vụ AI rồi chạy lại.';
+}
 
 export class ApiError extends Error {
   readonly code: string;
@@ -124,4 +138,7 @@ export const api = {
     request<Data<Extraction>>(`/tenders/${encodeURIComponent(tenderId)}/extractions`, {
       method: 'POST',
     }).then((r) => r.data),
+  /** Body rỗng là chỉ xác nhận, confirmed: false là bỏ xác nhận. */
+  reviewRequirement: (id: string, body: { name?: string; condition?: string; confirmed?: boolean }) =>
+    requestData<Requirement>(`/requirements/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
 };

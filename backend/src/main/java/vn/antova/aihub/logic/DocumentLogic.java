@@ -30,6 +30,20 @@ public class DocumentLogic {
         return documentRepo.findByCompanyIdAndTenderId(companyId, tenderId);
     }
 
+    public TenderDocument get(UUID companyId, UUID tenderId) {
+        return find(companyId, tenderId).orElseThrow(() -> ApiException.notFound(
+                "Chưa nạp HSMT cho gói thầu này. Nạp HSMT ở trang chi tiết gói thầu."));
+    }
+
+    /** Trang trắng và số trang ngoài khoảng đều coi là không có. */
+    public PageData page(TenderDocument document, int number) {
+        return splitPages(document.getContent()).stream()
+                .filter(p -> p.page() == number)
+                .findFirst()
+                .orElseThrow(() -> ApiException.notFound(
+                        "HSMT đã nạp không có trang %d. Nạp lại HSMT ở trang chi tiết gói thầu.".formatted(number)));
+    }
+
     public TenderDocument replace(UUID companyId, UUID tenderId, String content) {
         // PostgreSQL không lưu được ký tự NUL, mà file xuất từ PDF đôi khi có.
         var clean = content.replace("\0", "");
