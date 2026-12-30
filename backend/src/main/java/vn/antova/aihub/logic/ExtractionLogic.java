@@ -19,6 +19,7 @@ import vn.antova.aihub.entity.ExtractionStatus;
 import vn.antova.aihub.entity.Requirement;
 import vn.antova.aihub.repo.ExtractionRepo;
 import vn.antova.aihub.repo.RequirementRepo;
+import vn.antova.common.persistence.AiMode;
 import vn.antova.common.web.ApiException;
 
 @Component
@@ -58,7 +59,7 @@ public class ExtractionLogic {
         var stale = extractionRepo.findByCompanyIdAndTenderIdAndStatusAndCreatedAtBefore(
                 companyId, tenderId, ExtractionStatus.PENDING, Instant.now().minus(STALE_AFTER));
         for (var extraction : stale) {
-            extraction.finish(ExtractionStatus.FAILED);
+            extraction.fail("Lần chạy bị gián đoạn.");
             extractionRepo.saveAndFlush(extraction);
         }
     }
@@ -73,6 +74,14 @@ public class ExtractionLogic {
         return extractionRepo.findTop20ByCompanyIdAndTenderIdOrderByCreatedAtDesc(companyId, tenderId);
     }
 
+    /** Yêu cầu của lần trích thành công mới nhất. Rỗng khi chưa trích lần nào. */
+    public List<Requirement> latestRequirements(UUID companyId, UUID tenderId) {
+        return extractionRepo.findFirstByCompanyIdAndTenderIdAndStatusOrderByCreatedAtDesc(
+                        companyId, tenderId, ExtractionStatus.DONE)
+                .map(e -> requirementRepo.findByExtractionIdInOrderByPageNumberAscNameAsc(List.of(e.getId())))
+                .orElse(List.of());
+    }
+
     /** Lấy một lần cho nhiều lần trích, gom theo ID của lần trích. */
     public Map<UUID, List<Requirement>> requirementsOf(Collection<UUID> extractionIds) {
         return requirementRepo.findByExtractionIdInOrderByPageNumberAscNameAsc(extractionIds).stream()
@@ -80,23 +89,23 @@ public class ExtractionLogic {
     }
 
     /** Chỉ giữ yêu cầu có đủ số trang và câu trích. Có câu nào thiếu căn cứ thì cả lần trích là lỗi. */
-    public void complete(UUID extractionId, List<RequirementData> items) {
+    public void complete(UUID extractionId, AiMode mode, List<RequirementData> items) {
         var extraction = byId(extractionId);
         if (extraction.getStatus() != ExtractionStatus.PENDING) {
             return;
         }
         if (!items.stream().allMatch(ExtractionLogic::hasSource)) {
-            extraction.finish(ExtractionStatus.FAILED);
+            extraction.fail("AI trả kết quả thiếu số trang hoặc câu trích.");
             return;
         }
         requirementRepo.saveAll(items.stream()
                 .map(r -> new Requirement(extractionId, r.name(), r.condition(), r.page(), r.quote(), r.severity()))
                 .toList());
-        extraction.finish(ExtractionStatus.DONE);
+        extraction.done(mode);
     }
 
-    public void fail(UUID extractionId) {
-        byId(extractionId).finish(ExtractionStatus.FAILED);
+    public void fail(UUID extractionId, String reason) {
+        byId(extractionId).fail(reason);
     }
 
     static boolean hasSource(RequirementData r) {

@@ -1,3 +1,4 @@
+import { AiModeTag } from '@/components/AiModeTag';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { DataTable, type Column } from '@/components/DataTable';
@@ -44,7 +45,10 @@ export function RequirementsPanel({ tenderId }: { tenderId: string }) {
           />
         )}
         {latest?.status === 'DONE' && (
-          <DataTable caption="Yêu cầu trong HSMT" columns={COLUMNS} rows={latest.requirements} rowKey={(r) => r.id} />
+          <div className="grid gap-3">
+            <AiModeTag mode={latest.aiMode} />
+            <DataTable caption="Yêu cầu trong HSMT" columns={COLUMNS} rows={latest.requirements} rowKey={(r) => r.id} />
+          </div>
         )}
       </div>
     </Panel>

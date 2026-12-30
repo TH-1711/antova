@@ -20,6 +20,9 @@ public interface ExtractionRepo extends BaseRepo<Extraction, UUID> {
     Optional<Extraction> findFirstByCompanyIdAndTenderIdAndStatusAndCreatedAtAfter(
             UUID companyId, UUID tenderId, ExtractionStatus status, Instant after);
 
+    Optional<Extraction> findFirstByCompanyIdAndTenderIdAndStatusOrderByCreatedAtDesc(
+            UUID companyId, UUID tenderId, ExtractionStatus status);
+
     List<Extraction> findByCompanyIdAndTenderIdAndStatusAndCreatedAtBefore(
             UUID companyId, UUID tenderId, ExtractionStatus status, Instant before);
 }

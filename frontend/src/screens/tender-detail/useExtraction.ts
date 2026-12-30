@@ -30,7 +30,9 @@ export function useExtraction(tenderId: string) {
   const failure =
     startError ||
     error ||
-    (status === 'FAILED' && !starting ? 'AI chưa trích được yêu cầu. Kiểm tra dịch vụ AI rồi chạy lại.' : '');
+    (status === 'FAILED' && !starting
+      ? (latest?.failureReason ?? 'AI chưa trích được yêu cầu. Kiểm tra dịch vụ AI rồi chạy lại.')
+      : '');
 
   return { latest, loaded: data !== undefined, running: starting || status === 'PENDING', failure, start };
 }

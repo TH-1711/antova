@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import vn.antova.common.persistence.AiMode;
 
 /** Một lần nhờ AI trích yêu cầu của gói thầu. Dữ liệu riêng của từng công ty. */
 @Entity
@@ -25,6 +26,10 @@ public class Extraction {
     @Enumerated(EnumType.STRING)
     private ExtractionStatus status;
 
+    @Enumerated(EnumType.STRING)
+    private AiMode aiMode;
+
+    private String failureReason;
     private Instant createdAt;
 
     /** true khi đang chạy, null khi đã xong. Cùng ràng buộc unique, mỗi gói chỉ có một lần đang chạy. */
@@ -40,8 +45,15 @@ public class Extraction {
         this.running = true;
     }
 
-    public void finish(ExtractionStatus result) {
-        this.status = result;
+    public void done(AiMode mode) {
+        this.status = ExtractionStatus.DONE;
+        this.aiMode = mode;
+        this.running = null;
+    }
+
+    public void fail(String reason) {
+        this.status = ExtractionStatus.FAILED;
+        this.failureReason = reason;
         this.running = null;
     }
 
@@ -55,6 +67,14 @@ public class Extraction {
 
     public ExtractionStatus getStatus() {
         return status;
+    }
+
+    public AiMode getAiMode() {
+        return aiMode;
+    }
+
+    public String getFailureReason() {
+        return failureReason;
     }
 
     public Instant getCreatedAt() {

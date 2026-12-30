@@ -9,6 +9,7 @@ import vn.antova.aihub.dto.ExtractionRequested;
 import vn.antova.aihub.dto.RequirementData;
 import vn.antova.aihub.service.ExtractionService;
 import vn.antova.common.ai.AiClient;
+import vn.antova.common.ai.AiException;
 
 /**
  * Gọi AI ngoài transaction: chạy sau khi service đã commit, chờ FastAPI mà không giữ kết nối database,
@@ -31,13 +32,17 @@ public class ExtractionJob {
     @TransactionalEventListener
     public void run(ExtractionRequested event) {
         try {
-            var items = aiClient.extractRequirements(event.tenderCode()).stream()
+            var result = aiClient.extractRequirements(event.tenderCode(), event.pages());
+            var items = result.requirements().stream()
                     .map(r -> new RequirementData(r.name(), r.condition(), r.page(), r.quote(), r.severity()))
                     .toList();
-            extractionService.complete(event.extractionId(), items);
+            extractionService.complete(event.extractionId(), result.mode(), items);
+        } catch (AiException e) {
+            LOG.warn("Trích yêu cầu {} thất bại: {}", event.extractionId(), e.getMessage());
+            extractionService.fail(event.extractionId(), e.getMessage());
         } catch (RuntimeException e) {
             LOG.warn("Trích yêu cầu {} thất bại", event.extractionId(), e);
-            extractionService.fail(event.extractionId());
+            extractionService.fail(event.extractionId(), null);
         }
     }
 }

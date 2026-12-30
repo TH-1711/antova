@@ -2,6 +2,7 @@ package vn.antova;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,41 +10,26 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.antova.aihub.entity.Extraction;
 import vn.antova.aihub.entity.ExtractionStatus;
 import vn.antova.aihub.logic.ExtractionLogic;
 import vn.antova.aihub.repo.ExtractionRepo;
-import vn.antova.common.ai.AiClient;
+import vn.antova.common.ai.AiClient.ExtractResult;
 import vn.antova.common.ai.AiClient.ExtractedRequirement;
+import vn.antova.common.persistence.AiMode;
 import vn.antova.company.entity.Company;
 import vn.antova.company.repo.CompanyRepo;
 
-/** Gom mọi test cần Spring vào một lớp để chỉ khởi động ứng dụng một lần. */
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-class ApiTest {
-
-    private static final UUID TENDER_ID = UUID.fromString("00000000-0000-4000-8000-000000000001");
-    private static final String TENDER = "/api/v1/tenders/" + TENDER_ID;
-
-    @Autowired
-    MockMvc mvc;
+/** Tài khoản, gói thầu và luồng trích yêu cầu. Cấu hình Spring nằm ở ApiTestSupport. */
+class ApiTest extends ApiTestSupport {
 
     @Autowired
     CompanyRepo companyRepo;
@@ -56,9 +42,6 @@ class ApiTest {
 
     @Autowired
     TransactionTemplate tx;
-
-    @MockitoBean
-    AiClient aiClient;
 
     @Test
     void dangKyRoiDangNhap() throws Exception {
@@ -112,7 +95,7 @@ class ApiTest {
 
     @Test
     void trichYeuCauChiCongTyMinhXemDuoc() throws Exception {
-        when(aiClient.extractRequirements(anyString())).thenReturn(List.of(
+        when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(result(
                 new ExtractedRequirement("Hợp đồng tương tự", ">= 900.000.000 VND", 51, "Có quy mô tối thiểu", "Gây loại")));
         var owner = register(newEmail());
         var stranger = register(newEmail());
@@ -133,7 +116,7 @@ class ApiTest {
 
     @Test
     void aiTraThieuTrichDanThiBaoLoi() throws Exception {
-        when(aiClient.extractRequirements(anyString())).thenReturn(List.of(
+        when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(result(
                 new ExtractedRequirement("Hợp đồng tương tự", ">= 900.000.000 VND", 51, " ", "Gây loại")));
         var token = register(newEmail());
         var location = mvc.perform(post(TENDER + "/extractions").header("Authorization", token))
@@ -165,43 +148,12 @@ class ApiTest {
                 .isInstanceOf(IllegalTransactionStateException.class);
     }
 
-    private String waitForStatus(String location, String token) throws Exception {
-        for (int i = 0; i < 100; i++) {
-            var body = mvc.perform(get(location).header("Authorization", token)).andReturn()
-                    .getResponse().getContentAsString();
-            String status = JsonPath.read(body, "$.data.status");
-            if (!status.equals("PENDING")) {
-                return status;
-            }
-            Thread.sleep(50);
-        }
-        return "PENDING";
-    }
-
-    private String register(String email) throws Exception {
-        var body = mvc.perform(json("/api/v1/auth/register", registration(email)))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return "Bearer " + JsonPath.read(body, "$.data.token");
-    }
-
-    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder json(
-            String url, String body) {
-        return post(url).contentType(MediaType.APPLICATION_JSON).content(body);
+    private static ExtractResult result(ExtractedRequirement requirement) {
+        return new ExtractResult(AiMode.MOCK, List.of(requirement));
     }
 
     private UUID newCompany() {
         return tx.execute(s -> companyRepo.save(new Company("Minh An Tech"))).getId();
-    }
-
-    private static String newEmail() {
-        return "u" + UUID.randomUUID() + "@example.com";
-    }
-
-    private static String registration(String email) {
-        return """
-                {"fullName":"Đức","email":"%s","password":"matkhau123","companyName":"Minh An Tech"}
-                """.formatted(email);
     }
 
     private static String login(String email, String password) {

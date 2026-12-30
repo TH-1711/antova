@@ -12,6 +12,7 @@ import vn.antova.aihub.dto.RequirementResponse;
 import vn.antova.aihub.entity.Extraction;
 import vn.antova.aihub.entity.Requirement;
 import vn.antova.aihub.logic.ExtractionLogic;
+import vn.antova.common.persistence.AiMode;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.forecast.service.TenderService;
 
@@ -21,12 +22,17 @@ public class ExtractionService {
 
     private final ExtractionLogic extractionLogic;
     private final TenderService tenderService;
+    private final DocumentService documentService;
     private final ApplicationEventPublisher events;
 
     public ExtractionService(
-            ExtractionLogic extractionLogic, TenderService tenderService, ApplicationEventPublisher events) {
+            ExtractionLogic extractionLogic,
+            TenderService tenderService,
+            DocumentService documentService,
+            ApplicationEventPublisher events) {
         this.extractionLogic = extractionLogic;
         this.tenderService = tenderService;
+        this.documentService = documentService;
         this.events = events;
     }
 
@@ -37,7 +43,8 @@ public class ExtractionService {
             return toResponse(running.get());
         }
         var extraction = extractionLogic.start(user.companyId(), tenderId);
-        events.publishEvent(new ExtractionRequested(extraction.getId(), tender.code()));
+        var pages = documentService.pages(user, tenderId);
+        events.publishEvent(new ExtractionRequested(extraction.getId(), tender.code(), pages));
         return toResponse(extraction);
     }
 
@@ -52,13 +59,21 @@ public class ExtractionService {
     }
 
     /** Job gọi khi AI trả kết quả. */
-    public void complete(UUID extractionId, List<RequirementData> items) {
-        extractionLogic.complete(extractionId, items);
+    public void complete(UUID extractionId, AiMode mode, List<RequirementData> items) {
+        extractionLogic.complete(extractionId, mode, items);
     }
 
-    /** Job gọi khi AI lỗi. */
-    public void fail(UUID extractionId) {
-        extractionLogic.fail(extractionId);
+    /** Job gọi khi AI lỗi. reason trống khi không có lời giải thích cho người dùng. */
+    public void fail(UUID extractionId, String reason) {
+        extractionLogic.fail(extractionId, reason);
+    }
+
+    /** Yêu cầu mới nhất đã trích, làm căn cứ cho các bước AI sau. */
+    @Transactional(readOnly = true)
+    public List<RequirementResponse> latestRequirements(CurrentUser user, UUID tenderId) {
+        return extractionLogic.latestRequirements(user.companyId(), tenderId).stream()
+                .map(ExtractionService::toResponse)
+                .toList();
     }
 
     private ExtractionResponse toResponse(Extraction extraction) {
@@ -73,11 +88,15 @@ public class ExtractionService {
     }
 
     private static ExtractionResponse toResponse(Extraction e, List<Requirement> items) {
-        var requirements = items.stream()
-                .map(r -> new RequirementResponse(
-                        r.getId(), r.getName(), r.getCondition(), r.getPageNumber(), r.getQuote(), r.getSeverity()))
-                .toList();
+        var requirements = items.stream().map(ExtractionService::toResponse).toList();
+        var mode = e.getAiMode() == null ? null : e.getAiMode().name();
         return new ExtractionResponse(
-                e.getId(), e.getTenderId(), e.getStatus().name(), e.getCreatedAt(), requirements);
+                e.getId(), e.getTenderId(), e.getStatus().name(), mode, e.getFailureReason(), e.getCreatedAt(),
+                requirements);
+    }
+
+    private static RequirementResponse toResponse(Requirement r) {
+        return new RequirementResponse(
+                r.getId(), r.getName(), r.getCondition(), r.getPageNumber(), r.getQuote(), r.getSeverity());
     }
 }
