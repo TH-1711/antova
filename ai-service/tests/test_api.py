@@ -2,24 +2,41 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.main import app
 from app.requirements.schemas import Requirement
 
-client = TestClient(app)
 
-
-def test_health() -> None:
+def test_health(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "ok"}
 
 
-def test_extraction_matches_backend_contract() -> None:
+def test_extraction_matches_backend_contract(client: TestClient) -> None:
     body = client.post("/v1/requirement-extractions", json={"tenderCode": "IB2500123456"}).json()
+    assert body["mode"] == "MOCK"
     assert set(body["requirements"][0]) == {"name", "condition", "page", "quote", "severity"}
 
 
-def test_wrong_field_name_is_rejected() -> None:
-    response = client.post("/v1/requirement-extractions", json={"code": "IB2500123456"})
-    assert response.status_code == 422
+def test_draft_matches_backend_contract(client: TestClient, context: dict) -> None:
+    body = client.post("/v1/drafts", json={"kind": "TECHNICAL", "context": context}).json()
+    assert set(body) == {"mode", "content", "citations"}
+    assert body["citations"] == [{"page": 51, "quote": "Có quy mô tối thiểu: 900.000.000 VND"}]
+
+
+def test_answer_matches_backend_contract(client: TestClient, context: dict) -> None:
+    body = client.post("/v1/answers", json={"question": "Cần gì?", "context": context, "pages": []}).json()
+    assert set(body) == {"mode", "found", "answer", "citations"}
+    assert body["found"] is True
+
+
+def test_risk_scan_matches_backend_contract(client: TestClient, context: dict) -> None:
+    case = {"id": "l1", "title": "Ca A", "category": "Phần mềm", "reason": "Thiếu", "lesson": "Đủ", "shared": True}
+    body = client.post("/v1/risk-scans", json={"context": context, "drafts": [], "lossCases": [case]}).json()
+    assert set(body) == {"mode", "warnings"}
+    assert set(body["warnings"][0]) == {"title", "detail", "severity", "lossCaseId", "page", "quote"}
+
+
+@pytest.mark.parametrize("path", ["requirement-extractions", "drafts", "answers", "risk-scans"])
+def test_wrong_field_name_is_rejected(client: TestClient, path: str) -> None:
+    assert client.post(f"/v1/{path}", json={"code": "IB2500123456"}).status_code == 422
 
 
 @pytest.mark.parametrize(("field", "limit"), [("name", 300), ("condition", 1000), ("quote", 2000), ("severity", 50)])

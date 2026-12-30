@@ -1,9 +1,36 @@
-from fastapi import FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.answers.router import router as answers_router
+from app.config import load_settings
+from app.drafts.router import router as drafts_router
+from app.errors import AiError
+from app.llm.client import ClaudeLlm
 from app.requirements.router import router as requirements_router
+from app.risks.router import router as risks_router
 
-app = FastAPI(title="ANTOVA AI Service")
-app.include_router(requirements_router)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = load_settings()
+    llm = ClaudeLlm(settings) if settings.mode == "api" else None
+    app.state.llm = llm
+    yield
+    if llm:
+        llm.close()
+
+
+app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
+for router in (requirements_router, drafts_router, answers_router, risks_router):
+    app.include_router(router)
+
+
+@app.exception_handler(AiError)
+def handle_ai_error(_: Request, error: AiError) -> JSONResponse:
+    return JSONResponse({"detail": error.message}, status_code=error.status)
 
 
 @app.get("/health")
