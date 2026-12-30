@@ -3,6 +3,7 @@ import { AiHubScreen } from '@/screens/ai-hub/AiHubScreen';
 import { BidManagementScreen } from '@/screens/bid-management/BidManagementScreen';
 import { CompanyProfileScreen } from '@/screens/company-profile/CompanyProfileScreen';
 import { DossierBoardScreen } from '@/screens/dossier-board/DossierBoardScreen';
+import { DossierUploadScreen } from '@/screens/dossier-upload/DossierUploadScreen';
 import { LoginScreen } from '@/screens/login/LoginScreen';
 import { RegisterScreen } from '@/screens/register/RegisterScreen';
 import { RequirementReviewScreen } from '@/screens/requirement-review/RequirementReviewScreen';
@@ -29,6 +30,7 @@ const router = createBrowserRouter([
       { path: '/tenders/:tenderId', element: <TenderDetailScreen /> },
       { path: '/tenders/:tenderId/requirements', element: <RequirementReviewScreen /> },
       { path: '/tenders/:tenderId/dossier', element: <DossierBoardScreen /> },
+      { path: '/tenders/:tenderId/dossier/upload', element: <DossierUploadScreen /> },
       { path: '/bids', element: <BidManagementScreen /> },
       { path: '/company', element: <CompanyProfileScreen /> },
       { path: '/risk-radar', element: <RiskRadarScreen /> },

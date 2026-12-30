@@ -1,6 +1,7 @@
 // Bảng hồ sơ: API chấm chưa có nên kết quả chấm và giai đoạn là dữ liệu mẫu.
 // Chỉ import type, để Node nạp thẳng file này khi test.
 import type { Requirement } from './api';
+import type { Severity } from './scores';
 
 export type CheckStatus = 'dat' | 'khong_dat' | 'chua_ro';
 export type Conclusion = 'chua_nop_duoc' | 'can_bo_sung' | 'san_sang_duyet' | 'cho_xac_nhan';
@@ -11,6 +12,8 @@ export type CheckResult = {
   page: number;
   missing_docs: string[];
   company_value: string | null;
+  /** Chỉ kết quả của API chấm mới có. */
+  severity?: Severity | null;
 };
 /** result là null khi người dùng chưa xác nhận yêu cầu. */
 export type CheckRow = { requirement: Requirement; result: CheckResult | null };

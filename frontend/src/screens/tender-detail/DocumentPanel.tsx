@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
+import { FilePicker } from '@/components/FilePicker';
 import { Panel } from '@/components/Panel';
 import { TextAreaField } from '@/components/TextAreaField';
 import { aiHubApi, type TenderDocument } from '@/lib/aiHub';
 import { formatDateTime } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
-import { FilePicker } from './FilePicker';
 import { toPagedText } from './pagedText';
 import { useHsmtText } from './useHsmtText';
 
@@ -62,7 +62,12 @@ function DocumentForm({ tenderId, onSaved, onCancel }: FormProps) {
       }}
     >
       {error && <Alert>{error}</Alert>}
-      <FilePicker picked={picked} onPick={(file) => void run(() => read(file))} />
+      <FilePicker
+        picked={picked}
+        onPick={([file]) => {
+          if (file) void run(() => read(file));
+        }}
+      />
       <TextAreaField
         label="Hoặc dán nội dung"
         rows={8}

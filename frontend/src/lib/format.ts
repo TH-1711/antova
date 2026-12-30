@@ -10,6 +10,24 @@ const DAY = 86_400_000;
 export const formatMoney = (value: number) => money.format(value);
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 
+/** Viết điều kiện cho dễ đọc: ">= 900.000.000 VND" thành "Tối thiểu 900.000.000 đồng". Chữ khác giữ nguyên. */
+export const readableCondition = (condition: string) =>
+  condition
+    .replace(/^\s*(?:>=|≥)\s*/, 'Tối thiểu ')
+    .replace(/^\s*(?:<=|≤)\s*/, 'Tối đa ')
+    .replace(/\bVND\b/g, 'đồng');
+
+const closing = new Intl.DateTimeFormat('vi-VN', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Ho_Chi_Minh',
+});
+/** Giờ đóng thầu, đủ ngày tháng năm để không đọc nhầm. */
+export const formatClosing = (iso: string) => closing.format(new Date(iso));
+
 /** Nhận ngày không có giờ, dạng 2027-01-31. */
 export const formatDate = (day: string) => date.format(new Date(day));
 
