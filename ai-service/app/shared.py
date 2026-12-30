@@ -22,6 +22,8 @@ class Page(ApiModel):
 
     page: int = Field(gt=0)
     text: str
+    # Left out of the JSON when false, so older messages and prompts stay the same.
+    scanned: bool = Field(default=False, exclude_if=lambda scanned: not scanned)
 
 
 class Citation(ApiModel):

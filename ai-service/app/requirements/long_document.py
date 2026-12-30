@@ -14,6 +14,7 @@ from app.requirements.criteria import CheckedCriterion
 from app.requirements.extraction import extract_section
 from app.requirements.merge import merge
 from app.requirements.render import SEVERITIES, UNITS, number_text
+from app.requirements.scan import for_review, split_scanned
 from app.requirements.schemas import ExtractedRequirement, ExtractionResult, Unproven
 from app.shared import Page
 
@@ -31,10 +32,14 @@ def extract_long(pages: list[Page], llm: Llm) -> ExtractionResult:
     sections = split_sections(tidy, SECTION_CHARS)
     numbers = {page.page for section in sections for page in section.pages}
     evidence = Evidence([page for page in tidy if page.page in numbers])
-    found = merge(_read_all(sections, evidence, llm), evidence)
-    if not found:
+    items = _read_all(sections, evidence, llm)
+    # Merged apart, so a sign misread on a scan never changes a requirement from a text page.
+    from_text, from_scan = split_scanned(items, pages, lambda item: item.criterion.page)
+    if not items:
         raise ModelError("AI không tìm thấy yêu cầu nào trong HSMT đã nạp. Kiểm tra lại nội dung.")
-    return _to_result(found, evidence)
+    result = _to_result(merge(from_text, evidence), evidence)
+    result.needs_review += for_review(merge(from_scan, evidence))
+    return result
 
 
 def _read_all(sections: list[Section], evidence: Evidence, llm: Llm) -> list[CheckedCriterion]:
