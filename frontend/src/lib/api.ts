@@ -25,11 +25,17 @@ export type Requirement = {
   severity: string;
 };
 
-export type Extraction = {
+/** Phần chung của mọi lần chạy AI. aiMode là MOCK khi kết quả chỉ là dữ liệu mẫu. */
+export type AiRun = {
   id: string;
-  tenderId: string;
   status: 'PENDING' | 'DONE' | 'FAILED';
+  aiMode: 'MOCK' | 'API' | null;
+  failureReason: string | null;
   createdAt: string;
+};
+
+export type Extraction = AiRun & {
+  tenderId: string;
   requirements: Requirement[];
 };
 
@@ -44,7 +50,7 @@ export class ApiError extends Error {
   }
 }
 
-type Options = { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal };
 type ErrorBody = {
   error?: { code: string; message: string; details?: { field: string; message: string }[] };
 };
@@ -80,9 +86,11 @@ async function toApiError(response: Response): Promise<ApiError> {
   );
 }
 
-async function request<T>(path: string, options: Options = {}): Promise<T> {
+/** Dùng trong lib/ để khai báo từng nhóm API. Screen gọi qua các hàm đã khai báo, không gọi thẳng. */
+export async function request<T>(path: string, options: Options = {}): Promise<T> {
   const token = getSession()?.token;
   const response = await send(path, options, token);
+  if (response.status === 204) return undefined as T;
   if (response.ok) return (await response.json()) as T;
 
   const error = await toApiError(response);
@@ -91,6 +99,10 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
 }
 
 type Data<T> = { data: T };
+
+/** Như request, nhưng bỏ vỏ {"data": ...}. */
+export const requestData = <T>(path: string, options?: Options) =>
+  request<Data<T>>(path, options).then((r) => r.data);
 
 export const api = {
   login: (body: { email: string; password: string }) =>

@@ -23,4 +23,6 @@ public interface BaseRepo<T, ID> extends Repository<T, ID> {
     <S extends T> Iterable<S> saveAll(Iterable<S> entities);
 
     Optional<T> findById(ID id);
+
+    void delete(T entity);
 }
