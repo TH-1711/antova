@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon, type IconName } from '@/components/Icon';
 
 const TONES = {
   neutral: 'bg-canvas text-muted',
@@ -8,9 +9,15 @@ const TONES = {
   danger: 'bg-danger/10 text-danger',
 };
 
+type Props = { tone?: keyof typeof TONES; icon?: IconName; children: ReactNode };
+
 /** Nhãn trạng thái. Luôn có chữ, không chỉ dùng màu. */
-export function Tag({ tone = 'neutral', children }: { tone?: keyof typeof TONES; children: ReactNode }) {
+export function Tag({ tone = 'neutral', icon, children }: Props) {
+  const layout = icon ? 'inline-flex items-center gap-1 [&>svg]:size-4' : 'inline-block';
   return (
-    <span className={`inline-block rounded-md px-2 py-0.5 text-sm font-semibold ${TONES[tone]}`}>{children}</span>
+    <span className={`rounded-md whitespace-nowrap px-2 py-0.5 text-sm font-semibold ${layout} ${TONES[tone]}`}>
+      {icon && <Icon name={icon} />}
+      {children}
+    </span>
   );
 }

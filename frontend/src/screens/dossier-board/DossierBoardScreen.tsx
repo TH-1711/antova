@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { BackLink } from '@/components/BackLink';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
 import { api, failureOf, latestDone, type Extraction } from '@/lib/api';
-import { buildRows, conclude } from '@/lib/dossiers';
 import { useQuery } from '@/lib/useQuery';
-import { CheckPanel } from './CheckPanel';
 import { DossierHeader } from './DossierHeader';
+import { GradeResults } from './GradeResults';
 import { StageBar } from './StageBar';
+import { useScore } from './useScore';
 
 export function DossierBoardScreen() {
   const { tenderId = '' } = useParams();
@@ -18,7 +18,7 @@ export function DossierBoardScreen() {
   return <Board key={tenderId} tenderId={tenderId} />;
 }
 
-/** Yêu cầu của lần trích xong mới nhất, ghép thành các dòng của bảng. */
+/** Yêu cầu của lần trích xong mới nhất. */
 function useDossier(tenderId: string) {
   const { data, error, reload } = useQuery(
     tenderId,
@@ -35,12 +35,14 @@ function useDossier(tenderId: string) {
     newest: data?.[0],
     redoing: data?.[0]?.status === 'PENDING',
     aiMode: latest?.aiMode ?? null,
-    rows: buildRows(latest?.requirements ?? []),
+    requirements: latest?.requirements ?? [],
   };
 }
 
 function Board({ tenderId }: { tenderId: string }) {
-  const { loaded, error, reload, newest, redoing, aiMode, rows } = useDossier(tenderId);
+  const { loaded, error, reload, newest, redoing, aiMode, requirements } = useDossier(tenderId);
+  const scoring = useScore(tenderId, requirements);
+  const hasRows = requirements.length > 0;
   // Để hiện mã gói và hạn đóng thầu. Tải lỗi thì bỏ các dòng đó, bảng vẫn hiện.
   const { data: tender } = useQuery(tenderId, (signal) => api.tender(tenderId, signal));
   const back = `/tenders/${tenderId}`;
@@ -49,7 +51,12 @@ function Board({ tenderId }: { tenderId: string }) {
   return (
     <>
       <BackLink to={back}>Chi tiết gói thầu</BackLink>
-      <DossierHeader tender={tender} conclusion={rows.length > 0 ? conclude(rows) : null} />
+      <DossierHeader
+        tender={tender}
+        grade={hasRows ? scoring.grade : null}
+        uploadTo={`${back}/dossier/upload`}
+      />
+      <PickedFiles />
       {error && (
         <Alert
           action={
@@ -67,15 +74,26 @@ function Board({ tenderId }: { tenderId: string }) {
           Đang tải bảng hồ sơ…
         </p>
       )}
-      {loaded && rows.length === 0 && <EmptyDossier newest={newest} action={backToDetail} />}
-      {rows.length > 0 && (
+      {loaded && !hasRows && <EmptyDossier newest={newest} action={backToDetail} />}
+      {hasRows && (
         <>
           {newest?.status === 'FAILED' && <Alert>Trích lại bị lỗi. Bảng đang dùng kết quả của lần trích trước.</Alert>}
           <StageBar />
-          <CheckPanel tenderId={tenderId} rows={rows} aiMode={aiMode} redoing={redoing} />
+          <GradeResults tenderId={tenderId} scoring={scoring} aiMode={aiMode} redoing={redoing} />
         </>
       )}
     </>
+  );
+}
+
+/** Tên các file vừa chọn ở màn Tải hồ sơ lên. */
+function PickedFiles() {
+  const files = (useLocation().state as { files?: string[] } | null)?.files ?? [];
+  if (files.length === 0) return null;
+  return (
+    <p className="wrap-anywhere">
+      Bạn đã chọn {files.length} file: {files.join(', ')}. Kết quả chưa đọc nội dung file.
+    </p>
   );
 }
 
