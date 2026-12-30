@@ -1,0 +1,36 @@
+[
+  {
+    "tender_id": "IB2600642489",
+    "title": "Gói thầu 01-2027: Router 4G công nghiệp, SIM Data và phần mềm quản lý tập trung",
+    "buyer": "Công ty Điện lực An Giang",
+    "field": "phan_mem",
+    "province": "An Giang",
+    "price_vnd": null,
+    "deadline": "2027-01-06T09:00:00+07:00",
+    "source_url": "https://muasamcong.mof.gov.vn",
+    "fetched_at": "2026-12-30T11:05:00+07:00",
+    "files": [
+      {
+        "name": "IB2600642489.txt",
+        "path": "seed/hsmt/IB2600642489.txt"
+      }
+    ]
+  },
+  {
+    "tender_id": "IB2600634363",
+    "title": "Bảo trì, bảo dưỡng phần mềm Quản lý bệnh viện, Bệnh án điện tử",
+    "buyer": "Bệnh viện Việt Nam - Thụy Điển Uông Bí",
+    "field": "phan_mem",
+    "province": "Quảng Ninh",
+    "price_vnd": null,
+    "deadline": "2026-12-25T17:10:00+07:00",
+    "source_url": "https://muasamcong.mof.gov.vn",
+    "fetched_at": "2026-12-30T11:05:00+07:00",
+    "files": [
+      {
+        "name": "IB2600634363.txt",
+        "path": "seed/hsmt/IB2600634363.txt"
+      }
+    ]
+  }
+]

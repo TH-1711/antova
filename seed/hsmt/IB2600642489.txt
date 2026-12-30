@@ -1,0 +1,11 @@
+TRÍCH E-HSMT IB2600642489 - Chương II. Bảng dữ liệu đấu thầu (chép từ muasamcong.mof.gov.vn ngày 30/12/2026, không đầy đủ)
+Gói thầu 01-2027: Cung cấp, lắp đặt Router 4G công nghiệp, SIM Data và phần mềm quản lý tập trung phục vụ APEC 2027
+E-CDNT 1.1 Tên Chủ đầu tư: CÔNG TY ĐIỆN LỰC AN GIANG
+E-CDNT 3 Nguồn vốn: Vốn SXKD của Công ty Điện lực An GiangE-CDNT 7.5 Hội nghị tiền đấu thầu: Không
+E-CDNT 8 Chi phí nộp E-HSDT: 330.000 VND
+E-CDNT 10.8 Nhà thầu phải nộp cùng với E-HSDT các tài liệu sau đây: (1) Bảng tuyên bố đáp ứng kỹ thuật: theo mẫu nêu tại Chương V của Hồ sơ mời thầu; và tài liệu kỹ thuật để chứng minh đáp ứng yêu cầu tại Chương V của E-HSMT. (2) Tiến độ cung cấp hàng hóa, các cam kết, thực hiện dịch vụ nộp kèm bản scan; (3) Các cam kết, tài liệu khác theo yêu cầu của E-HSMT. Trong trường hợp nhà thầu không đính kèm tài liệu nêu trên thì nhà thầu phải làm rõ, bổ sung trong quá trình đánh giá E-HSDT.
+E-CDNT 12.1 Nhà thầu không được phép nộp đề xuất phương án kỹ thuật thay thế.E-CDNT 17.1 Thời hạn hiệu lực của E-HSDT là: ≥ 90 ngày, kể từ ngày có thời điểm đóng thầu.
+E-CDNT 18.2 Nội dung bảo đảm dự thầu
+Giá trị bảo đảm dự thầu: 115.000.000 VND
+Thời gian có hiệu lực của bảo đảm dự thầu: ≥ 120 ngày.
+E-CDNT 18.4 Thời gian hoàn trả hoặc giải tỏa bảo đảm dự thầu đối với nhà thầu không được lựa chọn: 14 ngày, kể từ ngày kết quả lựa chọn nhà thầu được phê duyệt.
