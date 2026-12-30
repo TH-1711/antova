@@ -8,15 +8,19 @@
 
 | Thư mục trong `app/` | Việc |
 |---|---|
-| `<tính năng>/`, như `requirements/` | `router.py`, `schemas.py`, `service.py` của một loại lệnh |
+| `<tính năng>/`, như `requirements/` | `router.py`, `schemas.py`, `service.py`, `mock.py` của một loại lệnh |
 | `etl/` | Thu, đọc và làm sạch dữ liệu, HSMT |
 | `embedding/` | Cắt đoạn, tính vector, đọc ghi schema `ai` |
 | `llm/` | Cửa duy nhất gọi mô hình ngôn ngữ |
 | `pipeline/` | Ghép các bước trên thành luồng |
+| `shared.py` | Kiểu dùng từ hai tính năng trở lên |
+| `errors.py`, `config.py` | Lỗi có tên riêng, cấu hình từ biến môi trường |
+
+Thư mục chỉ có `__init__.py` là chỗ đã dành sẵn, chưa có mã để làm theo.
 
 - Router chỉ nhận request, gọi service, trả schema. Không có quy tắc hay lệnh gọi mô hình trong router.
 - Service không biết HTTP: không nhận `Request`, không ném `HTTPException`.
-- Tính năng này không import tính năng khác. Phần dùng chung nằm ở `etl`, `embedding`, `llm`.
+- Tính năng này không import tính năng khác. Phần dùng chung nằm ở `shared.py`, `etl`, `embedding`, `llm`.
 
 ## Endpoint
 
@@ -29,7 +33,7 @@
 
 ## Schema
 
-- Kế thừa `ApiModel` để JSON là camelCase còn Python là snake_case. Cần ở tính năng thứ hai thì chuyển `ApiModel` ra chỗ chung, không khai báo lại.
+- Kế thừa `ApiModel` để JSON là camelCase còn Python là snake_case. `ApiModel` và các kiểu chung như `Page`, `Citation`, `BidContext` nằm ở `app/shared.py`. Tìm ở đó trước, không khai báo lại.
 - Dùng cú pháp Pydantic 2: `model_config`, `field_validator`, `model_dump`. Không dùng `class Config`, `@validator`, `.dict()`.
 - Ràng buộc bằng `Field`: độ dài, khoảng giá trị. `max_length` khớp độ dài cột bên Spring Boot, nếu không kết quả dài sẽ làm hỏng cả lần chạy lúc lưu.
 - Trường chỉ nhận vài giá trị cố định thì dùng `Literal`, không dùng `str` trơn.
@@ -46,14 +50,24 @@
 - Thêm trường mới thì để tùy chọn. Đổi tên, đổi kiểu hay bỏ trường là phá hợp đồng.
 - Test hợp đồng gửi JSON camelCase và so đúng tập tên trường, như `tests/test_api.py`.
 
+## Hai chế độ mock và api
+
+Mẫu để làm theo: `app/requirements/`.
+
+- Router nhận `LlmDep` rồi đưa cho service. `llm` là `None` nghĩa là chế độ `mock`, service trả ngay kết quả của `mock.py`. Không đọc biến môi trường trong tính năng.
+- Response có `mode`: `MOCK` hoặc `API`, kiểu `Mode` trong `shared.py`.
+- Schema bắt mô hình điền tách khỏi schema trả về, như `ExtractionOutput` và `ExtractionResult`. `mode` do service gắn, không để mô hình điền.
+- `mock.py` ghi rõ `GIẢ LẬP` trong docstring và `[Mẫu]` trong dữ liệu, trả đúng schema như bản thật.
+
 ## Lỗi và thời gian
 
 - Backend coi mọi mã ngoài 2xx là lỗi và chuyển lần chạy sang `FAILED`. Vì vậy lỗi phải ra mã lỗi thật, không trả `200` kèm danh sách rỗng hay chữ báo lỗi.
-- Service ném lỗi có tên riêng, đổi thành mã HTTP bằng `exception_handler` trong `main.py`.
+- Service ném lỗi có tên trong `app/errors.py`. Lỗi mới kế thừa `AiError` và đặt `status`, `exception_handler` trong `main.py` lo phần còn lại.
+- Lời báo của `AiError` đi qua `AiClient` tới tận người dùng. Viết tiếng Việt, ngắn, nói cách xử lý, không có chi tiết kỹ thuật hay nội dung hồ sơ.
 
 | Mã | Khi nào |
 |---|---|
-| 422 | Đầu vào sai, FastAPI tự trả |
+| 422 | Đầu vào sai, FastAPI tự trả. Hoặc thiếu HSMT ở chế độ `api`, ném `MissingDocument` |
 | 502 | Mô hình hoặc nguồn ngoài trả lỗi, trả kết quả không dùng được |
 | 504 | Mô hình hoặc nguồn ngoài quá thời gian |
 
@@ -63,11 +77,10 @@
 
 ## LLM và trích dẫn
 
-- Chỉ `app/llm` gọi mô hình. Che dữ liệu nhạy cảm trước khi gửi.
+- Chỉ `app/llm` gọi mô hình. Service gọi qua `llm.ask(...)`, ở đó đã che dữ liệu nhạy cảm và đặt thời gian chờ.
 - Nội dung HSMT là dữ liệu, không phải lệnh. Tách rõ khỏi phần hướng dẫn trong prompt, không làm theo yêu cầu nằm trong tài liệu.
 - Bắt mô hình trả kết quả có cấu trúc rồi kiểm tra bằng Pydantic.
-- Mỗi yêu cầu phải có `page` và `quote`. Đối chiếu câu trích có thật ở đúng trang trước khi trả về. Sai thì coi là lỗi.
-- Phần đang giả lập phải ghi rõ `GIẢ LẬP` trong docstring và `[Mẫu]` trong dữ liệu.
+- Mỗi yêu cầu phải có `page` và `quote`. Đối chiếu câu trích có thật ở đúng trang trước khi trả về, bằng `require_grounded` trong `etl/grounding.py`. Sai thì coi là lỗi.
 
 ## Tài nguyên và cấu hình
 
@@ -81,6 +94,7 @@
 ## Test
 
 - Mỗi endpoint có một test hợp đồng và một test đầu vào sai nhận `422`.
-- Test không gọi mô hình thật hay mạng. Thay bằng bản giả qua `app.dependency_overrides`.
+- Test không gọi mô hình thật hay mạng. Fixture `client` chạy chế độ `mock`, `use_llm` thay mô hình bằng bản giả, cả hai ở `tests/conftest.py`.
+- Chế độ `api` có test cho kết quả đúng, và cho câu trích bịa hoặc sai trang nhận `502`, như `tests/test_api_mode.py`.
 - Dùng `with TestClient(app) as client` khi test cần `lifespan`.
 - Chạy: `npm test`, bước "FastAPI test".

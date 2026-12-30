@@ -15,7 +15,7 @@ export function SourcePage({ tenderId, page, quote }: Props) {
   );
 
   return (
-    <section className="rounded-panel border-line bg-surface shadow-ink/10 grid min-w-0 grid-cols-1 gap-3 border p-4 shadow-lg sm:p-6 lg:sticky lg:top-4">
+    <section className="rounded-panel border-line bg-surface grid min-w-0 grid-cols-1 gap-3 border p-4 sm:p-6 lg:sticky lg:top-4">
       <h2 className="sr-only">Trang gốc: trang {page}</h2>
       {loading && (
         // Cao bằng khung chữ, để đổi trang không đẩy khung xét phía dưới lên xuống trên điện thoại.

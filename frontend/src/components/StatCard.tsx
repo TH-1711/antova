@@ -15,7 +15,7 @@ type Props = { icon: IconName; tone: StatTone; label: string; value: string; not
 /** Thẻ số liệu nổi bật ở đầu trang. */
 export function StatCard({ icon, tone, label, value, note }: Props) {
   return (
-    <div className={`rounded-panel flex items-center gap-3 border p-3 shadow-sm sm:pr-5 ${TONES[tone].card}`}>
+    <div className={`rounded-panel flex items-center gap-3 border p-3 sm:pr-5 ${TONES[tone].card}`}>
       <IconBadge name={icon} tone={TONES[tone].badge} />
       <div>
         <p className="text-muted text-sm">{label}</p>
