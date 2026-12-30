@@ -1,6 +1,7 @@
 """User-facing text, looked up by code."""
 
 import json
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -15,10 +16,11 @@ def text(code: str, **values: object) -> str:
     return TEXT[code].format(**values)
 
 
-def without_nul(value: Any) -> Any:
-    """Text copied from a PDF may carry an invisible zero character, which Postgres cannot store."""
+def without_hidden(value: Any) -> Any:
+    """Copied text may carry characters nobody sees. Postgres refuses the zero character, and a zero width space
+    inside a word hides that word from the guardrail."""
     if isinstance(value, str):
-        return value.replace("\0", "")
+        return "".join(char for char in value if char != "\0" and unicodedata.category(char) != "Cf")
     if isinstance(value, dict):
-        return {key: without_nul(item) for key, item in value.items()}
-    return [without_nul(item) for item in value] if isinstance(value, list) else value
+        return {key: without_hidden(item) for key, item in value.items()}
+    return [without_hidden(item) for item in value] if isinstance(value, list) else value

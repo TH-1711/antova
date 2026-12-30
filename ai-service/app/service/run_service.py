@@ -85,16 +85,15 @@ class RunService:
 
     def reply(self, run_id: UUID, company_id: UUID, agent: str, reply: UserReply) -> RunView:
         task = self._find_task(run_id, company_id, agent)
+        if self._view(task).error == FailureCode.WORK_LOST:
+            raise RunError(RunErrorCode.WORK_LOST)
         retry = reply.action == ReplyAction.RETRY
         if task.status != (TaskStatus.FAILED if retry else TaskStatus.WAITING_USER):
             raise RunError(RunErrorCode.WRONG_STATE)
         if task.mode != self._mode:
             raise RunError(RunErrorCode.MODE_CHANGED)
         thread = _thread(run_id, agent)
-        try:
-            check_reply(self._team, thread, reply)
-        except WorkLost:
-            raise RunError(RunErrorCode.WORK_LOST) from None
+        check_reply(self._team, thread, reply)
         try:
             if not self._runs.claim_task(run_id, company_id, agent, task.version, task.status):
                 raise RunError(RunErrorCode.WRONG_STATE)

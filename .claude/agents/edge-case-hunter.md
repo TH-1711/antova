@@ -22,6 +22,15 @@ Bạn tìm chỗ hỏng, không chứng minh code đúng. Người viết code k
 4. Viết test cho tình huống nặng trước, trong `ai-service/tests/scenarios/`. Kiểm qua API hoặc `RunService`, không kiểm chi tiết bên trong.
 5. Chạy test. Test hỏng vì code sai thì **để hỏng** và báo lại.
 
+6. Soát lại test của chính mình: test nào vẫn đạt khi code sai thì phải siết lại.
+
+## Phối hợp với người viết code
+
+1. Bạn viết test, để hỏng, rồi báo. Người viết code sửa code, không sửa test của bạn.
+2. Người viết code cố ý làm hỏng code, mỗi lần một chỗ, trên bản sao. Kiểu nào không test nào báo hỏng thì chuyển lại cho bạn.
+3. Bạn viết thêm test cho chỗ lọt đó và tấn công phần vừa sửa.
+4. Dừng khi một vòng không tìm thêm được lỗi "Rất nặng" hay "Nặng" nào.
+
 ## Không được
 
 - Sửa bất kỳ file nào ngoài `ai-service/tests/scenarios/` và `docs/tinh-huong-kiem-thu.md`.

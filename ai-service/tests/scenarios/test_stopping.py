@@ -4,6 +4,7 @@ import signal
 
 import pytest
 
+from app.service import worker
 from tests.scenarios.crash_lab import find_desk, run_child
 from tests.scenarios.models import HAPPY, UNHAPPY, FakeLlm, draft_of
 from tests.scenarios.office import ACCEPTED, ALL, bid, outcome, without_facts
@@ -96,6 +97,25 @@ def test_power_cut_does_not_start_the_count_again(database: str, open_postgres_o
     desk = find_desk(database, office, wanted)
     assert desk.wait()["status"] == "WAITING_USER"
     assert rest.calls_for(desk.tender) == (LOOP * 3)[killed_at - 1:]
+
+
+@pytest.mark.parametrize("limit", [3, 4], ids=["after a draft", "after a review"])
+def test_call_limit_stops_the_loop(open_office, monkeypatch: pytest.MonkeyPatch, limit: int) -> None:
+    """Normal use reaches seven calls, the limit is eight. It is lowered here to see that it works at all."""
+    monkeypatch.setattr(worker, "MAX_CALLS", limit)
+    model = FakeLlm(review=lambda _: UNHAPPY)
+    desk = open_office(model).start()
+    assert desk.task()["status"] == "WAITING_USER"
+    assert model.calls_for(desk.tender) == (LOOP * 3)[:limit]
+
+
+def test_calls_before_the_answer_count_for_the_limit(open_office, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(worker, "MAX_CALLS", 4)
+    model = FakeLlm(review=lambda _: UNHAPPY)
+    desk = open_office(model).start(facts=without_facts())
+    assert outcome(desk.reply("ANSWER", 1, "Audited reports are ready")) == ACCEPTED
+    assert desk.wait()["status"] == "WAITING_USER"
+    assert model.calls_for(desk.tender) == ["write", "write", "review", "write"]
 
 
 def test_draft_that_changes_nothing_still_ends(open_office) -> None:

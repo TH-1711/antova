@@ -25,6 +25,7 @@ def test_two_colleagues_approve_and_return_at_the_same_moment(open_office, round
     task = desk.wait()
     assert [approved, returned].count(ACCEPTED) == 1
     assert (task["status"], task["version"]) == (("DONE", 1) if approved == ACCEPTED else ("WAITING_USER", 2))
+    assert ("Shorter" in task["draft"]) == (returned == ACCEPTED)
 
 
 def test_old_screen_cannot_approve_the_new_draft(open_office) -> None:
@@ -154,7 +155,9 @@ def test_unknown_run_and_agent_are_not_found(open_office) -> None:
 def test_text_copied_from_a_broken_pdf_is_never_a_server_error(open_office) -> None:
     """Text copied out of a PDF often carries an invisible zero character, which Postgres cannot store."""
     desk = open_office(FakeLlm()).start()
-    assert desk.reply("RETURN", 1, "Use\u0000 contract A").status_code in (202, 422)
+    sent = desk.reply("RETURN", 1, "Use\u0000 contract A")
+    assert sent.status_code in (202, 422)
     task = desk.wait()
     assert task["status"] == "WAITING_USER"
+    assert sent.status_code == 422 or "Use contract A" in task["draft"]
     assert outcome(desk.reply("APPROVE", task["version"])) == ACCEPTED

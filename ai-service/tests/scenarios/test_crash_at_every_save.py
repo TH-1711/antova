@@ -139,6 +139,13 @@ def test_a_crash_costs_at_most_the_call_in_flight(sweep: Sweep) -> None:
     assert {place: calls for place, calls in spent.items() if calls > allowed} == {}
 
 
+def test_a_crash_never_skips_a_step(sweep: Sweep) -> None:
+    """A draft that was not reviewed must not look like one that was. The retry story has one call that only failed."""
+    needed = sweep.calm.paid_calls - (1 if any("RETRY" in reply for reply in sweep.calm.replies) else 0)
+    spent = {item.crash.place: item.crash.paid_calls + len(item.calls) for item in sweep.runs()}
+    assert {place: calls for place, calls in spent.items() if calls < needed} == {}
+
+
 def test_nothing_is_spent_when_the_start_was_not_saved(sweep: Sweep) -> None:
     """The user saw an error and will press the button again."""
     sweep.calm_end()

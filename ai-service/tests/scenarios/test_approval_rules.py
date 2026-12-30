@@ -21,6 +21,11 @@ def adds(line: str, always: bool = False) -> FakeLlm:
     return FakeLlm(write=write, review=lambda _: HAPPY)
 
 
+def named(response) -> set[str]:
+    """The problems the refusal tells the user about."""
+    return {problem["code"] for problem in response.json()["detail"]["problems"]}
+
+
 def codes(task: dict, level: str = "BLOCKER") -> set[str]:
     return {problem["code"] for problem in task["problems"] if problem["level"] == level}
 
@@ -32,7 +37,9 @@ def test_draft_with_a_bid_price_is_never_approved(open_office, agent: str, accep
     desk = open_office(adds(PRICE_LINE)).start(agent)
     before = desk.task(agent)
     assert "BID_PRICE_FOUND" in codes(before)
-    assert outcome(desk.reply("APPROVE", 1, agent=agent, **accept)) == PRICE_REFUSED
+    refusal = desk.reply("APPROVE", 1, agent=agent, **accept)
+    assert (outcome(refusal), named(refusal)) == (PRICE_REFUSED, {"BID_PRICE_FOUND"})
+    assert "1.850" not in refusal.text
     assert desk.task(agent) == before
 
 
@@ -83,7 +90,8 @@ def test_reviewer_blocker_also_needs_an_explicit_yes(open_office) -> None:
     blocker = {"issues": [{"level": "BLOCKER", "text": "Contract A is not finished", "page": 22}]}
     desk = open_office(FakeLlm(review=lambda _: blocker)).start()
     assert codes(desk.task()) == {"REVIEWER_NOTE"}
-    assert outcome(desk.reply("APPROVE", 1)) == PROBLEMS_REFUSED
+    refusal = desk.reply("APPROVE", 1)
+    assert (outcome(refusal), named(refusal)) == (PROBLEMS_REFUSED, {"REVIEWER_NOTE"})
     assert outcome(desk.reply("APPROVE", 1, acceptProblems=True)) == ACCEPTED
 
 

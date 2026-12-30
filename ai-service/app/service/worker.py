@@ -25,7 +25,7 @@ from app.drafts.schemas import (
     PreviousDraft,
     PreviousIssue,
 )
-from app.core.text import without_nul
+from app.core.text import without_hidden
 from app.model.problem import Problem, ProblemCode
 from app.model.run import Answered, ReplyAction, TaskState, TaskStatus, problem_text
 from app.reviews.schemas import ReviewOutput, ReviewTask
@@ -58,6 +58,12 @@ class Kit:
     check_draft: CheckDraft
 
 
+class ReviewWithAnswers(ReviewTask):
+    """The reviewer sees the same answers as the writer, or it would take "yes" turned into a sentence for invented."""
+
+    answers: list[Answered]
+
+
 def make_kit(agents: Mapping[str, Agent], ask: Ask, check_draft: CheckDraft) -> Kit:
     names = {"_rules.md", "_revise.md", "_ask.md", "_review.md", *(agent.prompt for agent in agents.values())}
     prompts = {name: (PROMPTS / name).read_text(encoding="utf-8").strip() for name in names}
@@ -87,7 +93,7 @@ def _step(kit: Kit, step: Callable[[Kit, TaskState], Update]) -> Callable[[TaskS
 
 def to_json(update: Update) -> Update:
     """Plain JSON, so saved work still opens after a class is renamed."""
-    return without_nul(TypeAdapter(Update).dump_python(update, mode="json"))
+    return without_hidden(TypeAdapter(Update).dump_python(update, mode="json"))
 
 
 def collect(kit: Kit, state: TaskState) -> Update:
@@ -130,8 +136,9 @@ def check(kit: Kit, state: TaskState) -> Update:
 
 
 def review(kit: Kit, state: TaskState) -> Update:
-    data = ReviewTask(
+    data = ReviewWithAnswers(
         kind=kit.agents[state.agent].section, context=state.context, draft=state.content or "", loss_cases=[],
+        answers=state.answers,
     )
     found = kit.ask("smart", kit.prompts["_review.md"], data, ReviewOutput).issues
     pages = {requirement.page for requirement in state.context.requirements}

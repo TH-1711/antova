@@ -31,7 +31,7 @@
   "WORDS_AND": "và",
   "WORDS_GAP": "cần bổ sung",
 
-  "WORDS_BID_PRICE": "gia du thau|gia chao|gia bo thau|(?<!can\\s)bo thau|gia thau|gia de xuat|chao gia(?! canh tranh)|bo gia|chao thau|chung toi chao|don gia(?! co dinh| dieu chinh| han)|giam gia(?! tri| hop dong)|du thau voi gia|(?:thap|re) hon gia goi thau|bid price",
+  "WORDS_BID_PRICE": "(?<!tham\\s)(?<!chuyen\\s)(?<!quoc\\s)(?<!danh\\s)gia (?:du thau|chao|bo thau|thau|de xuat)|(?:gia|so tien) tham gia(?: du)? thau|so tien du thau|(?<!can\\s)bo thau|chao gia(?! canh tranh)|bo gia|chao thau|chung toi chao|(?<!hoa\\s)don gia(?! co dinh| dieu chinh| han)|giam gia(?! tri| hop dong)|du thau voi gia|(?:thap|re) hon gia goi thau|bid price",
   "WORDS_DISCOUNT": "giam gia(?! tri| hop dong)|thap hon gia goi thau|re hon gia goi thau",
   "WORDS_PACKAGE_PRICE": "gia goi thau|du toan",
   "WORDS_OTHER_AMOUNT": "gia goi thau|du toan|bao dam|dam bao|bao lanh|doanh thu|gia tri hop dong|gia hop dong|hop dong tuong tu|von",

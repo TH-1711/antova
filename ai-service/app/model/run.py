@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, JsonValue, computed_field, model_validator
 
-from app.core.text import text, without_nul
+from app.core.text import text, without_hidden
 from app.drafts.schemas import MissingInfo
 from app.model.problem import Problem
 from app.requirements.criteria import Group
@@ -78,7 +78,7 @@ class CleanInput(ApiModel):
     @model_validator(mode="before")
     @classmethod
     def clean(cls, data: Any) -> Any:
-        return without_nul(data)
+        return without_hidden(data)
 
 
 class Answered(ApiModel):

@@ -14,9 +14,9 @@ _CURRENCY = rf"(?:\s*{words('WORDS_CURRENCY')}\b)"
 _SPOKEN = rf"\b(?:{words('WORDS_SPOKEN_DIGIT')}\s+){{1,20}}{words('WORDS_SPOKEN_SCALE')}\b"
 _AMOUNT = rf"(?:{_VALUE}{_CURRENCY}+|(?<![\w.,])\d{{1,3}}(?:[., ]\d{{3}}){{2,}}(?!\d)|(?<![\w.,])\d{{7,}}|{_SPOKEN})"
 _SHARE = rf"{_VALUE}\s*%\s*(?:\w+\s+)?{words('WORDS_PACKAGE_PRICE')}"
-# Stops at another kind of amount, at the end of a sentence, and after one line break.
+# Stops at another kind of amount, at the end of a sentence, and after one line break or blank lines.
 _STOP = rf"(?!\b{words('WORDS_OTHER_AMOUNT')}\b|\.\s)"
-_GAP = rf"(?:{_STOP}[^\n;]){{0,120}}?(?:\n(?:{_STOP}[^\n;]){{0,40}}?)?"
+_GAP = rf"(?:{_STOP}[^\n;]){{0,120}}?(?:\n\s*(?:{_STOP}[^\n;]){{0,40}}?)?"
 _AFTER = re.compile(rf"(?P<lead>{_PRICE}{_GAP})(?P<amount>{_AMOUNT}|{_SHARE})")
 _DISCOUNT = re.compile(rf"(?P<lead>\b{words('WORDS_DISCOUNT')}\b{_GAP})(?P<amount>{_VALUE}\s*%)")
 _BEFORE = re.compile(rf"(?P<amount>{_AMOUNT})\s*(?:\(|{words('WORDS_IS')}\s)\s*(?P<lead>{_PRICE})")

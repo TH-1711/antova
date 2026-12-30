@@ -4,7 +4,7 @@ import pytest
 
 from app.errors import ModelError, ModelTimeout
 from tests.agents.helpers import sample
-from tests.scenarios.models import HAPPY, FakeLlm, draft_of
+from tests.scenarios.models import HAPPY, REVISED, FakeLlm, draft_of
 from tests.scenarios.office import ALL, SECTIONS, Desk, bid
 
 
@@ -39,6 +39,7 @@ def test_failed_rewrite_keeps_a_text_to_read(open_office, failing: str) -> None:
     """The first draft was good enough to read. A failure while improving it may not leave an empty page."""
     model = FakeLlm(review=lambda _: HAPPY)
     desk = open_office(model).start()
+    first = desk.task()["draft"]
 
     def before(kind: str, _) -> None:
         if kind == failing:
@@ -47,7 +48,7 @@ def test_failed_rewrite_keeps_a_text_to_read(open_office, failing: str) -> None:
     model.before = before
     desk.reply("RETURN", 1, "Shorter")
     task = desk.wait()
-    assert (task["status"], bool(task["draft"])) == ("FAILED", True)
+    assert (task["status"], first in task["draft"]) == ("FAILED", True)
 
 
 @pytest.mark.parametrize("blank", [" ", "\n\n\t"], ids=["space", "line breaks"])
@@ -57,6 +58,27 @@ def test_blank_draft_is_not_offered_as_if_it_were_fine(open_office, blank: str) 
     task = desk.task()
     blockers = [problem for problem in task["problems"] if problem["level"] == "BLOCKER"]
     assert task["status"] == "FAILED" or blockers
+
+
+@pytest.mark.parametrize("invisible", ["\u200b", "\ufeff\n\u00ad"], ids=["zero width space", "other invisible signs"])
+def test_page_that_only_looks_blank_is_blank(open_office, invisible: str) -> None:
+    desk = open_office(FakeLlm(write=lambda _: invisible, review=lambda _: HAPPY)).start()
+    assert [problem["code"] for problem in desk.task()["problems"]] == ["EMPTY_DRAFT"]
+
+
+def test_blank_first_draft_is_written_again(open_office) -> None:
+    """The model slips once. The user gets the second draft and never hears of the first."""
+    model = FakeLlm(write=lambda data: draft_of(data) if data.brief.previous else " ", review=lambda _: HAPPY)
+    desk = open_office(model).start()
+    assert (desk.task()["problems"], REVISED in desk.task()["draft"]) == ([], True)
+    assert model.calls_for(desk.tender) == ["write", "write", "review"]
+
+
+@pytest.mark.parametrize("length", [1, 2000])
+def test_shortest_and_longest_allowed_quote_can_be_written(open_office, length: int) -> None:
+    requirements = [item | {"quote": "a" * length} if item["page"] == 22 else item for item in sample()["requirements"]]
+    desk = open_office(FakeLlm()).start(requirements=requirements)
+    assert (desk.task()["status"], desk.task()["problems"]) == ("WAITING_USER", [])
 
 
 def test_requirement_numbers_that_do_not_exist_cover_nothing(open_office) -> None:
@@ -80,4 +102,6 @@ def test_requirement_is_refused_at_the_start_or_can_be_written(open_office, quot
 def test_invisible_zero_character_in_a_draft_does_not_lose_the_draft(open_office) -> None:
     """Copied by the model from a badly scanned page. The draft is paid for, only that character is useless."""
     desk = open_office(FakeLlm(write=lambda data: f"{draft_of(data)}\u0000", review=lambda _: HAPPY)).start()
-    assert (desk.task()["status"], desk.task()["error"]) == ("WAITING_USER", None)
+    task = desk.task()
+    assert (task["status"], task["error"], task["problems"]) == ("WAITING_USER", None, [])
+    assert "Hợp đồng tương tự" in task["draft"] and "\u0000" not in task["draft"]

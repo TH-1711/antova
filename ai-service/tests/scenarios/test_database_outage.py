@@ -63,7 +63,11 @@ def test_agent_does_not_hang_after_a_short_outage(fragile: Fragile, open_postgre
     created = open_fragile(FakeLlm(before=outage)).post(wanted)
     # Read through another service, so that reading does not repair the broken connections by accident.
     desk = Desk(open_postgres_office(FakeLlm()), wanted, created.json()["id"])
-    assert desk.wait(seconds=RECOVERY_SECONDS)["status"] in ("WAITING_USER", "FAILED")
+    task = desk.wait(seconds=RECOVERY_SECONDS)
+    if task["status"] == "FAILED":
+        assert outcome(desk.reply("RETRY", task["version"])) == ACCEPTED
+        task = desk.wait()
+    assert (task["status"], task["version"], task["problems"]) == ("WAITING_USER", 1, [])
 
 
 def test_reply_during_an_outage_can_be_sent_again(fragile: Fragile, open_postgres_office: OpenOffice) -> None:
@@ -83,5 +87,6 @@ def test_reply_during_an_outage_can_be_sent_again(fragile: Fragile, open_postgre
 def test_draft_can_be_read_right_after_an_outage(fragile: Fragile) -> None:
     open_fragile, cut = fragile
     desk = open_fragile(FakeLlm()).start()
+    before = desk.view()
     cut()
-    assert desk.read().status_code == 200
+    assert desk.view() == before

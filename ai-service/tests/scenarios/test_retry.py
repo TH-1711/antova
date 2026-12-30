@@ -97,6 +97,46 @@ def test_failed_task_takes_no_other_reply(open_office, action: str) -> None:
     assert desk.task() == before
 
 
+def test_retry_does_not_open_a_new_budget(open_office) -> None:
+    """The reviewer is never happy and one call fails. Six useful calls are allowed, with or without the failure."""
+    model = fails_at(4)
+    model.never_happy()
+    desk = open_office(model).start()
+    assert outcome(desk.reply("RETRY", 1)) == ACCEPTED
+    assert desk.wait()["status"] == "WAITING_USER"
+    assert model.calls_for(desk.tender) == [*LOOP, *LOOP, "review", *LOOP]
+
+
+def test_run_marked_by_a_mode_change_can_go_on_in_its_own_mode(open_office) -> None:
+    """Somebody started the service in the wrong mode for five minutes. That may not cost the bidder the draft."""
+    writing, release = Event(), Event()
+
+    def hold(*_) -> None:
+        writing.set()
+        release.wait(5)
+
+    desk = open_office(FakeLlm(before=hold)).begin()
+    assert writing.wait(5)
+    desk.office.service._stopping.set()
+    release.set()
+    desk.office.service.close()
+    wrong = desk.at(open_office(FakeLlm(), "API"))
+    wrong.office.service.continue_unfinished()
+    assert (wrong.wait()["status"], wrong.task()["error"]) == ("FAILED", "MODE_CHANGED")
+    right = desk.at(open_office(FakeLlm()))
+    assert outcome(right.reply("RETRY", 1)) == ACCEPTED
+    assert right.wait()["status"] == "WAITING_USER"
+
+
+def test_old_screen_cannot_retry(open_office) -> None:
+    """The rewrite failed as version 2, but this colleague still looks at version 1."""
+    desk = open_office(fails_at(5)).start()
+    desk.reply("RETURN", 1, "Shorter")
+    before = desk.wait()
+    assert outcome(desk.reply("RETRY", 1)) == (409, "DRAFT_CHANGED")
+    assert desk.task() == before
+
+
 def test_retry_may_fail_again_and_be_tried_again(open_office) -> None:
     desk = open_office(fails_at(2, 3)).start()
     assert outcome(desk.reply("RETRY", 1)) == ACCEPTED

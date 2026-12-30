@@ -56,6 +56,9 @@ class FakeLlm:
             answer["missing"] = self._questions(data)
         return output.model_validate(answer)
 
+    def never_happy(self) -> None:
+        self._review = lambda _: UNHAPPY
+
     def data_for(self, tender: str, section: str | None = None) -> list[tuple[str, Any]]:
         """Only this bid: a restart also picks up what other tests left unfinished."""
         return [
