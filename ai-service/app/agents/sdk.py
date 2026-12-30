@@ -23,15 +23,22 @@ from app.agents.agent import Agent, Ask, Level, Task
 from app.core.text import text
 from app.drafts.agent import OWNED
 from app.llm.mock_llm import MockLlm
-from app.model.problem import Problem
-from app.model.run import ReplyAction, RunError, RunErrorCode, TaskState, TaskStatus, TaskView, UserReply, Work
+from app.model.problem import Problem, ProblemCode
+from app.model.run import (
+    Answered, ReplyAction, RunError, RunErrorCode, TaskState, TaskStatus, TaskView, UserReply, Work,
+)
 from app.service.worker import CheckDraft, build_worker, make_kit, to_json
 from app.shared import BidContext, Capability, SourcedRequirement
 
 __all__ = [
-    "Agent", "Task", "Team", "check_agent", "check_reply", "check_work", "forget_task", "make_team", "read_task",
-    "reply_task", "run_task", "start_task",
+    "Agent", "Task", "Team", "WorkLost", "check_agent", "check_reply", "check_work", "forget_task", "make_team",
+    "read_task", "reply_task", "run_task", "start_task",
 ]
+
+
+class WorkLost(Exception):
+    """Nothing is saved for this task, for example after an older backup was restored."""
+
 
 CheckInput = Callable[[BidContext, list[str]], list[Problem]]
 SAMPLE = Path(__file__).with_name("sample.json")
@@ -79,12 +86,13 @@ def check_reply(team: Team, thread_id: str, reply: UserReply) -> TaskState:
     state = TaskState(**_load(team, thread_id).values)
     if reply.version != state.version:
         raise RunError(RunErrorCode.DRAFT_CHANGED)
-    if reply.action == ReplyAction.APPROVE and state.questions:
-        raise RunError(RunErrorCode.QUESTIONS_OPEN)
+    if reply.action == ReplyAction.APPROVE:
+        _check_approval(state, reply)
     if reply.action == ReplyAction.ANSWER and not state.questions:
         raise RunError(RunErrorCode.NO_QUESTIONS)
     if reply.text:
-        _checked_input(team, state.context, [reply.text])
+        # The size was checked at the start. A reply is short, and refusing it would leave the user stuck.
+        _checked_input(team, state.context, [reply.text], ignore=ProblemCode.INPUT_TOO_LONG)
     return state
 
 
@@ -159,11 +167,25 @@ def _context_for(agent: Agent, work: Work) -> BidContext:
     )
 
 
-def _checked_input(team: Team, context: BidContext, notes: list[str]) -> list[Problem]:
-    problems = team.check_input(context, notes)
+def _checked_input(
+    team: Team, context: BidContext, notes: list[str], ignore: ProblemCode | None = None,
+) -> list[Problem]:
+    problems = [problem for problem in team.check_input(context, notes) if problem.code != ignore]
     if any(problem.level == "BLOCKER" for problem in problems):
         raise RunError(RunErrorCode.INPUT_REJECTED, problems)
     return problems
+
+
+def _check_approval(state: TaskState, reply: UserReply) -> None:
+    """A draft that shows the bid price is never approved. Other blockers need the user's explicit word."""
+    if state.questions:
+        raise RunError(RunErrorCode.QUESTIONS_OPEN)
+    blockers = [problem for problem in state.problems if problem.level == "BLOCKER"]
+    prices = [problem for problem in blockers if problem.code == ProblemCode.BID_PRICE_FOUND]
+    if prices:
+        raise RunError(RunErrorCode.BID_PRICE_IN_DRAFT, prices)
+    if blockers and not reply.accept_problems:
+        raise RunError(RunErrorCode.PROBLEMS_NOT_ACCEPTED, blockers)
 
 
 def _reply_update(state: TaskState, reply: UserReply) -> dict[str, Any]:
@@ -174,13 +196,18 @@ def _reply_update(state: TaskState, reply: UserReply) -> dict[str, Any]:
     if reply.action == ReplyAction.RETURN:
         return update | {"note": reply.text, "calls": 0, "asked": False}
     # An answer is company data: as a fact, its numbers have a source when the draft is checked.
-    answer = Capability(kind=state.questions[0].capability_kind, name=text("USER_ANSWER"), detail=reply.text)
-    context = state.context.model_copy(update={"capabilities": [*state.context.capabilities, answer]})
-    return update | {"context": context, "asked": True}
+    # The questions stay out of the facts, or a number that only the model came up with would count as known.
+    kinds = dict.fromkeys(question.capability_kind for question in state.questions)
+    facts = [Capability(kind=kind, name=text("USER_ANSWER"), detail=reply.text) for kind in kinds]
+    context = state.context.model_copy(update={"capabilities": [*state.context.capabilities, *facts]})
+    answered = Answered(questions=[question.question for question in state.questions], answer=reply.text)
+    return update | {"context": context, "answers": [*state.answers, answered], "asked": True}
 
 
 def _status(saved: StateSnapshot) -> TaskStatus:
-    if not saved.next:
+    # next is also empty when the process died between a finished step and its checkpoint.
+    # So only the user's word ends a task.
+    if not saved.next and saved.values.get("action") == ReplyAction.APPROVE:
         return TaskStatus.DONE
     return TaskStatus.WAITING_USER if saved.interrupts else TaskStatus.RUNNING
 
@@ -188,7 +215,7 @@ def _status(saved: StateSnapshot) -> TaskStatus:
 def _load(team: Team, thread_id: str) -> StateSnapshot:
     saved = team.worker.get_state(_config(thread_id))
     if not saved.values:
-        raise LookupError(f"No saved work for {thread_id}")
+        raise WorkLost(f"No saved work for {thread_id}")
     return saved
 
 

@@ -1,12 +1,12 @@
 """Data of an agent run: what the API takes and returns, and what one task remembers between steps."""
 
 from enum import StrEnum
-from typing import Annotated, Self
+from typing import Annotated, Any, Self
 from uuid import UUID
 
 from pydantic import BaseModel, Field, JsonValue, computed_field, model_validator
 
-from app.core.text import text
+from app.core.text import text, without_nul
 from app.drafts.schemas import MissingInfo
 from app.model.problem import Problem
 from app.requirements.criteria import Group
@@ -26,6 +26,7 @@ class ReplyAction(StrEnum):
     APPROVE = "APPROVE"
     RETURN = "RETURN"
     ANSWER = "ANSWER"
+    RETRY = "RETRY"
 
 
 class RunErrorCode(StrEnum):
@@ -37,8 +38,11 @@ class RunErrorCode(StrEnum):
     DRAFT_CHANGED = "DRAFT_CHANGED"
     QUESTIONS_OPEN = "QUESTIONS_OPEN"
     NO_QUESTIONS = "NO_QUESTIONS"
+    BID_PRICE_IN_DRAFT = "BID_PRICE_IN_DRAFT"
+    PROBLEMS_NOT_ACCEPTED = "PROBLEMS_NOT_ACCEPTED"
     INPUT_REJECTED = "INPUT_REJECTED"
     DATABASE_REQUIRED = "DATABASE_REQUIRED"
+    WORK_LOST = "WORK_LOST"
 
 
 class FailureCode(StrEnum):
@@ -48,6 +52,7 @@ class FailureCode(StrEnum):
     MODEL_ERROR = "MODEL_ERROR"
     MODE_CHANGED = "MODE_CHANGED"
     INTERNAL_ERROR = "INTERNAL_ERROR"
+    WORK_LOST = "WORK_LOST"
 
 
 class RunError(Exception):
@@ -63,9 +68,27 @@ class RunRequirement(SourcedRequirement):
     """The group decides which agent gets this requirement."""
 
     group: Group
+    # Same limits as Citation: the quote is cited as it is, so a wrong one must fail here and not after paid work.
+    quote: str = Field(min_length=1, max_length=2000)
 
 
-class Work(ApiModel):
+class CleanInput(ApiModel):
+    """Cleaned before any check, so hidden characters cannot split a word the guardrail looks for."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def clean(cls, data: Any) -> Any:
+        return without_nul(data)
+
+
+class Answered(ApiModel):
+    """What the user was asked and what they said, so a short answer such as "7" keeps its meaning."""
+
+    questions: list[str]
+    answer: str
+
+
+class Work(CleanInput):
     """What the company hands to its agents. notes are standing wishes about wording and priorities."""
 
     tender: Tender
@@ -80,16 +103,20 @@ class StartRun(Work):
     agents: list[str] = Field(min_length=1)
 
 
-class UserReply(ApiModel):
-    """version is the one the user was looking at, so nobody approves a draft they have not seen."""
+class UserReply(CleanInput):
+    """version is the one the user was looking at, so nobody approves a draft they have not seen.
+
+    accept_problems: the user has read the blockers of this draft and approves it anyway.
+    """
 
     action: ReplyAction
     version: int = Field(gt=0)
     text: str = Field(default="", max_length=2000)
+    accept_problems: bool = False
 
     @model_validator(mode="after")
     def need_text(self) -> Self:
-        if self.action != ReplyAction.APPROVE and not self.text.strip():
+        if self.action in (ReplyAction.RETURN, ReplyAction.ANSWER) and not self.text.strip():
             raise ValueError("text is required for RETURN and ANSWER")
         return self
 
@@ -106,6 +133,7 @@ class TaskState(BaseModel):
     content: str | None = None
     citations: list[Citation] = []
     questions: list[MissingInfo] = []
+    answers: list[Answered] = []
     problems: list[Problem] = []
     version: int = 1
     writes: int = 0

@@ -12,11 +12,13 @@ from uuid import UUID, uuid4
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres import PostgresSaver
+from psycopg import OperationalError
 from pydantic import BaseModel
 
 from app.agents.agent import Level, T
 from app.agents.sdk import (
-    Team, check_reply, check_work, forget_task, make_team, read_task, reply_task, run_task, start_task,
+    Team, WorkLost, check_reply, check_work, forget_task, make_team, read_task, reply_task, run_task,
+    start_task,
 )
 from app.agents.teams.bid_team import AGENTS
 from app.core.config import DATABASE_URL
@@ -24,7 +26,9 @@ from app.core.db import open_pool
 from app.errors import ModelError, ModelTimeout
 from app.llm.client import Llm
 from app.llm.mock_llm import MockLlm
-from app.model.run import FailureCode, RunError, RunErrorCode, RunView, StartRun, TaskStatus, TaskView, UserReply
+from app.model.run import (
+    FailureCode, ReplyAction, RunError, RunErrorCode, RunView, StartRun, TaskStatus, TaskView, UserReply,
+)
 from app.repositories.run_repository import AlreadyRunning, MemoryRuns, PostgresRuns, RunRepository, RunRow, TaskRow
 from app.service.guardrail import check_draft, check_input
 from app.shared import Mode
@@ -34,6 +38,7 @@ LOG = logging.getLogger(__name__)
 MAX_WORKERS = 8
 # One connection per worker, the rest for requests.
 MAX_CONNECTIONS = MAX_WORKERS + 4
+SAVE_AGAIN_SECONDS = 2
 
 
 class Stopping(Exception):
@@ -80,19 +85,24 @@ class RunService:
 
     def reply(self, run_id: UUID, company_id: UUID, agent: str, reply: UserReply) -> RunView:
         task = self._find_task(run_id, company_id, agent)
-        if task.status != TaskStatus.WAITING_USER:
+        retry = reply.action == ReplyAction.RETRY
+        if task.status != (TaskStatus.FAILED if retry else TaskStatus.WAITING_USER):
             raise RunError(RunErrorCode.WRONG_STATE)
         if task.mode != self._mode:
             raise RunError(RunErrorCode.MODE_CHANGED)
         thread = _thread(run_id, agent)
-        check_reply(self._team, thread, reply)
         try:
-            if not self._runs.claim_task(run_id, company_id, agent, reply.version):
+            check_reply(self._team, thread, reply)
+        except WorkLost:
+            raise RunError(RunErrorCode.WORK_LOST) from None
+        try:
+            if not self._runs.claim_task(run_id, company_id, agent, task.version, task.status):
                 raise RunError(RunErrorCode.WRONG_STATE)
         except AlreadyRunning:
             raise RunError(RunErrorCode.ALREADY_RUNNING) from None
         try:
-            reply_task(self._team, thread, reply)
+            if not retry:
+                reply_task(self._team, thread, reply)
         finally:
             # If saving failed, the worker finds the task still waiting and hands it back to the user.
             self._submit(task)
@@ -123,8 +133,18 @@ class RunService:
         raise RunError(RunErrorCode.AGENT_NOT_FOUND)
 
     def _view(self, task: TaskRow) -> TaskView:
-        view = read_task(self._team, _thread(task.run_id, task.agent))
-        return view.model_copy(update={"status": task.status, "error": task.error})
+        """Row and saved work are read one after the other, so a reply may fall in between."""
+        section = self._team.agents[task.agent].section
+        shown = TaskView(agent=task.agent, section=section, status=task.status, version=task.version, error=task.error)
+        try:
+            saved = read_task(self._team, _thread(task.run_id, task.agent))
+        except WorkLost:
+            return shown.model_copy(update={"status": TaskStatus.FAILED, "error": FailureCode.WORK_LOST})
+        moved_on = task.status == TaskStatus.WAITING_USER and saved.status != TaskStatus.WAITING_USER
+        if moved_on or task.status == TaskStatus.RUNNING:
+            # No text while the agent works: it may still change under the same version number.
+            return shown.model_copy(update={"status": TaskStatus.RUNNING, "version": saved.version})
+        return saved.model_copy(update={"status": task.status, "error": task.error})
 
     def _submit(self, task: TaskRow) -> None:
         self._pool.submit(self._work, task).add_done_callback(_log_lost_result)
@@ -141,10 +161,20 @@ class RunService:
                       "".join(format_tb(error.__traceback__)))
             self._fail(task, _failure_code(error))
             return
-        self._runs.finish_task(replace(task, status=view.status, version=view.version, error=None))
+        self._finish(replace(task, status=view.status, version=view.version, error=None))
 
     def _fail(self, task: TaskRow, code: FailureCode) -> None:
-        self._runs.finish_task(replace(task, status=TaskStatus.FAILED, error=code))
+        self._finish(replace(task, status=TaskStatus.FAILED, error=code))
+
+    def _finish(self, task: TaskRow) -> None:
+        """Tried until the database is back. Otherwise the user would see "still working" until the next restart."""
+        while True:
+            try:
+                return self._runs.finish_task(task)
+            except OperationalError:
+                LOG.warning("Database is away, outcome of %s:%s not saved yet", task.run_id, task.agent)
+                if self._stopping.wait(SAVE_AGAIN_SECONDS):
+                    raise
 
     def _ask(self, level: Level, instructions: str, data: BaseModel, output: type[T]) -> T:
         if self._stopping.is_set():
@@ -186,6 +216,8 @@ def _thread(run_id: UUID, agent: str) -> str:
 
 
 def _failure_code(error: Exception) -> FailureCode:
+    if isinstance(error, WorkLost):
+        return FailureCode.WORK_LOST
     if isinstance(error, ModelTimeout):
         return FailureCode.MODEL_TIMEOUT
     return FailureCode.MODEL_ERROR if isinstance(error, ModelError) else FailureCode.INTERNAL_ERROR

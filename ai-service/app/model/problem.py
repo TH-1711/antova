@@ -6,6 +6,7 @@ from app.shared import ApiModel, IssueLevel
 
 
 class ProblemCode(StrEnum):
+    EMPTY_DRAFT = "EMPTY_DRAFT"
     QUOTE_NOT_FOUND = "QUOTE_NOT_FOUND"
     NUMBER_WITHOUT_SOURCE = "NUMBER_WITHOUT_SOURCE"
     REQUIREMENT_FORGOTTEN = "REQUIREMENT_FORGOTTEN"

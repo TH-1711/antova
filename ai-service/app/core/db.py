@@ -9,6 +9,8 @@ from psycopg_pool import ConnectionPool
 
 SCHEMA = "ai"
 CONNECT_SECONDS = 10
+# A connection that died during an outage is replaced before anyone gets it.
+CHECKED = {"check": ConnectionPool.check_connection}
 
 Pool = ConnectionPool[Connection[DictRow]]
 
@@ -19,7 +21,7 @@ def open_pool(url: str, max_size: int) -> Iterator[Pool]:
     options = {
         "autocommit": True, "prepare_threshold": 0, "row_factory": dict_row, "options": f"-c search_path={SCHEMA}",
     }
-    with ConnectionPool(url, min_size=1, max_size=max_size, timeout=CONNECT_SECONDS, kwargs=options) as pool:
+    with ConnectionPool(url, min_size=1, max_size=max_size, timeout=CONNECT_SECONDS, kwargs=options, **CHECKED) as pool:
         with pool.connection() as connection:
             _require_schema(connection)
         yield pool

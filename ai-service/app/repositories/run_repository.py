@@ -44,8 +44,10 @@ class RunRepository(Protocol):
 
     def find_tasks(self, run_id: UUID, company_id: UUID) -> list[TaskRow]: ...
 
-    def claim_task(self, run_id: UUID, company_id: UUID, agent: str, version: int) -> bool:
-        """WAITING_USER to RUNNING in one step. Only one of two equal replies gets True."""
+    def claim_task(
+        self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus = TaskStatus.WAITING_USER,
+    ) -> bool:
+        """To RUNNING in one step, if the task still has the status that was seen. Only one of two equal replies gets True."""
 
     def finish_task(self, task: TaskRow) -> None:
         """Save how a RUNNING task ended."""
@@ -113,14 +115,16 @@ class PostgresRuns:
     def find_tasks(self, run_id: UUID, company_id: UUID) -> list[TaskRow]:
         return self._tasks(f"{TASKS} where t.run_id = %s and t.company_id = %s order by t.agent", [run_id, company_id])
 
-    def claim_task(self, run_id: UUID, company_id: UUID, agent: str, version: int) -> bool:
+    def claim_task(
+        self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus = TaskStatus.WAITING_USER,
+    ) -> bool:
         try:
             with self._pool.connection() as connection:
                 done = connection.execute(
-                    "update ai.agent_task set status = 'RUNNING', updated_at = now()"
+                    "update ai.agent_task set status = 'RUNNING', error = null, updated_at = now()"
                     " where run_id = %s and company_id = %s and agent = %s"
-                    " and status = 'WAITING_USER' and version = %s",
-                    [run_id, company_id, agent, version],
+                    " and status = %s and version = %s",
+                    [run_id, company_id, agent, seen, version],
                 )
         except UniqueViolation as error:
             raise AlreadyRunning from error
@@ -168,15 +172,17 @@ class MemoryRuns:
             tasks = [task for task in self._tasks.values() if (task.run_id, task.company_id) == (run_id, company_id)]
         return sorted(tasks, key=lambda task: task.agent)
 
-    def claim_task(self, run_id: UUID, company_id: UUID, agent: str, version: int) -> bool:
+    def claim_task(
+        self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus = TaskStatus.WAITING_USER,
+    ) -> bool:
         with self._lock:
             task = self._tasks.get((run_id, agent))
             if task is None or task.company_id != company_id:
                 return False
-            if (task.status, task.version) != (TaskStatus.WAITING_USER, version):
+            if (task.status, task.version) != (seen, version):
                 return False
             self._require_idle(self._runs[run_id], agent)
-            self._tasks[run_id, agent] = replace(task, status=TaskStatus.RUNNING)
+            self._tasks[run_id, agent] = replace(task, status=TaskStatus.RUNNING, error=None)
             return True
 
     def finish_task(self, task: TaskRow) -> None:
