@@ -3,7 +3,9 @@
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 DEFAULT_MODEL = "claude-opus-5-6"
 
 
@@ -28,3 +30,10 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     if settings.mode == "api" and not settings.api_key:
         raise RuntimeError("ANTOVA_AI_MODE=api cần có ANTOVA_LLM_API_KEY.")
     return settings
+
+
+def read_env(path: Path = ENV_FILE) -> dict[str, str]:
+    """Cho lệnh chạy riêng, không qua npm. Biến đã có trong môi trường thắng file .env."""
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    pairs = (line.split("=", 1) for line in lines if "=" in line and not line.lstrip().startswith("#"))
+    return {key.strip(): value.strip().strip("\"'") for key, value in pairs} | dict(os.environ)
