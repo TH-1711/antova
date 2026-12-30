@@ -1,0 +1,21 @@
+{
+  "tender": {"code": "IB0000000000", "name": "[Mẫu] Gia hạn bản quyền phần mềm", "investor": "[Mẫu] Trung tâm CNTT", "category": "Phần mềm"},
+  "requirements": [
+    {"group": "hop_le", "name": "Đăng ký kinh doanh", "condition": "Còn hiệu lực", "page": 10, "quote": "Có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực"},
+    {"group": "bao_dam_du_thau", "name": "Bảo đảm dự thầu", "condition": "Hiệu lực 120 ngày", "page": 12, "quote": "Bảo đảm dự thầu có hiệu lực 120 ngày"},
+    {"group": "giay_to", "name": "Giấy phép bán hàng", "condition": "Có giấy ủy quyền", "page": 14, "quote": "Có giấy ủy quyền bán hàng của nhà sản xuất"},
+    {"group": "tai_chinh", "name": "Doanh thu bình quân", "condition": ">= 2.000.000.000 VND", "page": 20, "quote": "Doanh thu bình quân tối thiểu 2.000.000.000 VND"},
+    {"group": "kinh_nghiem", "name": "Hợp đồng tương tự", "condition": ">= 900.000.000 VND", "page": 22, "quote": "Có quy mô tối thiểu: 900.000.000 VND"},
+    {"group": "nhan_su", "name": "Quản lý dự án", "condition": ">= 5 năm", "page": 30, "quote": "Quản lý dự án có tối thiểu 5 năm kinh nghiệm"},
+    {"group": "ky_thuat", "name": "Phạm vi bản quyền", "condition": "Đủ 100 người dùng", "page": 40, "quote": "Cung cấp bản quyền cho 100 người dùng"},
+    {"group": "tien_do", "name": "Thời gian bàn giao", "condition": "<= 15 ngày", "page": 42, "quote": "Bàn giao trong vòng 15 ngày"},
+    {"group": "bao_hanh", "name": "Bảo hành", "condition": ">= 12 tháng", "page": 44, "quote": "Bảo hành tối thiểu 12 tháng"}
+  ],
+  "facts": [
+    {"kind": "DOCUMENT", "name": "[Mẫu] Giấy đăng ký doanh nghiệp"},
+    {"kind": "FINANCE", "name": "[Mẫu] Báo cáo tài chính", "amount": 2500000000},
+    {"kind": "CONTRACT", "name": "[Mẫu] Hợp đồng phần mềm A", "amount": 950000000},
+    {"kind": "PERSONNEL", "name": "[Mẫu] Nhân sự A", "detail": "Quản lý dự án, 7 năm"},
+    {"kind": "PRODUCT", "name": "[Mẫu] Phần mềm văn phòng", "detail": "100 người dùng"}
+  ]
+}

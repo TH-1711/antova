@@ -1,0 +1,100 @@
+"""/v1/agent-runs as the backend calls it: camelCase JSON, clear codes."""
+
+import time
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from tests.agents.helpers import sample
+
+URL = "/v1/agent-runs"
+
+
+@pytest.fixture(autouse=True)
+def no_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ANTOVA_AI_DATABASE_URL", raising=False)
+
+
+def body(**changes) -> dict:
+    return sample() | {"companyId": str(uuid4()), "bidId": str(uuid4()), "agents": ["finance", "legal"]} | changes
+
+
+def begin(client: TestClient, wanted: dict) -> dict:
+    created = client.post(URL, json=wanted)
+    assert created.status_code == 202, created.text
+    assert created.headers["Location"] == f"{URL}/{created.json()['id']}"
+    return wait(client, created.json()["id"], wanted["companyId"])
+
+
+def wait(client: TestClient, run_id: str, company: str) -> dict:
+    for _ in range(500):
+        run = client.get(f"{URL}/{run_id}", params={"companyId": company}).json()
+        if not run["busy"]:
+            return run
+        time.sleep(0.01)
+    raise AssertionError("the run is still busy")
+
+
+def reply(client: TestClient, run: dict, company: str, agent: str = "finance", **sent):
+    return client.post(f"{URL}/{run['id']}/tasks/{agent}/replies", params={"companyId": company}, json=sent)
+
+
+def test_run_matches_the_contract(client: TestClient) -> None:
+    wanted = body()
+    run = begin(client, wanted)
+    assert set(run) == {"id", "bidId", "mode", "busy", "tasks"}
+    assert run["mode"] == "MOCK"
+    task = run["tasks"][0]
+    assert set(task) == {"agent", "section", "status", "version", "draft", "citations", "problems", "questions",
+                         "error", "errorText"}
+    assert task["citations"][0]["page"] == 20
+    assert reply(client, run, wanted["companyId"], action="APPROVE", version=1).status_code == 202
+    assert wait(client, run["id"], wanted["companyId"])["tasks"][0]["status"] == "DONE"
+
+
+def test_question_and_answer(client: TestClient) -> None:
+    wanted = body(facts=[])
+    run = begin(client, wanted)
+    assert set(run["tasks"][0]["questions"][0]) == {"capabilityKind", "question", "page"}
+    refused = reply(client, run, wanted["companyId"], action="APPROVE", version=1)
+    assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "QUESTIONS_OPEN")
+    assert reply(client, run, wanted["companyId"], action="ANSWER", version=1, text="Yes").status_code == 202
+    assert wait(client, run["id"], wanted["companyId"])["tasks"][0]["questions"] == []
+
+
+def test_errors_have_a_code_and_words(client: TestClient) -> None:
+    wanted = body()
+    run = begin(client, wanted)
+    company = wanted["companyId"]
+    for response, status, code in (
+        (client.get(f"{URL}/{run['id']}", params={"companyId": str(uuid4())}), 404, "RUN_NOT_FOUND"),
+        (reply(client, run, company, agent="people", action="APPROVE", version=1), 404, "AGENT_NOT_FOUND"),
+        (reply(client, run, company, action="APPROVE", version=7), 409, "DRAFT_CHANGED"),
+        (client.post(URL, json=body(agents=["nobody"])), 404, "AGENT_NOT_FOUND"),
+    ):
+        detail = response.json()["detail"]
+        assert (response.status_code, detail["code"]) == (status, code)
+        assert detail["message"]
+
+
+@pytest.mark.parametrize("change", [
+    {"companyId": "x"}, {"agents": []}, {"requirements": []}, {"notes": ["a" * 301]},
+    {"requirements": [{"name": "a", "condition": "a", "page": 1, "quote": "a"}]},
+])
+def test_wrong_input_is_rejected(client: TestClient, change: dict) -> None:
+    assert client.post(URL, json=body(**change)).status_code == 422
+
+
+def test_return_needs_a_note(client: TestClient) -> None:
+    wanted = body()
+    assert reply(client, begin(client, wanted), wanted["companyId"], action="RETURN", version=1).status_code == 422
+
+
+def test_api_mode_needs_a_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTOVA_AI_MODE", "api")
+    monkeypatch.setenv("ANTOVA_LLM_API_KEY", "not-a-key")
+    with TestClient(app) as client:
+        response = client.post(URL, json=body())
+    assert (response.status_code, response.json()["detail"]["code"]) == (503, "DATABASE_REQUIRED")
