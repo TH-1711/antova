@@ -1,6 +1,7 @@
 from pydantic import Field
 
-from app.shared import ApiModel, Mode, Page
+from app.requirements.criteria import Bidder, Group, Metric, Op, Unit
+from app.shared import ApiModel, Citation, Mode, Page
 
 
 class ExtractionRequest(ApiModel):
@@ -24,5 +25,29 @@ class ExtractionOutput(ApiModel):
     requirements: list[Requirement]
 
 
-class ExtractionResult(ExtractionOutput):
+class ExtractedRequirement(Requirement):
+    """Phần thêm cho bộ chấm. Chỉ có mặt khi HSMT dài, được đọc theo từng phần."""
+
+    group: Group | None = None
+    metric: Metric | None = None
+    op: Op | None = None
+    value: float | None = None
+    unit: Unit | None = None
+    applies_to: list[Bidder] = []
+    documents: list[str] = []
+    sources: list[Citation] = []
+
+
+class Unproven(ApiModel):
+    """Yêu cầu mà câu trích không tìm thấy ở trang đã ghi. Không được lưu như yêu cầu thật, chỉ để người xem lại."""
+
+    name: str
+    page: int
+    quote: str
+    reason: str
+
+
+class ExtractionResult(ApiModel):
     mode: Mode
+    requirements: list[ExtractedRequirement]
+    needs_review: list[Unproven] = []

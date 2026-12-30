@@ -2,8 +2,18 @@ from app.errors import MissingDocument, ModelError
 from app.etl.grounding import require_grounded
 from app.llm.client import Llm
 from app.requirements import mock
-from app.requirements.schemas import ExtractionOutput, ExtractionRequest, ExtractionResult
+from app.requirements.long_document import extract_long
+from app.requirements.schemas import (
+    ExtractedRequirement,
+    ExtractionOutput,
+    ExtractionRequest,
+    ExtractionResult,
+    Requirement,
+)
 from app.shared import Citation
+
+# Dài hơn mức này thì đọc theo từng phần, vì một lượt gọi vừa chậm vừa dễ sót.
+MAX_SINGLE_CALL = 12_000
 
 INSTRUCTIONS = (
     "Trích mọi yêu cầu mà nhà thầu phải đáp ứng trong các trang HSMT (pages): tư cách hợp lệ, năng lực, "
@@ -15,11 +25,17 @@ INSTRUCTIONS = (
 
 def extract(request: ExtractionRequest, llm: Llm | None) -> ExtractionResult:
     if llm is None:
-        return ExtractionResult(mode="MOCK", requirements=mock.requirements(request.tender_code))
+        return ExtractionResult(mode="MOCK", requirements=_as_result(mock.requirements(request.tender_code)))
     if not request.pages:
         raise MissingDocument("Chưa có nội dung HSMT. Nạp HSMT cho gói thầu rồi trích lại.")
+    if sum(len(page.text) for page in request.pages) > MAX_SINGLE_CALL:
+        return extract_long(request.pages, llm)
     output = llm.ask(INSTRUCTIONS, request, ExtractionOutput)
     if not output.requirements:
         raise ModelError("AI không tìm thấy yêu cầu nào trong HSMT đã nạp. Kiểm tra lại nội dung.")
     require_grounded([Citation(page=r.page, quote=r.quote) for r in output.requirements], request.pages)
-    return ExtractionResult(mode="API", requirements=output.requirements)
+    return ExtractionResult(mode="API", requirements=_as_result(output.requirements))
+
+
+def _as_result(requirements: list[Requirement]) -> list[ExtractedRequirement]:
+    return [ExtractedRequirement(**requirement.model_dump()) for requirement in requirements]
