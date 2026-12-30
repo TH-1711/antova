@@ -15,10 +15,13 @@ export function ExtractionSummary({ tenderId, requirements }: Props) {
           {fatal} gây loại · đã xác nhận {confirmed}
         </span>
       </p>
-      <LinkButton to={`/tenders/${tenderId}/requirements`} variant="primary">
-        Xác nhận yêu cầu
-        <Icon name="next" />
-      </LinkButton>
+      <div className="flex flex-wrap gap-3">
+        <LinkButton to={`/tenders/${tenderId}/dossier`}>Xem bảng hồ sơ</LinkButton>
+        <LinkButton to={`/tenders/${tenderId}/requirements`} variant="primary">
+          Xác nhận yêu cầu
+          <Icon name="next" />
+        </LinkButton>
+      </div>
     </div>
   );
 }

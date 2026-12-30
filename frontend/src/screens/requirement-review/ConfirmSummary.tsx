@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { AiModeTag } from '@/components/AiModeTag';
 import { Icon } from '@/components/Icon';
+import { LinkButton } from '@/components/LinkButton';
 import { Tag } from '@/components/Tag';
 import type { Requirement } from '@/lib/api';
 import { isClosed } from '@/lib/format';
@@ -30,7 +31,10 @@ export function ConfirmSummary({ tenderId, closingAt, requirements, redoing, aiM
           <Icon name="check" />
           Đã xác nhận đủ {requirements.length}/{requirements.length} yêu cầu
         </h2>
-        <DraftAction tenderId={tenderId} />
+        <div className="flex flex-wrap items-center gap-3">
+          <LinkButton to={`/tenders/${tenderId}/dossier`}>Xem bảng hồ sơ</LinkButton>
+          <DraftAction tenderId={tenderId} />
+        </div>
       </div>
       {closingAt && isClosed(closingAt) && (
         <p className="text-warning font-semibold">Gói này đã đóng thầu. Kiểm tra lại hạn trước khi soạn hồ sơ.</p>
