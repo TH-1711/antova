@@ -61,6 +61,7 @@ Chỉ commit khi người dùng yêu cầu.
 
 ## Phạm vi MVP
 
-- Có thật: đăng ký, đăng nhập, danh sách và chi tiết gói thầu, luồng trích yêu cầu qua job.
-- Giả lập: `ai-service/app/requirements/service.py` luôn trả hai yêu cầu mẫu. Gói thầu là dữ liệu minh họa.
+- Có thật: đăng ký, đăng nhập, gói thầu, quản lý dự thầu, năng lực công ty, ca trượt thầu, và luồng AI qua job.
+- Hai chế độ AI, chọn bằng `ANTOVA_AI_MODE`: `mock` trả mẫu trong `mock.py` của từng feature, `api` gọi Claude thật. Kết quả luôn kèm `aiMode` để giao diện ghi rõ dữ liệu mẫu.
+- Giả lập: gói thầu là dữ liệu minh họa, chưa lấy từ nguồn thật. HSMT nạp bằng chữ, chưa đọc PDF.
 - Token không hết hạn, không có refresh, MFA hay quên mật khẩu. Phải thêm hạn trước khi có người dùng thật.

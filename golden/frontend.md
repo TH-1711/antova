@@ -29,17 +29,20 @@ Token nằm trong [tokens.css](../frontend/src/styles/tokens.css):
 | Cần | Dùng |
 |---|---|
 | Nút | [Button](../frontend/src/components/Button.tsx) |
-| Ô nhập, ô chọn | [TextField](../frontend/src/components/TextField.tsx), [SelectField](../frontend/src/components/SelectField.tsx) |
+| Ô nhập, ô nhập nhiều dòng, ô chọn | [TextField](../frontend/src/components/TextField.tsx), [TextAreaField](../frontend/src/components/TextAreaField.tsx), [SelectField](../frontend/src/components/SelectField.tsx) |
+| Nút xóa, hỏi lại ngay tại chỗ | [ConfirmButton](../frontend/src/components/ConfirmButton.tsx) |
 | Bảng, tự xếp thành thẻ trên điện thoại | [DataTable](../frontend/src/components/DataTable.tsx) |
 | Chuyển trang | [Pagination](../frontend/src/components/Pagination.tsx) |
+| Chuyển nhóm dữ liệu trong một screen, nhóm đang mở nằm trên URL | [TabLinks](../frontend/src/components/TabLinks.tsx) |
 | Khối nội dung, đầu trang | [Panel](../frontend/src/components/Panel.tsx), [PageHeader](../frontend/src/components/PageHeader.tsx) |
 | Cặp nhãn và giá trị | [DescriptionList](../frontend/src/components/DescriptionList.tsx) |
 | Nhãn trạng thái | [Tag](../frontend/src/components/Tag.tsx) |
+| Nhãn dữ liệu mẫu hay AI thật, có ở mọi kết quả AI | [AiModeTag](../frontend/src/components/AiModeTag.tsx) |
+| Căn cứ của kết quả AI: số trang và câu trích | [SourceList](../frontend/src/components/SourceList.tsx) |
+| Chọn gói đang dự thầu ở đầu screen | [BidPicker](../frontend/src/components/BidPicker.tsx) |
 | Lỗi, trạng thái trống | [Alert](../frontend/src/components/Alert.tsx), [EmptyState](../frontend/src/components/EmptyState.tsx) |
 | Hình biểu tượng | [Icon](../frontend/src/components/Icon.tsx) |
 | Khung app, khung đăng nhập | [AppShell](../frontend/src/components/AppShell.tsx), [AuthCard](../frontend/src/components/AuthCard.tsx) |
-
-[ComingSoon](../frontend/src/components/ComingSoon.tsx) chỉ giữ chỗ cho screen chưa dựng, không phải mẫu.
 
 Component có nhiều kiểu thì theo cách khai báo `variant` của [Button](../frontend/src/components/Button.tsx).
 
