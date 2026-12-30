@@ -54,6 +54,11 @@ class LlmCall:
     seconds: float
 
 
+def log_call(call: LlmCall) -> None:
+    LOG.info("LLM call: model=%s input_tokens=%s output_tokens=%s seconds=%s",
+             call.model, call.input_tokens, call.output_tokens, call.seconds)
+
+
 class Llm(Protocol):
     def ask(self, instructions: str, data: BaseModel, output: type[T]) -> T: ...
 
@@ -64,9 +69,9 @@ class ClaudeLlm:
         settings: Settings,
         transport: httpx.BaseTransport | None = None,
         timeout: httpx.Timeout = TIMEOUT,
-        on_call: Callable[[LlmCall], None] | None = None,
+        on_call: Callable[[LlmCall], None] = log_call,
     ) -> None:
-        self._model = settings.model
+        self.name = self._model = settings.model
         self._on_call = on_call
         self._http = httpx.Client(
             base_url=BASE_URL,
@@ -97,8 +102,7 @@ class ClaudeLlm:
             # Bộ lọc an toàn từ chối nhầm thì máy chủ tự chuyển sang mô hình dự phòng.
             "fallbacks": "default",
         })
-        if self._on_call:
-            self._on_call(_measure(message, self._model, time.monotonic() - started))
+        self._on_call(_measure(message, self._model, time.monotonic() - started))
         return _read(message, output)
 
     def _send(self, body: dict[str, Any]) -> dict[str, Any]:
