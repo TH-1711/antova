@@ -1,5 +1,14 @@
-import { ComingSoon } from '@/components/ComingSoon';
+import { BidPicker } from '@/components/BidPicker';
+import { PageHeader } from '@/components/PageHeader';
+import { useBidChoice } from '@/lib/useBidChoice';
+import { DraftBoard } from './DraftBoard';
 
 export function AiHubScreen() {
-  return <ComingSoon title="AI Hub" plan="Đội agent soạn hồ sơ và bước duyệt của Biz Manager." />;
+  const choice = useBidChoice();
+  return (
+    <>
+      <PageHeader title="AI Hub" description="AI soạn từng mục từ yêu cầu trong HSMT và năng lực công ty. Bạn duyệt trước khi dùng." />
+      <BidPicker {...choice}>{(bid) => <DraftBoard key={bid.id} bidId={bid.id} />}</BidPicker>
+    </>
+  );
 }
