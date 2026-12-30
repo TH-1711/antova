@@ -1,0 +1,67 @@
+"""Fake models and a small wait loop for the agent tests."""
+
+import json
+import time
+from collections.abc import Callable
+from typing import Any
+from uuid import UUID, uuid4
+
+from app.agents import sdk
+from app.llm.mock_llm import MockLlm
+from app.model.run import RunView, StartRun, Work
+from app.reviews.schemas import ReviewTask
+from app.service.run_service import RunService
+
+BLOCKER = {"level": "BLOCKER", "text": "Say which contract", "page": 22}
+
+
+def sample() -> dict[str, Any]:
+    return json.loads(sdk.SAMPLE.read_text(encoding="utf-8"))
+
+
+def work(**changes: Any) -> Work:
+    return Work.model_validate(sample() | changes)
+
+
+def request(*agents: str, **changes: Any) -> StartRun:
+    """A new company, bid and tender code each time, so tests can share one database."""
+    tender = sample()["tender"] | {"code": uuid4().hex[:12]}
+    ids = {"companyId": str(uuid4()), "bidId": str(uuid4()), "tender": tender}
+    return StartRun.model_validate(sample() | ids | {"agents": agents or ("finance",)} | changes)
+
+
+class RecordingLlm(MockLlm):
+    """The mock model, plus a list of what it was asked and a hook that may fail or block."""
+
+    def __init__(self, before: Callable[[str, Any], None] = lambda *_: None) -> None:
+        self.calls: list[str] = []
+        self.data: list[Any] = []
+        self._before = before
+
+    def ask(self, instructions: str, data: Any, output: Any) -> Any:
+        kind = "review" if isinstance(data, ReviewTask) else "write"
+        self.calls.append(kind)
+        self.data.append(data)
+        self._before(kind, data)
+        return super().ask(instructions, data, output)
+
+    def calls_for(self, wanted: StartRun) -> list[str]:
+        """A restart also picks up what other tests left unfinished. This leaves those out."""
+        pairs = zip(self.calls, self.data, strict=True)
+        return [kind for kind, data in pairs if data.context.tender.code == wanted.tender.code]
+
+
+class StubbornLlm(RecordingLlm):
+    """Its reviewer is never satisfied."""
+
+    def ask(self, instructions: str, data: Any, output: Any) -> Any:
+        answer = super().ask(instructions, data, output)
+        return output.model_validate({"issues": [BLOCKER]}) if isinstance(data, ReviewTask) else answer
+
+
+def wait_idle(service: RunService, run_id: UUID, company_id: UUID) -> RunView:
+    deadline = time.monotonic() + 10
+    while (run := service.get_run(run_id, company_id)).busy:
+        assert time.monotonic() < deadline, "the run is still busy"
+        time.sleep(0.01)
+    return run

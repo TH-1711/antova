@@ -1,0 +1,197 @@
+"""The orchestrator: hands work to the agents, takes the user's replies, goes on after a restart. No model decides here."""
+
+import logging
+from collections.abc import Iterator, Mapping
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
+from dataclasses import replace
+from threading import Event
+from traceback import format_tb
+from uuid import UUID, uuid4
+
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.postgres import PostgresSaver
+from pydantic import BaseModel
+
+from app.agents.agent import Level, T
+from app.agents.basic_checks import check_draft, check_input
+from app.agents.sdk import (
+    Team, check_reply, check_work, forget_task, make_team, read_task, reply_task, run_task, start_task,
+)
+from app.agents.teams.bid_team import AGENTS
+from app.core.config import DATABASE_URL
+from app.core.db import open_pool
+from app.errors import ModelError, ModelTimeout
+from app.llm.client import Llm
+from app.llm.mock_llm import MockLlm
+from app.model.run import FailureCode, RunError, RunErrorCode, RunView, StartRun, TaskStatus, TaskView, UserReply
+from app.repositories.run_repository import AlreadyRunning, MemoryRuns, PostgresRuns, RunRepository, RunRow, TaskRow
+from app.shared import Mode
+
+LOG = logging.getLogger(__name__)
+# Two whole teams at once. More would mostly wait on the model's rate limit.
+MAX_WORKERS = 8
+# One connection per worker, the rest for requests.
+MAX_CONNECTIONS = MAX_WORKERS + 4
+
+
+class Stopping(Exception):
+    """The service is shutting down. The task stays RUNNING and goes on after the restart."""
+
+
+class RunService:
+    def __init__(
+        self, mode: Mode, models: Mapping[Level, Llm], runs: RunRepository, saver: BaseCheckpointSaver,
+    ) -> None:
+        self._mode = mode
+        self._models = models
+        self._runs = runs
+        self._stopping = Event()
+        self._pool = ThreadPoolExecutor(MAX_WORKERS, thread_name_prefix="agent")
+        self._team: Team = make_team(AGENTS, self._ask, saver, check_input, check_draft)
+
+    def start_run(self, request: StartRun) -> RunView:
+        agents = list(dict.fromkeys(request.agents))
+        for agent in agents:
+            check_work(self._team, agent, request)
+        run = RunRow(uuid4(), request.company_id, request.bid_id, self._mode)
+        threads = [_thread(run.id, agent) for agent in agents]
+        # Work first, row second: a row without work could never run, work without a row is only unused.
+        for agent, thread in zip(agents, threads, strict=True):
+            start_task(self._team, thread, agent, request)
+        try:
+            self._runs.save_run(run, agents)
+        except AlreadyRunning:
+            for thread in threads:
+                forget_task(self._team, thread)
+            raise RunError(RunErrorCode.ALREADY_RUNNING) from None
+        for task in self._runs.find_tasks(run.id, run.company_id):
+            self._submit(task)
+        return self.get_run(run.id, run.company_id)
+
+    def get_run(self, run_id: UUID, company_id: UUID) -> RunView:
+        run = self._runs.find_run(run_id, company_id)
+        if run is None:
+            raise RunError(RunErrorCode.RUN_NOT_FOUND)
+        tasks = [self._view(task) for task in self._runs.find_tasks(run_id, company_id)]
+        busy = any(task.status == TaskStatus.RUNNING for task in tasks)
+        return RunView(id=run.id, bid_id=run.bid_id, mode=run.mode, busy=busy, tasks=tasks)
+
+    def reply(self, run_id: UUID, company_id: UUID, agent: str, reply: UserReply) -> RunView:
+        task = self._find_task(run_id, company_id, agent)
+        if task.status != TaskStatus.WAITING_USER:
+            raise RunError(RunErrorCode.WRONG_STATE)
+        if task.mode != self._mode:
+            raise RunError(RunErrorCode.MODE_CHANGED)
+        thread = _thread(run_id, agent)
+        check_reply(self._team, thread, reply)
+        try:
+            if not self._runs.claim_task(run_id, company_id, agent, reply.version):
+                raise RunError(RunErrorCode.WRONG_STATE)
+        except AlreadyRunning:
+            raise RunError(RunErrorCode.ALREADY_RUNNING) from None
+        try:
+            reply_task(self._team, thread, reply)
+        finally:
+            # If saving failed, the worker finds the task still waiting and hands it back to the user.
+            self._submit(task)
+        return self.get_run(run_id, company_id)
+
+    def continue_unfinished(self) -> None:
+        """Called once at startup."""
+        tasks = self._runs.find_running()
+        for task in tasks:
+            if task.mode == self._mode:
+                self._submit(task)
+            else:
+                self._fail(task, FailureCode.MODE_CHANGED)
+        if tasks:
+            LOG.info("Found %s unfinished agent tasks", len(tasks))
+
+    def close(self) -> None:
+        """Waits for model calls in flight. No new one starts."""
+        self._stopping.set()
+        self._pool.shutdown(wait=True, cancel_futures=True)
+
+    def _find_task(self, run_id: UUID, company_id: UUID, agent: str) -> TaskRow:
+        if self._runs.find_run(run_id, company_id) is None:
+            raise RunError(RunErrorCode.RUN_NOT_FOUND)
+        for task in self._runs.find_tasks(run_id, company_id):
+            if task.agent == agent:
+                return task
+        raise RunError(RunErrorCode.AGENT_NOT_FOUND)
+
+    def _view(self, task: TaskRow) -> TaskView:
+        view = read_task(self._team, _thread(task.run_id, task.agent))
+        return view.model_copy(update={"status": task.status, "error": task.error})
+
+    def _submit(self, task: TaskRow) -> None:
+        self._pool.submit(self._work, task).add_done_callback(_log_lost_result)
+
+    def _work(self, task: TaskRow) -> None:
+        """One agent, start to stop. Its failure is saved on its own row, so the others go on."""
+        try:
+            view = run_task(self._team, _thread(task.run_id, task.agent))
+        except Stopping:
+            return
+        except Exception as error:
+            # No message: it may quote the bid. The type and the lines of code are enough to find the bug.
+            LOG.error("Agent task %s:%s failed with %s\n%s", task.run_id, task.agent, type(error).__name__,
+                      "".join(format_tb(error.__traceback__)))
+            self._fail(task, _failure_code(error))
+            return
+        self._runs.finish_task(replace(task, status=view.status, version=view.version, error=None))
+
+    def _fail(self, task: TaskRow, code: FailureCode) -> None:
+        self._runs.finish_task(replace(task, status=TaskStatus.FAILED, error=code))
+
+    def _ask(self, level: Level, instructions: str, data: BaseModel, output: type[T]) -> T:
+        if self._stopping.is_set():
+            raise Stopping
+        return self._models[level].ask(instructions, data, output)
+
+
+@contextmanager
+def open_run_service(model: Llm | None, url: str | None) -> Iterator[RunService | None]:
+    """model is None in mock mode. Without a database only mock mode runs, because paid work must not vanish."""
+    if url:
+        with open_pool(url, MAX_CONNECTIONS) as pool:
+            saver = PostgresSaver(pool)
+            saver.setup()
+            with _running(model, PostgresRuns(pool), saver) as service:
+                yield service
+    elif model is None:
+        LOG.warning("%s is not set: agent runs are kept in memory and are lost when the service stops", DATABASE_URL)
+        with _running(model, MemoryRuns(), InMemorySaver()) as service:
+            yield service
+    else:
+        LOG.warning("%s is not set: agent runs are off in api mode", DATABASE_URL)
+        yield None
+
+
+@contextmanager
+def _running(model: Llm | None, runs: RunRepository, saver: BaseCheckpointSaver) -> Iterator[RunService]:
+    chosen = model or MockLlm()
+    service = RunService("API" if model else "MOCK", {"fast": chosen, "smart": chosen}, runs, saver)
+    try:
+        service.continue_unfinished()
+        yield service
+    finally:
+        service.close()
+
+
+def _thread(run_id: UUID, agent: str) -> str:
+    return f"{run_id}:{agent}"
+
+
+def _failure_code(error: Exception) -> FailureCode:
+    if isinstance(error, ModelTimeout):
+        return FailureCode.MODEL_TIMEOUT
+    return FailureCode.MODEL_ERROR if isinstance(error, ModelError) else FailureCode.INTERNAL_ERROR
+
+
+def _log_lost_result(future: Future[None]) -> None:
+    """Only when even the outcome could not be saved. The row stays RUNNING, so a restart picks it up."""
+    if not future.cancelled() and (error := future.exception()):
+        LOG.error("Could not save the outcome of an agent task: %s", type(error).__name__)

@@ -1,0 +1,150 @@
+"""Runs of several agents, in memory and on Postgres."""
+
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, Event
+from uuid import uuid4
+
+import pytest
+
+from app.errors import ModelTimeout
+from app.model.run import RunError, StartRun, UserReply
+from app.service.run_service import RunService
+from tests.agents.helpers import RecordingLlm, request, wait_idle
+
+ALL = ("finance", "technical", "people", "legal")
+
+
+def begin(service: RunService, wanted: StartRun):
+    return wait_idle(service, service.start_run(wanted).id, wanted.company_id)
+
+
+def test_four_agents_run_to_approval(open_service) -> None:
+    service, wanted = open_service(RecordingLlm()), request(*ALL)
+    run = begin(service, wanted)
+    assert {task.agent: task.status for task in run.tasks} == dict.fromkeys(ALL, "WAITING_USER")
+    for agent in ALL:
+        service.reply(run.id, wanted.company_id, agent, UserReply(action="APPROVE", version=1))
+    done = wait_idle(service, run.id, wanted.company_id)
+    assert {task.status for task in done.tasks} == {"DONE"}
+
+
+def test_agents_work_at_the_same_time(open_service) -> None:
+    together = Barrier(4, timeout=5)
+    model = RecordingLlm(lambda kind, data: together.wait() if kind == "write" and not data.brief.previous else None)
+    run = begin(open_service(model), request(*ALL))
+    assert {task.status for task in run.tasks} == {"WAITING_USER"}
+
+
+def test_one_failure_does_not_stop_the_others(open_service) -> None:
+    def fail_legal(_, data) -> None:
+        if data.kind == "COVER_LETTER":
+            raise ModelTimeout("slow")
+        if data.kind == "PERSONNEL":
+            raise ValueError("bug")
+
+    run = begin(open_service(RecordingLlm(fail_legal)), request(*ALL))
+    tasks = {task.agent: (task.status, task.error) for task in run.tasks}
+    assert tasks["legal"] == ("FAILED", "MODEL_TIMEOUT")
+    assert tasks["people"] == ("FAILED", "INTERNAL_ERROR")
+    assert tasks["finance"] == tasks["technical"] == ("WAITING_USER", None)
+
+
+def test_errors_are_logged_without_the_bid(open_service, caplog: pytest.LogCaptureFixture) -> None:
+    def fail(_, data) -> None:
+        raise ValueError(data.context.tender.name)
+
+    wanted = request()
+    begin(open_service(RecordingLlm(fail)), wanted)
+    assert "ValueError" in caplog.text
+    assert wanted.tender.name not in caplog.text
+
+
+def test_other_company_sees_nothing_and_changes_nothing(open_service) -> None:
+    service, wanted = open_service(RecordingLlm()), request()
+    run = begin(service, wanted)
+    with pytest.raises(RunError, match="RUN_NOT_FOUND"):
+        service.get_run(run.id, uuid4())
+    with pytest.raises(RunError, match="RUN_NOT_FOUND"):
+        service.reply(run.id, uuid4(), "finance", UserReply(action="APPROVE", version=1))
+    assert service.get_run(run.id, wanted.company_id) == run
+
+
+def test_repository_filters_every_query_by_company(open_service, storage) -> None:
+    runs, wanted = storage[0], request()
+    run = begin(open_service(RecordingLlm()), wanted)
+    assert runs.find_run(run.id, uuid4()) is None
+    assert runs.find_tasks(run.id, uuid4()) == []
+    assert not runs.claim_task(run.id, uuid4(), "finance", 1)
+    assert runs.claim_task(run.id, wanted.company_id, "finance", 1)
+
+
+def test_two_equal_replies_run_once(open_service) -> None:
+    model = RecordingLlm()
+    service, wanted = open_service(model), request()
+    run = begin(service, wanted)
+    before, together = len(model.calls), Barrier(8)
+
+    def send(_) -> str:
+        together.wait()
+        try:
+            service.reply(run.id, wanted.company_id, "finance", UserReply(action="RETURN", version=1, text="Shorter"))
+        except RunError as error:
+            return error.code
+        return "ACCEPTED"
+
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(send, range(8)))
+    after = wait_idle(service, run.id, wanted.company_id)
+    assert results.count("ACCEPTED") == 1
+    assert set(results) <= {"ACCEPTED", "WRONG_STATE", "DRAFT_CHANGED"}
+    assert after.tasks[0].version == 2
+    assert model.calls[before:] == ["write", "review"]
+
+
+def test_reply_while_working_and_second_start_are_refused(open_service) -> None:
+    release = Event()
+    service, wanted = open_service(RecordingLlm(lambda *_: release.wait(5) and None)), request("finance", "legal")
+    run = service.start_run(wanted)
+    try:
+        with pytest.raises(RunError, match="WRONG_STATE"):
+            service.reply(run.id, wanted.company_id, "finance", UserReply(action="APPROVE", version=1))
+        with pytest.raises(RunError, match="ALREADY_RUNNING"):
+            service.start_run(wanted)
+        with pytest.raises(RunError, match="AGENT_NOT_FOUND"):
+            service.reply(run.id, wanted.company_id, "people", UserReply(action="APPROVE", version=1))
+    finally:
+        release.set()
+    wait_idle(service, run.id, wanted.company_id)
+
+
+def test_stopped_service_leaves_work_for_the_next_one(open_service) -> None:
+    writing, release, wanted = Event(), Event(), request()
+
+    def hold(*_) -> None:
+        writing.set()
+        release.wait(5)
+
+    first = open_service(RecordingLlm(hold))
+    run = first.start_run(wanted)
+    assert writing.wait(5)
+    with ThreadPoolExecutor(1) as pool:
+        closing = pool.submit(first.close)
+        while not first._stopping.is_set():
+            pass
+        release.set()
+        closing.result(5)
+    assert first.get_run(run.id, wanted.company_id).tasks[0].status == "RUNNING"
+
+    model = RecordingLlm()
+    second = open_service(model)
+    second.continue_unfinished()
+    assert wait_idle(second, run.id, wanted.company_id).tasks[0].status == "WAITING_USER"
+    assert model.calls_for(wanted) == ["review", "write", "review"]
+
+
+def test_work_from_another_mode_is_not_mixed(open_service) -> None:
+    service, wanted = open_service(RecordingLlm()), request()
+    run = begin(service, wanted)
+    other = open_service(RecordingLlm(), "API")
+    with pytest.raises(RunError, match="MODE_CHANGED"):
+        other.reply(run.id, wanted.company_id, "finance", UserReply(action="APPROVE", version=1))
