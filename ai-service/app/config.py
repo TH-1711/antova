@@ -16,6 +16,8 @@ class Settings:
     mode: str
     model: str = DEFAULT_MODEL
     api_key: str = field(default="", repr=False)
+    # Tried in this order when the main model fails or is too slow. Empty: only the main model runs.
+    fallback_models: tuple[str, ...] = ()
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -24,6 +26,9 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         mode=env.get("ANTOVA_AI_MODE", "").strip().lower() or "mock",
         model=env.get("ANTOVA_LLM_MODEL", "").strip() or DEFAULT_MODEL,
         api_key=env.get("ANTOVA_LLM_API_KEY", "").strip(),
+        fallback_models=tuple(
+            name.strip() for name in env.get("ANTOVA_LLM_FALLBACK_MODELS", "").split(",") if name.strip()
+        ),
     )
     if settings.mode not in ("mock", "api"):
         raise RuntimeError("ANTOVA_AI_MODE chỉ nhận mock hoặc api.")

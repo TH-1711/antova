@@ -4,7 +4,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from app.llm.masking import mask
+from app.llm.masking import find_quote
 from app.shared import Page
 
 # Câu trích ngắn hơn mức này thì chỗ nào cũng có, không chứng minh được gì.
@@ -43,7 +43,7 @@ class Evidence:
         if len(needle) < MIN_QUOTE:
             return "Câu trích quá ngắn, không đủ làm căn cứ."
         source = self._sources.get(page)
-        found = _occurrences(source.text, needle) if source else []
+        found = find_quote(source.text, needle) if source else []
         if not source or not found:
             others = [n for n in self.pages_with(quote) if n != page]
             hint = f" Câu này nằm ở trang {', '.join(map(str, others))}." if others else ""
@@ -56,17 +56,22 @@ class Evidence:
         needle = normalize(quote)
         return [
             number for number, source in self._sources.items()
-            if any(_context_problem(source, span) is None for span in _occurrences(source.text, needle))
+            if any(_context_problem(source, span) is None for span in find_quote(source.text, needle))
         ]
 
 
+def is_quoted(text: str, quote: str) -> bool:
+    """True when the quote appears in the normalized text at least once without being cut."""
+    return any(_cut_problem(text, span) is None for span in find_quote(text, normalize(quote)))
+
+
 def normalize(text: str) -> str:
-    """Mô hình chỉ thấy bản đã che, và hay gộp dòng, nên so sau khi che và gộp khoảng trắng."""
+    """Mô hình hay gộp dòng, nên so sau khi gộp khoảng trắng. Chỗ đã che do find_quote lo."""
     return _collapse(text).casefold()
 
 
 def _collapse(text: str) -> str:
-    return " ".join(unicodedata.normalize("NFC", mask(text)).split())
+    return " ".join(unicodedata.normalize("NFC", text).split())
 
 
 def _index(text: str, in_example: bool) -> tuple[_Source, bool]:
@@ -91,21 +96,24 @@ def _index(text: str, in_example: bool) -> tuple[_Source, bool]:
     return _Source(joined.casefold(), tuple(examples), instructions), in_example
 
 
-def _occurrences(text: str, needle: str) -> list[Span]:
-    return [match.span() for match in re.finditer(re.escape(needle), text)] if needle else []
-
-
-def _context_problem(source: _Source, span: Span) -> str | None:
-    before, after = source.text[: span[0]], source.text[span[1]:]
-    quote = source.text[span[0]:span[1]]
+def _cut_problem(text: str, span: Span) -> str | None:
+    """A quote that starts or ends in the middle of a word, a number or a negation changes the meaning."""
+    before, quote, after = text[: span[0]], text[span[0]:span[1]], text[span[1]:]
     if _cuts_token(before, quote) or _cuts_token(quote, after):
         return "Câu trích cắt giữa một từ hoặc một con số."
     words = before.split()
     if words and words[-1] in NEGATIONS:
         return f'Câu trích bỏ mất chữ "{words[-1]}" đứng ngay trước.'
+    return None
+
+
+def _context_problem(source: _Source, span: Span) -> str | None:
+    problem = _cut_problem(source.text, span)
+    if problem:
+        return problem
     if _within(span, source.examples):
         return "Câu trích nằm trong ví dụ minh họa, không phải yêu cầu của gói thầu."
-    if _within(span, source.instructions) and "trích" not in quote:
+    if _within(span, source.instructions) and "trích" not in source.text[span[0]:span[1]]:
         return "Câu trích nằm trong lời hướng dẫn điền mẫu, không phải yêu cầu của gói thầu."
     return None
 
