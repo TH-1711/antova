@@ -15,7 +15,6 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from pydantic import BaseModel
 
 from app.agents.agent import Level, T
-from app.agents.basic_checks import check_draft, check_input
 from app.agents.sdk import (
     Team, check_reply, check_work, forget_task, make_team, read_task, reply_task, run_task, start_task,
 )
@@ -27,6 +26,7 @@ from app.llm.client import Llm
 from app.llm.mock_llm import MockLlm
 from app.model.run import FailureCode, RunError, RunErrorCode, RunView, StartRun, TaskStatus, TaskView, UserReply
 from app.repositories.run_repository import AlreadyRunning, MemoryRuns, PostgresRuns, RunRepository, RunRow, TaskRow
+from app.service.guardrail import check_draft, check_input
 from app.shared import Mode
 
 LOG = logging.getLogger(__name__)
