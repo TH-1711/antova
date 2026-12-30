@@ -39,7 +39,7 @@ class ExtractedRequirement(Requirement):
 
 
 class Unproven(ApiModel):
-    """Yêu cầu mà câu trích không tìm thấy ở trang đã ghi. Không được lưu như yêu cầu thật, chỉ để người xem lại."""
+    """Yêu cầu có câu trích không tìm thấy ở trang đã ghi, hoặc lấy từ trang scan. Không lưu như yêu cầu thật."""
 
     name: str
     page: int
