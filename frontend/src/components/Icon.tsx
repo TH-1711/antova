@@ -11,6 +11,8 @@ const PATHS = {
   back: 'M12 19l-7-7 7-7M19 12H5',
   next: 'M12 5l7 7-7 7M5 12h14',
   check: 'M20 6 9 17l-5-5',
+  alert: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01',
+  calendar: 'M8 2v4M16 2v4M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M3 10h18',
 } as const;
 
 export type IconName = keyof typeof PATHS;
