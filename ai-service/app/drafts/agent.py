@@ -1,7 +1,5 @@
 """Soạn theo brief: có dặn dò của công ty, biết hỏi khi thiếu dữ liệu, biết sửa bản trước."""
 
-import re
-
 from app.drafts.prompts import ASK, COVER_ALL, FOLLOW_BRIEF, REVISE, SECTIONS, WRITE
 from app.drafts.schemas import (
     AgentOutput,
@@ -16,6 +14,7 @@ from app.drafts.schemas import (
     NumberedRequirement,
 )
 from app.llm.client import Llm
+from app.service.bid_price import mentions_bid_price
 from app.shared import BidContext, Citation, DraftKind
 
 # Mỗi loại dữ liệu chỉ thuộc một agent, để hai agent không hỏi người dùng cùng một thứ.
@@ -26,7 +25,6 @@ OWNED: dict[DraftKind, tuple[CapabilityKind, ...]] = {
     "PERSONNEL": ("PERSONNEL",),
 }
 MAX_QUESTIONS = 10
-_BID_PRICE = re.compile(r"\bgiá\s+(?:dự thầu|chào|bỏ thầu)|\bđơn giá", re.IGNORECASE)
 
 
 def write_with_brief(request: DraftRequest, brief: Brief, llm: Llm) -> DraftResult:
@@ -48,7 +46,7 @@ def allowed_questions(kind: DraftKind, asked: list[MissingInfo], context: BidCon
     return [
         item.model_copy(update={"page": item.page if item.page in pages else None})
         for item in asked
-        if item.capability_kind in OWNED[kind] and not _BID_PRICE.search(item.question)
+        if item.capability_kind in OWNED[kind] and not mentions_bid_price(item.question)
     ][:MAX_QUESTIONS]
 
 

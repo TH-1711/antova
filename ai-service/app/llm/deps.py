@@ -11,3 +11,19 @@ def get_llm(request: Request) -> Llm | None:
 
 
 LlmDep = Annotated[Llm | None, Depends(get_llm)]
+
+
+def get_answerer(request: Request, llm: LlmDep) -> Llm | None:
+    """The model of TovaBot: SmartBot when chosen in the settings, else the same model as the rest."""
+    return request.app.state.answerer or llm
+
+
+AnswererDep = Annotated[Llm | None, Depends(get_answerer)]
+
+
+def get_rewriter(request: Request) -> Llm | None:
+    """Mô hình nhỏ viết lại câu hỏi. None ở chế độ mock."""
+    return request.app.state.rewriter
+
+
+RewriterDep = Annotated[Llm | None, Depends(get_rewriter)]

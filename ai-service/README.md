@@ -52,6 +52,28 @@ Lệnh này luôn gọi mô hình thật, bất kể `ANTOVA_AI_MODE`, và gửi
 - Một phần đọc lỗi thì lệnh kết thúc với mã 1 và ghi tên phần đó ở đầu bản tóm tắt. Chạy lại chỉ gọi phần còn thiếu.
 - Chưa đọc được PDF scan. Bộ prompt mới thử trên một HSMT.
 
+## Chấm một bộ hồ sơ
+
+Bản thử, chạy bằng lệnh. Chưa có endpoint, backend chưa gọi.
+
+```
+.venv/bin/python -m app.pipeline.dossier --tender IB2600642489 --hsmt <các file> --company <các file> --out <thư mục>
+```
+
+Nhận PDF, kể cả bản scan, và `.txt` ngăn trang bằng ký tự form feed. Thêm `--llm claude-cli` khi chưa có khóa. Kết quả in ra màn hình và ghi vào `score.json`.
+
+AI chỉ tìm chỗ trong giấy tờ công ty trả lời từng yêu cầu. Code đối chiếu câu trích, rồi so số:
+
+- Không thấy căn cứ, câu trích sai, khác đơn vị, hai giấy tờ ghi khác nhau, hoặc thời hạn tính từ mốc khác: **Chưa rõ**, không phải Không đạt.
+- Yêu cầu không có con số thì dựa vào cách AI hiểu chữ, nên có `confirm: true`. Số đọc từ bản scan cũng vậy.
+- Giấy tờ ghi mã của gói khác bị bỏ qua và được nêu tên trong `ignored_files`.
+- Giá dự thầu mà code nhận ra được che trước khi gửi cho mô hình.
+- Bảo đảm dự thầu và hiệu lực hồ sơ là mức tối thiểu, theo E-CDNT 17.1 và 18.3.
+
+Chưa kiểm: chữ ký, tên đơn vị thụ hưởng, ngày ký bảo lãnh, thời hạn ghi bằng ngày hết hạn, hồ sơ liên danh.
+
+Đo lại với đáp án mẫu, mỗi bộ chạy ba lần: `.venv/bin/python -m app.pipeline.measure <thư mục seed> --out <thư mục mới>`. `given` dùng yêu cầu của đáp án, `full` trích lại từ HSMT.
+
 ## HSMT dài trong sản phẩm
 
 `POST /v1/requirement-extractions` tự chọn cách đọc. HSMT tới 12.000 ký tự thì hỏi một lượt như cũ. Dài hơn thì cắt theo Chương, Mục, hỏi song song, qua cổng chống bịa và gộp trùng như lệnh ở trên.
@@ -67,4 +89,21 @@ Lệnh này luôn gọi mô hình thật, bất kể `ANTOVA_AI_MODE`, và gửi
 
 ## Hỏi đáp HSMT
 
-`POST /v1/answers` chỉ gửi mô hình các trang liên quan tới câu hỏi, tối đa 24.000 ký tự, chọn bằng cách so chữ (BM25) trong `app/etl/relevance.py`. Câu hỏi không dấu cũng tìm được. Cách này không hiểu từ đồng nghĩa.
+`POST /v1/answers` chỉ gửi mô hình các trang liên quan tới câu hỏi, tối đa 24.000 ký tự, chọn bằng cách so chữ (BM25) trong `app/etl/relevance.py`. Câu hỏi không dấu cũng tìm được.
+
+So chữ không hiểu lời nói thường, nên HSMT dài hơn mức đó thì một mô hình nhỏ viết lại câu hỏi theo thuật ngữ đấu thầu trước khi tìm (`app/answers/rewriting.py`). Trang tìm bằng câu hỏi gốc giữ một nửa chỗ, trang tìm bằng thuật ngữ dùng phần còn lại.
+
+- Mô hình nhỏ chỉ thấy câu hỏi. Mô hình trả lời vẫn nhận câu hỏi gốc.
+- Quá 4 giây (8 giây với SmartBot) hoặc lỗi thì tìm bằng câu hỏi gốc và ghi một dòng cảnh báo. Người dùng vẫn có câu trả lời.
+- Đổi mô hình bằng `ANTOVA_LLM_REWRITE_MODEL`. Để trống thì dùng mặc định trong `app/config.py`.
+
+### Trả lời bằng VNPT SmartBot
+
+Đặt `ANTOVA_LLM_TOVABOT=smartbot` và đủ bốn biến `ANTOVA_VNPT_SMARTBOT_*`. Thiếu biến nào thì dịch vụ không khởi động. Mã nằm ở `app/llm/smartbot.py`.
+
+- **Phạm vi:** chỉ TovaBot, gồm cả bước viết lại câu hỏi. Tính năng khác vẫn theo `ANTOVA_AI_MODE`.
+- **Khi lỗi:** quá tải, lỗi máy chủ, mất kết nối hoặc im lặng quá 20 giây thì gọi lại, tối đa 3 lần, nghỉ khoảng 1 rồi 2 giây. Tất cả nằm trong 50 giây. Sai khóa hoặc nội dung quá dài thì báo lỗi ngay.
+- **Không có dự phòng:** hết lượt gọi lại thì báo lỗi, không chuyển sang Claude hay dữ liệu mẫu. Claude chỉ dùng khi phát triển, bằng `ANTOVA_LLM_TOVABOT=claude`.
+- **Cài đặt trên trang SmartBot:** tạo bot bằng mẫu Trợ lý GenAI, rồi bật **Cài đặt > Tri thức nâng cao > Tính năng truyền Prompt trong API**. Chưa bật thì bot bỏ qua lời dặn. Không cần tải tài liệu lên bot.
+- **Giới hạn:** nội dung gửi đi tối đa 90.000 ký tự. Đã đo: 100.000 vẫn đọc đủ, 120.000 thì bot trả lời hỏng mà không báo lỗi.
+- **Dữ liệu:** trang HSMT và năng lực công ty được gửi tới VNPT, sau khi che như khi gửi tới Claude. Mỗi lượt dùng một phiên mới.

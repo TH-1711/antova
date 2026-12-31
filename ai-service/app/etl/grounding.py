@@ -1,11 +1,10 @@
 """Đối chiếu câu trích với đúng trang nguồn. Mô hình bịa câu trích thì cả lần chạy là lỗi."""
 
-import unicodedata
 from collections import defaultdict
 from collections.abc import Iterable
 
 from app.errors import ModelError
-from app.llm.masking import mask
+from app.etl.evidence import is_quoted, normalize
 from app.shared import Citation, Page, SourcedRequirement
 
 
@@ -20,18 +19,8 @@ def require_grounded(citations: Iterable[Citation], sources: Iterable[Page]) -> 
 
 
 def ungrounded(citations: Iterable[Citation], sources: Iterable[Page]) -> list[Citation]:
-    """Các câu trích không có ở đúng trang đã ghi."""
+    """Các câu trích không có ở đúng trang đã ghi, hoặc bị cắt mất nghĩa."""
     texts: dict[int, list[str]] = defaultdict(list)
     for source in sources:
-        texts[source.page].append(_normalize(source.text))
-    return [citation for citation in citations if not _is_in(citation.quote, texts[citation.page])]
-
-
-def _is_in(quote: str, texts: list[str]) -> bool:
-    needle = _normalize(quote)
-    return bool(needle) and any(needle in text for text in texts)
-
-
-def _normalize(text: str) -> str:
-    """Mô hình chỉ thấy bản đã che, và hay gộp dòng, nên so sau khi che và gộp khoảng trắng."""
-    return " ".join(unicodedata.normalize("NFC", mask(text)).casefold().split())
+        texts[source.page].append(normalize(source.text))
+    return [c for c in citations if not any(is_quoted(text, c.quote) for text in texts[c.page])]

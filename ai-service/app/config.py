@@ -7,6 +7,18 @@ from pathlib import Path
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 DEFAULT_MODEL = "claude-opus-5-6"
+DEFAULT_REWRITE_MODEL = "claude-haiku-5-5"
+TOVABOT_MODELS = ("claude", "smartbot")
+
+
+@dataclass(frozen=True)
+class SmartBotKeys:
+    """The keys that VNPT gives for SmartBot, and the bot made on their console."""
+
+    access_token: str = field(repr=False)
+    token_id: str = field(repr=False)
+    token_key: str = field(repr=False)
+    bot_id: str
 
 
 @dataclass(frozen=True)
@@ -25,6 +37,12 @@ class Settings:
     mode: str
     model: str = DEFAULT_MODEL
     api_key: str = field(default="", repr=False)
+    # Tried in this order when the main model fails or is too slow. Empty: only the main model runs.
+    fallback_models: tuple[str, ...] = ()
+    # Rewrites a question in tender terms before TovaBot looks for pages. Small, because it runs for every question.
+    rewrite_model: str = DEFAULT_REWRITE_MODEL
+    # Set when SmartBot answers for TovaBot. Works in mock mode too: only TovaBot then leaves the sample data.
+    smartbot: SmartBotKeys | None = None
 
 
 def load_smart_reader_keys(env: Mapping[str, str] = os.environ) -> SmartReaderKeys | None:
@@ -45,12 +63,33 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         mode=env.get("ANTOVA_AI_MODE", "").strip().lower() or "mock",
         model=env.get("ANTOVA_LLM_MODEL", "").strip() or DEFAULT_MODEL,
         api_key=env.get("ANTOVA_LLM_API_KEY", "").strip(),
+        fallback_models=tuple(
+            name.strip() for name in env.get("ANTOVA_LLM_FALLBACK_MODELS", "").split(",") if name.strip()
+        ),
+        rewrite_model=env.get("ANTOVA_LLM_REWRITE_MODEL", "").strip() or DEFAULT_REWRITE_MODEL,
+        smartbot=_load_smartbot(env),
     )
     if settings.mode not in ("mock", "api"):
         raise RuntimeError("ANTOVA_AI_MODE chỉ nhận mock hoặc api.")
     if settings.mode == "api" and not settings.api_key:
         raise RuntimeError("ANTOVA_AI_MODE=api cần có ANTOVA_LLM_API_KEY.")
     return settings
+
+
+def _load_smartbot(env: Mapping[str, str]) -> SmartBotKeys | None:
+    """None when TovaBot uses the same model as the rest. The messages name the variables, never their values."""
+    choice = env.get("ANTOVA_LLM_TOVABOT", "").strip().lower() or "claude"
+    if choice not in TOVABOT_MODELS:
+        raise RuntimeError(f"ANTOVA_LLM_TOVABOT chỉ nhận {' hoặc '.join(TOVABOT_MODELS)}.")
+    if choice == "claude":
+        return None
+    names = [f"ANTOVA_VNPT_SMARTBOT_{name}" for name in ("ACCESS_TOKEN", "TOKEN_ID", "TOKEN_KEY", "BOT_ID")]
+    token, *others = (env.get(name, "").strip() for name in names)
+    values = [token.removeprefix("Bearer").strip(), *others]
+    missing = [name for name, value in zip(names, values) if not value]
+    if missing:
+        raise RuntimeError(f"ANTOVA_LLM_TOVABOT=smartbot cần có {', '.join(missing)}.")
+    return SmartBotKeys(*values)
 
 
 def read_env(path: Path = ENV_FILE) -> dict[str, str]:

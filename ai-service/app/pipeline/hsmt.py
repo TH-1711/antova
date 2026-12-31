@@ -115,7 +115,7 @@ def _usage(calls: list[LlmCall]) -> dict[str, float]:
     }
 
 
-def _choose_llm(kind: str) -> tuple[str, LlmFactory]:
+def choose_llm(kind: str) -> tuple[str, LlmFactory]:
     env = read_env()
     if kind == "claude-cli":
         model = env.get("ANTOVA_LLM_MODEL") or DEFAULT_MODEL
@@ -137,7 +137,7 @@ def main() -> int:
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     LOG.setLevel(logging.INFO)
     try:
-        model, make_llm = _choose_llm(args.llm)
+        model, make_llm = choose_llm(args.llm)
         complete = run(args.pdf.name, READERS[args.reader](args.pdf), out, model, make_llm)
     except (AiError, RuntimeError, OSError) as error:
         print(error, file=sys.stderr)
