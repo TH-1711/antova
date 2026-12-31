@@ -54,6 +54,7 @@ Chế độ `api` gửi nội dung HSMT và năng lực công ty tới Anthropic
 | Mẫu chuẩn để viết mã mới | [golden/README.md](golden/README.md) |
 | REST API, hợp đồng giữa hai dịch vụ | [api-design](.agent/skills/api-design/SKILL.md) |
 | Backend Spring Boot | [spring-boot.md](.agent/skills/api-design/references/spring-boot.md) |
+| Trích yêu cầu từ HSMT dạng PDF bằng dòng lệnh | [ai-service/README.md](ai-service/README.md) |
 | AI service FastAPI | [fastapi.md](.agent/skills/api-design/references/fastapi.md) |
 | Giao diện | [ui-design](.agent/skills/ui-design/SKILL.md) |
 | Skill cho agent và nguồn tham khảo | [.agent/README.md](.agent/README.md) |

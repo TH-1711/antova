@@ -1,0 +1,101 @@
+"""Trích HSMT dài: cắt theo Chương, Mục rồi hỏi song song, để xong trước khi backend bỏ cuộc."""
+
+import logging
+import time
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
+
+from app.errors import ModelError, ModelTimeout
+from app.etl.evidence import Evidence
+from app.etl.sections import Section, split_sections
+from app.etl.tidy import tidy_pages
+from app.llm.client import Llm
+from app.requirements import criteria
+from app.requirements.criteria import CheckedCriterion
+from app.requirements.extraction import extract_section
+from app.requirements.merge import merge
+from app.requirements.render import SEVERITIES, UNITS, number_text
+from app.requirements.schemas import ExtractedRequirement, ExtractionResult, Unproven
+from app.shared import Page
+
+LOG = logging.getLogger(__name__)
+# Phần càng dài thì càng ít lượt gọi nhưng mỗi lượt càng lâu. Mức này nhỏ hơn mức của lệnh chạy riêng.
+SECTION_CHARS = 5_000
+WORKERS = 20
+# Backend chờ tối đa 60 giây.
+DEADLINE_SECONDS = 55
+RETRY_UNTIL_SECONDS = 35
+
+
+def extract_long(pages: list[Page], llm: Llm) -> ExtractionResult:
+    tidy = tidy_pages(pages)
+    sections = split_sections(tidy, SECTION_CHARS)
+    numbers = {page.page for section in sections for page in section.pages}
+    evidence = Evidence([page for page in tidy if page.page in numbers])
+    found = merge(_read_all(sections, evidence, llm), evidence)
+    if not found:
+        raise ModelError("AI không tìm thấy yêu cầu nào trong HSMT đã nạp. Kiểm tra lại nội dung.")
+    return _to_result(found, evidence)
+
+
+def _read_all(sections: list[Section], evidence: Evidence, llm: Llm) -> list[CheckedCriterion]:
+    """Một phần lỗi thì cả lần trích là lỗi. Trả danh sách thiếu mà không báo thì nhà thầu sẽ bỏ sót yêu cầu."""
+    started = time.monotonic()
+
+    def read(section: Section) -> list[CheckedCriterion]:
+        return extract_section(llm, section.label, section.pages, evidence,
+                               may_retry=lambda: time.monotonic() - started < RETRY_UNTIL_SECONDS)
+
+    pool = ThreadPoolExecutor(WORKERS)
+    try:
+        futures = [pool.submit(read, section) for section in sections]
+        done, unfinished = wait(futures, timeout=DEADLINE_SECONDS, return_when=FIRST_EXCEPTION)
+        for future in done:
+            # Có phần lỗi thì dừng ngay ở đây, các phần chưa gọi được hủy.
+            future.result()
+        if unfinished:
+            raise ModelTimeout("AI chưa đọc xong HSMT trong thời gian cho phép. Vui lòng trích lại.")
+        items = [item for future in futures for item in future.result()]
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    LOG.info("Đọc %s phần, %s tiêu chí, %.1f giây", len(sections), len(items), time.monotonic() - started)
+    return items
+
+
+def _to_result(found: list[criteria.Requirement], evidence: Evidence) -> ExtractionResult:
+    requirements, unproven = [], []
+    for item in found:
+        source = item.sources[0]
+        reason = evidence.problem(source.page, source.quote)
+        if reason:
+            unproven.append(Unproven(name=item.name, page=source.page, quote=source.quote, reason=reason))
+        else:
+            requirements.append(_to_requirement(item))
+    return ExtractionResult(mode="API", requirements=requirements, needs_review=unproven)
+
+
+def _to_requirement(item: criteria.Requirement) -> ExtractedRequirement:
+    doubtful = item.check == "can_nguoi_xem"
+    return ExtractedRequirement(
+        **item.model_dump(include={"name", "group", "metric", "applies_to", "documents", "sources"}),
+        # Ngưỡng chưa chắc đúng thì không đưa cho bộ chấm.
+        **({} if doubtful else item.model_dump(include={"op", "value", "unit"})),
+        condition=_condition(item)[:1000],
+        page=item.sources[0].page,
+        quote=item.sources[0].quote,
+        severity=SEVERITIES["can_lam_ro" if doubtful else item.severity],
+    )
+
+
+def _condition(item: criteria.Requirement) -> str:
+    """Giữ dạng ">= 900.000.000 VND" mà giao diện đang đọc."""
+    if item.check == "can_nguoi_xem":
+        return f"Cần đọc lại trang gốc. {' '.join(item.notes)}"
+    if item.check == "khong_co_trong_hsmt":
+        return "Không có trong HSMT, tra E-TBMT"
+    if item.value is None:
+        return "Phải đáp ứng"
+    if item.value == 0 and item.op == "==":
+        return "Không có"
+    unit = "VND" if item.unit == "VND" else UNITS[item.unit or "khac"]
+    sign = "" if item.op == "==" else f"{item.op} "
+    return f"{sign}{number_text(item.value)} {unit}".strip()

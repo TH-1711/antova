@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 Mode = Literal["MOCK", "API"]
+DraftKind = Literal["COVER_LETTER", "CAPABILITY", "TECHNICAL", "PERSONNEL"]
+IssueLevel = Literal["BLOCKER", "SUGGESTION"]
 
 
 class ApiModel(BaseModel):
@@ -49,6 +51,16 @@ class Capability(ApiModel):
     detail: str = ""
     amount: int | None = None
     expires_on: date | None = None
+
+
+class LossCase(ApiModel):
+    """Ca trượt thầu đã ghi lại, kèm lý do."""
+
+    id: str
+    title: str
+    category: str
+    reason: str
+    lesson: str
 
 
 class BidContext(ApiModel):

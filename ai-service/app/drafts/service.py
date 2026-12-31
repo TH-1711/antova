@@ -1,23 +1,17 @@
 from app.drafts import mock
-from app.drafts.schemas import DraftOutput, DraftRequest, DraftResult
+from app.drafts.agent import write_with_brief
+from app.drafts.prompts import CITE, SECTIONS, WRITE
+from app.drafts.schemas import DraftOutput, DraftRequest, DraftResult, DraftSubject
 from app.etl.grounding import as_pages, require_grounded
 from app.llm.client import Llm
-
-SECTIONS = {
-    "COVER_LETTER": "đơn dự thầu gửi chủ đầu tư, văn phong trang trọng",
-    "CAPABILITY": "phần năng lực và kinh nghiệm, đối chiếu từng yêu cầu với năng lực công ty",
-    "TECHNICAL": "đề xuất kỹ thuật: phạm vi, giải pháp, kế hoạch và nhân sự thực hiện",
-}
-INSTRUCTIONS = (
-    "Soạn {section}, dưới 700 từ, dạng chữ thường, xuống dòng giữa các ý, không dùng Markdown. "
-    "Chỉ dùng thông tin trong context. Chỗ còn thiếu thì ghi [Cần bổ sung: ...], không tự nghĩ ra số liệu, "
-    "tên người hay hợp đồng. citations liệt kê các yêu cầu đã dùng, chép đúng page và quote từ requirements."
-)
 
 
 def write(request: DraftRequest, llm: Llm | None) -> DraftResult:
     if llm is None:
-        return mock.draft(request)
-    output = llm.ask(INSTRUCTIONS.format(section=SECTIONS[request.kind]), request, DraftOutput)
+        return mock.draft_with_brief(request, request.brief) if request.brief else mock.draft(request)
+    if request.brief:
+        return write_with_brief(request, request.brief, llm)
+    subject = DraftSubject(kind=request.kind, context=request.context)
+    output = llm.ask(WRITE.format(section=SECTIONS[request.kind]) + CITE, subject, DraftOutput)
     require_grounded(output.citations, as_pages(request.context.requirements))
     return DraftResult(mode="API", content=output.content, citations=output.citations)

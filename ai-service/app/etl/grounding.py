@@ -15,13 +15,21 @@ def as_pages(requirements: Iterable[SourcedRequirement]) -> list[Page]:
 
 
 def require_grounded(citations: Iterable[Citation], sources: Iterable[Page]) -> None:
+    if ungrounded(citations, sources):
+        raise ModelError("AI đưa ra câu trích không có trong hồ sơ. Vui lòng chạy lại.")
+
+
+def ungrounded(citations: Iterable[Citation], sources: Iterable[Page]) -> list[Citation]:
+    """Các câu trích không có ở đúng trang đã ghi."""
     texts: dict[int, list[str]] = defaultdict(list)
     for source in sources:
         texts[source.page].append(_normalize(source.text))
-    for citation in citations:
-        quote = _normalize(citation.quote)
-        if not quote or not any(quote in text for text in texts[citation.page]):
-            raise ModelError("AI đưa ra câu trích không có trong hồ sơ. Vui lòng chạy lại.")
+    return [citation for citation in citations if not _is_in(citation.quote, texts[citation.page])]
+
+
+def _is_in(quote: str, texts: list[str]) -> bool:
+    needle = _normalize(quote)
+    return bool(needle) and any(needle in text for text in texts)
 
 
 def _normalize(text: str) -> str:

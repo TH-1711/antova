@@ -2,14 +2,55 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.shared import ApiModel, BidContext, Citation, Mode
+from app.shared import ApiModel, BidContext, Citation, DraftKind, IssueLevel, Mode, SourcedRequirement
 
-DraftKind = Literal["COVER_LETTER", "CAPABILITY", "TECHNICAL"]
+CapabilityKind = Literal["PRODUCT", "PERSONNEL", "FINANCE", "CONTRACT", "DOCUMENT"]
 
 
-class DraftRequest(ApiModel):
+class PreviousIssue(ApiModel):
+    level: IssueLevel
+    text: str
+
+
+class PreviousDraft(ApiModel):
+    """Bản trước cần sửa: lỗi do bước soi nêu và ghi chú của người duyệt."""
+
+    content: str
+    issues: list[PreviousIssue] = []
+    note: str | None = None
+
+
+class Brief(ApiModel):
+    """Lời giao việc cho agent soạn. preferences là dặn dò của công ty, chỉ đổi cách viết và thứ tự ưu tiên."""
+
+    preferences: list[str] = []
+    can_ask: bool = False
+    previous: PreviousDraft | None = None
+
+
+class DraftSubject(ApiModel):
     kind: DraftKind
     context: BidContext
+
+
+class DraftRequest(DraftSubject):
+    brief: Brief | None = None
+
+
+class NumberedRequirement(SourcedRequirement):
+    number: int
+
+
+class NumberedContext(BidContext):
+    requirements: list[NumberedRequirement]
+
+
+class AgentTask(ApiModel):
+    """Dữ liệu gửi mô hình khi có brief. Yêu cầu được đánh số để mô hình không phải chép lại câu trích."""
+
+    kind: DraftKind
+    context: NumberedContext
+    brief: Brief
 
 
 class DraftOutput(ApiModel):
@@ -19,5 +60,27 @@ class DraftOutput(ApiModel):
     citations: list[Citation] = Field(min_length=1)
 
 
-class DraftResult(DraftOutput):
+class MissingInfo(ApiModel):
+    """Một câu hỏi cho người dùng. page là trang của yêu cầu đang thiếu dữ liệu."""
+
+    capability_kind: CapabilityKind
+    question: str = Field(min_length=1, max_length=500)
+    page: int | None = Field(default=None, gt=0)
+
+
+class AgentOutput(ApiModel):
+    content: str = Field(min_length=1, max_length=20_000)
+    used_requirements: list[int]
+
+
+class AskingOutput(AgentOutput):
+    missing: list[MissingInfo]
+
+
+class DraftResult(ApiModel):
+    """missing chỉ có mặt khi request có brief."""
+
     mode: Mode
+    content: str = Field(min_length=1, max_length=20_000)
+    citations: list[Citation]
+    missing: list[MissingInfo] = []
