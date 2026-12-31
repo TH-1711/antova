@@ -1,0 +1,69 @@
+package vn.antova.company.controller;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import vn.antova.common.security.CurrentUser;
+import vn.antova.common.web.DataResponse;
+import vn.antova.company.dto.CapabilityFileResponse;
+import vn.antova.company.service.CapabilityFileService;
+
+/** File minh chứng của kho năng lực. */
+@RestController
+@RequestMapping("/api/v1/capabilities/files")
+public class CapabilityFileController {
+
+    private final CapabilityFileService fileService;
+
+    public CapabilityFileController(CapabilityFileService fileService) {
+        this.fileService = fileService;
+    }
+
+    @GetMapping
+    public DataResponse<List<CapabilityFileResponse>> list(@AuthenticationPrincipal Jwt jwt) {
+        return new DataResponse<>(fileService.list(CurrentUser.from(jwt)));
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public DataResponse<CapabilityFileResponse> upload(
+            @AuthenticationPrincipal Jwt jwt, @RequestParam("file") MultipartFile file) throws IOException {
+        var saved = fileService.upload(CurrentUser.from(jwt), file.getOriginalFilename(), file.getBytes());
+        return new DataResponse<>(saved);
+    }
+
+    /** Luôn tải về chứ không mở trong trình duyệt, vì nội dung do người dùng đưa lên. */
+    @GetMapping("/{id}/content")
+    public ResponseEntity<byte[]> content(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        var file = fileService.download(CurrentUser.from(jwt), id);
+        var disposition = ContentDisposition.attachment().filename(file.fileName(), StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(file.content());
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        fileService.delete(CurrentUser.from(jwt), id);
+    }
+}

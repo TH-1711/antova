@@ -13,6 +13,11 @@ spring:
     change-log: classpath:db/changelog.yaml
     # Để trống thì Liquibase chạy mọi context, kể cả dữ liệu mẫu.
     contexts: prod
+  servlet:
+    multipart:
+      # Trùng với CapabilityFileLogic.MAX_BYTES. Request rộng hơn để chừa phần bao của multipart.
+      max-file-size: 10MB
+      max-request-size: 11MB
   threads:
     virtual:
       enabled: true
@@ -20,6 +25,9 @@ spring:
 server:
   address: 127.0.0.1
   port: 8085
+  tomcat:
+    # Đọc nốt phần thừa của file quá lớn để trình duyệt nhận được 413 thay vì bị ngắt kết nối.
+    max-swallow-size: 100MB
 
 antova:
   jwt:
