@@ -8,7 +8,7 @@ export function SourceList({ sources }: Props) {
       <p className="font-semibold">Căn cứ trong HSMT</p>
       <ul className="grid gap-1">
         {sources.map((s) => (
-          <li key={`${s.page}|${s.quote}`} className="text-muted min-w-0 wrap-break-word">
+          <li key={`${s.page}|${s.quote}`} className="text-muted min-w-0 wrap-anywhere">
             Trang {s.page}: “{s.quote}”
           </li>
         ))}

@@ -1,3 +1,4 @@
+import type { RequirementField } from '@/lib/requirementFields';
 import { getSession, signOut, type Session } from '@/lib/session';
 
 export type Page<T> = {
@@ -23,11 +24,14 @@ export type Requirement = {
   page: number;
   quote: string;
   severity: string;
+  /** Loại yêu cầu, null khi chưa phân loại. */
+  field: RequirementField | null;
   confirmed: boolean;
   edited: boolean;
-  /** Giá trị AI trích ban đầu, null khi chưa sửa. */
+  /** Giá trị AI trích ban đầu, null khi chưa sửa. originalField còn null khi AI không phân loại. */
   originalName: string | null;
   originalCondition: string | null;
+  originalField: RequirementField | null;
 };
 
 /** Phần chung của mọi lần chạy AI. aiMode là MOCK khi kết quả chỉ là dữ liệu mẫu. */
@@ -123,9 +127,15 @@ export const api = {
     request<Data<Session>>('/auth/login', { method: 'POST', body }).then((r) => r.data),
   register: (body: { fullName: string; email: string; password: string; companyName: string }) =>
     request<Data<Session>>('/auth/register', { method: 'POST', body }).then((r) => r.data),
-  tenders: (query: { q: string; category: string; page: number }, signal: AbortSignal) =>
+  tenders: (query: { q: string; category: string; page: number; perPage?: number }, signal: AbortSignal) =>
     request<Page<Tender>>(
-      '/tenders?' + new URLSearchParams({ ...query, page: String(query.page) }).toString(),
+      '/tenders?' +
+        new URLSearchParams({
+          q: query.q,
+          category: query.category,
+          page: String(query.page),
+          ...(query.perPage ? { perPage: String(query.perPage) } : {}),
+        }).toString(),
       { signal },
     ),
   tender: (id: string, signal: AbortSignal) =>
@@ -138,7 +148,7 @@ export const api = {
     request<Data<Extraction>>(`/tenders/${encodeURIComponent(tenderId)}/extractions`, {
       method: 'POST',
     }).then((r) => r.data),
-  /** Body rỗng là chỉ xác nhận, confirmed: false là bỏ xác nhận. */
-  reviewRequirement: (id: string, body: { name?: string; condition?: string; confirmed?: boolean }) =>
+  /** Body rỗng là chỉ xác nhận, confirmed: false là bỏ xác nhận, field rỗng là bỏ phân loại. */
+  reviewRequirement: (id: string, body: { name?: string; condition?: string; field?: string; confirmed?: boolean }) =>
     requestData<Requirement>(`/requirements/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
 };

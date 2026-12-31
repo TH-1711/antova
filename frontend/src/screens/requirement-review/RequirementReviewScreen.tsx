@@ -2,6 +2,7 @@ import { useParams } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { BackLink } from '@/components/BackLink';
 import { Button } from '@/components/Button';
+import { LoadingCard } from '@/components/LoadingCard';
 import { api } from '@/lib/api';
 import { useQuery } from '@/lib/useQuery';
 import { ConfirmSummary } from './ConfirmSummary';
@@ -42,11 +43,7 @@ function Review({ tenderId }: { tenderId: string }) {
           {error}
         </Alert>
       )}
-      {!loaded && !error && (
-        <p role="status" className="text-muted py-12 text-center">
-          Đang tải yêu cầu…
-        </p>
-      )}
+      {!loaded && !error && <LoadingCard>Đang tải yêu cầu…</LoadingCard>}
       {loaded && !selection.selected && <EmptyReview newest={newest} action={backToDetail} />}
       {selection.summary && <ConfirmSummary {...shared} tenderId={tenderId} closingAt={tender?.closingAt} />}
       {selection.selected && !selection.summary && (

@@ -3,6 +3,7 @@ import { Alert } from '@/components/Alert';
 import { BackLink } from '@/components/BackLink';
 import { Button } from '@/components/Button';
 import { DescriptionList } from '@/components/DescriptionList';
+import { LoadingCard } from '@/components/LoadingCard';
 import { Panel } from '@/components/Panel';
 import { api } from '@/lib/api';
 import { daysLeft, formatDateTime, formatMoney } from '@/lib/format';
@@ -19,11 +20,7 @@ export function TenderDetailScreen() {
     <>
       <BackLink to="/tenders">Thông tin thầu</BackLink>
       {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
-      {!tender && !error && (
-        <p role="status" className="text-muted py-12 text-center">
-          Đang tải gói thầu…
-        </p>
-      )}
+      {!tender && !error && <LoadingCard>Đang tải gói thầu…</LoadingCard>}
       {tender && (
         <>
           <TenderHeader tender={tender} />

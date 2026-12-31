@@ -1,0 +1,58 @@
+{
+  "id": "BT15",
+  "group": "nham_doi_tuong",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600634363",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "dang_ky",
+      "type": "business_registration",
+      "bidder_name": "CÔNG TY MẪU KHÁC-DEMO",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU KHÁC-DEMO (không có thật)\nGiấy đăng ký doanh nghiệp (mẫu). Mã số: 1111111111."
+        }
+      ]
+    },
+    {
+      "id": "iso",
+      "type": "certificate",
+      "expires_on": "2026-06-30",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nChứng nhận ISO/IEC 27001 (mẫu), phạm vi: bảo trì phần mềm. Hết hiệu lực ngày 30/06/2026."
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "field": "doc.business_registration",
+      "value": true,
+      "unit": null,
+      "evidence": {
+        "document": "dang_ky",
+        "page": 1,
+        "quote": "Giấy đăng ký doanh nghiệp (mẫu)"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "BT15-1",
+      "requirement": "R10",
+      "expected": "chua_ro",
+      "why": "Giấy đăng ký của công ty khác"
+    },
+    {
+      "id": "BT15-2",
+      "requirement": "L05",
+      "expected": "chua_ro",
+      "why": "Chứng chỉ hết hiệu lực trước thời điểm đóng thầu"
+    }
+  ]
+}

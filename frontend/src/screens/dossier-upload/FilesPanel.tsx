@@ -58,9 +58,9 @@ function FileList({ files, onRemove }: { files: DossierFile[]; onRemove: (name: 
   return (
     <ul aria-label="File đã chọn" aria-live="polite" className="grid grid-cols-1 gap-3 empty:hidden">
       {files.map((file) => (
-        <li key={file.name} className="border-line flex items-center gap-3 border-b pb-3">
+        <li key={file.name} className="border-line flex flex-wrap items-center gap-3 border-t pt-3">
           <IconBadge name="file" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-32">
             <p className="text-base font-semibold wrap-anywhere">{file.name}</p>
             <p className="text-muted tabular-nums">{countPages(file.text)} trang</p>
           </div>

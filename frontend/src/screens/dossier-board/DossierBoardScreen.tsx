@@ -4,6 +4,7 @@ import { Alert } from '@/components/Alert';
 import { BackLink } from '@/components/BackLink';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingCard } from '@/components/LoadingCard';
 import { Panel } from '@/components/Panel';
 import { api, failureOf, latestDone, type Extraction } from '@/lib/api';
 import { useQuery } from '@/lib/useQuery';
@@ -42,6 +43,11 @@ function useDossier(tenderId: string) {
 function Board({ tenderId }: { tenderId: string }) {
   const { loaded, error, reload, newest, redoing, aiMode, requirements } = useDossier(tenderId);
   const scoring = useScore(tenderId, requirements);
+  // Chấm lỗi có thể vì yêu cầu đã đổi ở nơi khác, nên tải lại cả yêu cầu rồi mới chấm.
+  const rescore = () => {
+    reload();
+    scoring.reload();
+  };
   const hasRows = requirements.length > 0;
   // Để hiện mã gói và hạn đóng thầu. Tải lỗi thì bỏ các dòng đó, bảng vẫn hiện.
   const { data: tender } = useQuery(tenderId, (signal) => api.tender(tenderId, signal));
@@ -69,17 +75,19 @@ function Board({ tenderId }: { tenderId: string }) {
           {error}
         </Alert>
       )}
-      {!loaded && !error && (
-        <p role="status" className="text-muted py-12 text-center">
-          Đang tải bảng hồ sơ…
-        </p>
-      )}
+      {!loaded && !error && <LoadingCard>Đang tải bảng hồ sơ…</LoadingCard>}
       {loaded && !hasRows && <EmptyDossier newest={newest} action={backToDetail} />}
       {hasRows && (
         <>
           {newest?.status === 'FAILED' && <Alert>Trích lại bị lỗi. Bảng đang dùng kết quả của lần trích trước.</Alert>}
           <StageBar />
-          <GradeResults tenderId={tenderId} scoring={scoring} aiMode={aiMode} redoing={redoing} />
+          <GradeResults
+            tenderId={tenderId}
+            scoring={scoring}
+            onReload={rescore}
+            aiMode={aiMode}
+            redoing={redoing}
+          />
         </>
       )}
     </>

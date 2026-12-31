@@ -34,7 +34,7 @@ export function ReviewPane({ requirements, selected, selection, redoing, aiMode,
   };
 
   return (
-    <section ref={pane} tabIndex={-1} aria-labelledby={titleId} className="rounded-panel border-line bg-surface grid min-w-0 grid-cols-1 gap-3 border p-4 xl:p-5">
+    <section ref={pane} tabIndex={-1} aria-labelledby={titleId} className="rounded-panel bg-surface grid min-w-0 grid-cols-1 gap-3 p-4 sm:p-5">
       {!editing && <PaneNav requirements={requirements} selected={selected} onSelect={selection.select} />}
       <AiModeTag mode={aiMode} />
       <p role="status" className="text-warning font-semibold empty:hidden">

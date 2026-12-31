@@ -52,6 +52,11 @@ export function RequirementsPanel({ tenderId }: { tenderId: string }) {
       <div aria-live="polite" className="grid grid-cols-1 gap-3">
         {failure && <Alert>{failure}</Alert>}
         {running && <ReadingBar />}
+        {!loaded && !failure && (
+          <p role="status" className="text-muted">
+            Đang tải yêu cầu…
+          </p>
+        )}
         {loaded && !latest && !failure && (
           <EmptyState
             title="Chưa có yêu cầu nào"

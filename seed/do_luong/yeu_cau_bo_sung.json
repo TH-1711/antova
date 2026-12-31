@@ -1,0 +1,56 @@
+[
+  {
+    "id": "L01",
+    "tender_id": "IB2600642489",
+    "label": "Thời gian bảo hành Router",
+    "condition": ">= 12 tháng",
+    "file": "IB2600642489_Chuong_V.pdf",
+    "page": 4,
+    "quote": "Router bảo hành tối thiểu 01 năm"
+  },
+  {
+    "id": "L02",
+    "tender_id": "IB2600642489",
+    "label": "Thời gian thực hiện gói thầu",
+    "condition": "<= 60 ngày",
+    "file": "IB2600642489_Chuong_III.pdf",
+    "page": 2,
+    "quote": "Thời gian thực hiện ≤ 60 ngày kể từ ngày hợp đồng có hiệu lực"
+  },
+  {
+    "id": "L03",
+    "tender_id": "IB2600642489",
+    "label": "Số lượng key phần mềm quản lý",
+    "condition": ">= 201 key",
+    "file": "IB2600642489_Chuong_III.pdf",
+    "page": 1,
+    "quote": "số lượng key ≥ 201"
+  },
+  {
+    "id": "L04",
+    "tender_id": "IB2600642489",
+    "label": "Số buổi đào tạo",
+    "condition": ">= 2 buổi",
+    "file": "IB2600642489_Chuong_V.pdf",
+    "page": 4,
+    "quote": "Tối thiểu 02 buổi hướng dẫn sử dụng, cấu hình Router"
+  },
+  {
+    "id": "L05",
+    "tender_id": "IB2600634363",
+    "label": "Chứng nhận ISO/IEC 27001",
+    "condition": "Có tài liệu chứng minh còn hiệu lực",
+    "file": "IB2600634363_Chuong_III.pdf",
+    "page": 4,
+    "quote": "Hệ thống quản lý an toàn thông tin của nhà thầu phải đáp ứng tiêu chuẩn ISO/IEC 27001"
+  },
+  {
+    "id": "L06",
+    "tender_id": "IB2600634363",
+    "label": "Thời gian phản hồi yêu cầu hỗ trợ",
+    "condition": "<= 1 giờ",
+    "file": "IB2600634363_Chuong_III.pdf",
+    "page": 5,
+    "quote": "Tiếp nhận và phản hồi yêu cầu hỗ trợ của Chủ đầu tư trong thời gian không quá 01 giờ"
+  }
+]

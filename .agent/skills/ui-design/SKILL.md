@@ -9,9 +9,9 @@ metadata:
 
 Người dùng là Biz Manager của nhà thầu nhỏ, mở app nhiều lần mỗi ngày để quét gói thầu, hạn nộp và chỗ rủi ro. Giao diện phải gọn, yên, dễ quét. Không làm kiểu trang quảng cáo.
 
-## Bắt đầu từ golden ref
+## Theme “Thẻ công trường”
 
-Mở [golden/frontend.md](../../../golden/frontend.md), chọn mẫu gần nhất rồi làm theo. Screen có `GOLDEN.md` riêng thì file đó thắng mẫu chung. Không lấy mẫu từ ngoài repo.
+Golden ref đang gỡ. Giao diện theo theme này: nền xám nhạt, thẻ trắng bo góc lớn không viền, menu là các viên thuốc xếp dọc trong sidebar bên trái (màn hẹp thì gập vào nút Menu), màu chính tím đậm. Giá trị nằm trong `src/styles/tokens.css`, mẫu đang chạy là khung app và màn Thông tin thầu. Không lấy mẫu từ ngoài repo.
 
 Trước khi dựng màn hình mới, trả lời ba câu: người dùng vào đây để quyết định gì, thông tin nào phải thấy đầu tiên, nút chính là gì. Chưa trả lời được thì hỏi, đừng đoán.
 
@@ -35,7 +35,6 @@ src/
 1. Tìm trong `src/components/` trước. Gần đủ thì thêm một prop có nghĩa hoặc một `variant` có tên. Đừng chép thành bản mới, đừng truyền `className` để đổi dáng.
 2. Screen thứ hai cần cùng một phần thì chuyển phần đó vào `components/`.
 3. Component quá bốn hoặc năm prop bật tắt thì tách nhỏ, ghép bằng `children`.
-4. Có component chung mới thì đề xuất thêm vào golden ref và chờ người dùng duyệt.
 
 Không thêm thư viện giao diện, icon, form, bảng hay chuyển động khi chưa hỏi người dùng.
 
@@ -64,14 +63,14 @@ Không thêm thư viện giao diện, icon, form, bảng hay chuyển động kh
 
 - `PageHeader` rồi tới các `Panel`. Không lồng Panel trong Panel.
 - Mỗi vùng chỉ có một nút `primary`.
-- Danh sách để so sánh thì dùng `DataTable`, không dùng lưới thẻ.
+- Danh sách để so sánh thì dùng `DataTable` hoặc hàng thẳng cột như Thông tin thầu, không dùng lưới thẻ.
 - Số tiền và ngày canh phải, dùng hàm trong `lib/format.ts`. Số trong cột hay số tự đổi dùng `tabular-nums`.
 - Tên gói thầu và chủ đầu tư thường rất dài. Ô chứa chúng trong grid hay flex cần `min-w-0` và `wrap-break-word`. Đừng cắt mất chữ mà không có chỗ xem đủ.
 - Đoạn văn dài giới hạn bằng `max-w-prose`.
 
 Tránh, vì làm giao diện trông như mẫu có sẵn hoặc gây rối:
 
-- Gradient trang trí, chữ gradient, hiệu ứng kính mờ, bóng đổ. Khối tách nhau bằng viền là đủ.
+- Gradient trang trí, chữ gradient, hiệu ứng kính mờ, bóng đổ. Khối tách nhau bằng nền trắng trên nền xám là đủ.
 - Vạch màu một bên thẻ. Cần nhấn thì dùng `Tag` hoặc nền nhạt.
 - Dòng chữ nhỏ in hoa phía trên tiêu đề, số 01/02/03 khi nội dung không phải các bước.
 - Emoji thay icon, icon không có nghĩa, chữ giới thiệu tính năng ngay trong màn hình.

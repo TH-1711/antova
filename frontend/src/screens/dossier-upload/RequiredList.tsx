@@ -27,7 +27,7 @@ export function RequiredList({ tenderId, found, newest }: Props) {
     <>
       <ul className="grid grid-cols-1 gap-2">
         {confirmed.map((r) => (
-          <li key={r.id} className="border-line flex items-center gap-3 border-b pb-2">
+          <li key={r.id} className="border-line flex items-center gap-3 border-t pt-2">
             <span className="text-muted">
               <Icon name="check" />
             </span>

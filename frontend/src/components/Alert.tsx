@@ -7,7 +7,7 @@ export function Alert({ children, action }: Props) {
   return (
     <div
       role="alert"
-      className="rounded-control border-danger/40 bg-danger/5 text-danger flex flex-wrap items-center justify-between gap-3 border px-4 py-3"
+      className="rounded-control bg-danger/10 text-danger flex flex-wrap items-center justify-between gap-3 px-4 py-3"
     >
       <p>{children}</p>
       {action}

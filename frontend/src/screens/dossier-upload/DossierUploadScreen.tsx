@@ -22,7 +22,7 @@ function Upload({ tenderId }: { tenderId: string }) {
   return (
     <>
       <BackLink to={`/tenders/${tenderId}/dossier`}>Bảng hồ sơ</BackLink>
-      <div className="border-ink border-b-3 pb-3">
+      <div>
         <PageHeader
           code={tender?.code}
           title="Tải hồ sơ lên"
@@ -40,7 +40,7 @@ function Upload({ tenderId }: { tenderId: string }) {
         />
         {tender && <TenderBrief name={tender.name} investor={tender.investor} price={tender.estimatedPrice} />}
       </div>
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-5">
         <div className="min-w-0 lg:col-span-3">
           <FilesPanel tenderId={tenderId} />
         </div>

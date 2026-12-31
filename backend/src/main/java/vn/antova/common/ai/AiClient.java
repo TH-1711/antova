@@ -23,7 +23,8 @@ public class AiClient {
 
     private static final int MAX_REASON = 300;
 
-    public record ExtractedRequirement(String name, String condition, int page, String quote, String severity) {}
+    public record ExtractedRequirement(
+            String name, String condition, int page, String quote, String severity, String field) {}
 
     public record Source(int page, String quote) {}
 

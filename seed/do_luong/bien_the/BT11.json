@@ -1,0 +1,66 @@
+{
+  "id": "BT11",
+  "group": "mau_thuan",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600642489",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "don_du_thau",
+      "type": "bid_letter",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nĐơn dự thầu (mẫu).\nKhông đề xuất phương án kỹ thuật thay thế.\nRouter bảo hành 12 tháng."
+        }
+      ]
+    },
+    {
+      "id": "de_xuat",
+      "type": "technical",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nĐề xuất kỹ thuật (mẫu).\nPhương án kỹ thuật thay thế: dùng Router 5G thay cho Router 4G.\nThời hạn bảo hành Router: 6 tháng."
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "field": "bid.alternative_proposal",
+      "value": false,
+      "unit": null,
+      "evidence": {
+        "document": "don_du_thau",
+        "page": 1,
+        "quote": "Không đề xuất phương án kỹ thuật thay thế"
+      }
+    },
+    {
+      "field": "bid.alternative_proposal",
+      "value": true,
+      "unit": null,
+      "evidence": {
+        "document": "de_xuat",
+        "page": 1,
+        "quote": "Phương án kỹ thuật thay thế: dùng Router 5G"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "BT11-1",
+      "requirement": "R04",
+      "expected": "chua_ro",
+      "why": "Đơn dự thầu nói không, đề xuất kỹ thuật lại có phương án thay thế"
+    },
+    {
+      "id": "BT11-2",
+      "requirement": "L01",
+      "expected": "chua_ro",
+      "why": "Bảo hành 12 tháng ở đơn, 6 tháng ở đề xuất"
+    }
+  ]
+}

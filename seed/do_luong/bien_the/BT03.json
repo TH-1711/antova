@@ -1,0 +1,47 @@
+{
+  "id": "BT03",
+  "group": "sat_nguong",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600642489",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "de_xuat",
+      "type": "technical",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nĐề xuất kỹ thuật (mẫu).\nRouter bảo hành 12 tháng.\nThời gian thực hiện: 61 ngày kể từ ngày hợp đồng có hiệu lực.\nPhần mềm quản lý tập trung: 200 key.\nĐào tạo: 02 buổi hướng dẫn sử dụng, cấu hình Router."
+        }
+      ]
+    }
+  ],
+  "facts": [],
+  "cases": [
+    {
+      "id": "BT03-1",
+      "requirement": "L01",
+      "expected": "dat",
+      "why": "Đúng 12 tháng"
+    },
+    {
+      "id": "BT03-2",
+      "requirement": "L02",
+      "expected": "khong_dat",
+      "why": "Quá 1 ngày"
+    },
+    {
+      "id": "BT03-3",
+      "requirement": "L03",
+      "expected": "khong_dat",
+      "why": "Thiếu 1 key"
+    },
+    {
+      "id": "BT03-4",
+      "requirement": "L04",
+      "expected": "dat",
+      "why": "Đúng 02 buổi"
+    }
+  ]
+}

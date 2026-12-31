@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
+import { LinkButton } from '@/components/LinkButton';
+import { LoadingCard } from '@/components/LoadingCard';
 import { Panel } from '@/components/Panel';
 import { SelectField } from '@/components/SelectField';
 
@@ -23,7 +25,7 @@ type SelectProps = { bids: readonly Choice[]; selected: Choice; onChoose: (id: s
 function BidSelect({ bids, selected, onChoose }: SelectProps) {
   return (
     <Panel>
-      <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <SelectField
           label="Gói đang dự thầu"
           value={selected.id}
@@ -44,13 +46,7 @@ function BidSelect({ bids, selected, onChoose }: SelectProps) {
 /** Chọn gói đang dự thầu ở đầu TovaBot, AI Hub và Radar Rủi Ro. */
 export function BidPicker<T extends Choice>({ bids, selected, error, onReload, onChoose, children }: Props<T>) {
   if (error) return <Alert action={<Button onClick={onReload}>Tải lại</Button>}>{error}</Alert>;
-  if (!bids) {
-    return (
-      <p role="status" className="text-muted py-12 text-center">
-        Đang tải gói dự thầu…
-      </p>
-    );
-  }
+  if (!bids) return <LoadingCard>Đang tải gói dự thầu…</LoadingCard>;
   if (!selected) {
     return (
       <Panel>
@@ -58,9 +54,7 @@ export function BidPicker<T extends Choice>({ bids, selected, error, onReload, o
           title="Chưa có gói nào đang dự thầu"
           description="Mở một gói trong Thông tin thầu rồi bấm Thêm vào dự thầu."
           action={
-            <Link to="/tenders" className="text-primary font-semibold underline">
-              Đến Thông tin thầu
-            </Link>
+            <LinkButton to="/tenders">Đến Thông tin thầu</LinkButton>
           }
         />
       </Panel>

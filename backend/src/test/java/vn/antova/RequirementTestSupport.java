@@ -23,12 +23,13 @@ abstract class RequirementTestSupport extends ApiTestSupport {
     static final String CONDITION = ">= 900.000.000 VND";
     static final String QUOTE = "Có quy mô tối thiểu";
     static final String SEVERITY = "Gây loại";
+    static final String FIELD = "company.similar_contract_amount";
 
     /** Trích xong hai yêu cầu (trang 1 và trang 3), trả Location của lần trích. */
     String extract(String token) throws Exception {
         when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(new ExtractResult(AiMode.MOCK, List.of(
-                new ExtractedRequirement(NAME, CONDITION, 1, QUOTE, SEVERITY),
-                new ExtractedRequirement("Bảo lãnh dự thầu", ">= 150 ngày", 3, "Hiệu lực 150 ngày", SEVERITY))));
+                new ExtractedRequirement(NAME, CONDITION, 1, QUOTE, SEVERITY, FIELD),
+                new ExtractedRequirement("Bảo lãnh dự thầu", ">= 150 ngày", 3, "Hiệu lực 150 ngày", SEVERITY, "loai.la"))));
         var location = mvc.perform(post(TENDER + "/extractions").header("Authorization", token))
                 .andReturn().getResponse().getHeader("Location");
         assertThat(waitForStatus(location, token)).isEqualTo("DONE");
@@ -63,10 +64,12 @@ abstract class RequirementTestSupport extends ApiTestSupport {
                 .containsEntry("page", 1)
                 .containsEntry("quote", QUOTE)
                 .containsEntry("severity", SEVERITY)
+                .containsEntry("field", FIELD)
                 .containsEntry("confirmed", false)
                 .containsEntry("edited", false)
                 .containsEntry("originalName", null)
-                .containsEntry("originalCondition", null);
+                .containsEntry("originalCondition", null)
+                .containsEntry("originalField", null);
     }
 
     static String text(String field, String value) {

@@ -10,6 +10,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 9005,
     strictPort: true,
+    // Tạm thời: cho phép truy cập qua tunnel localhost.run.
+    allowedHosts: ['.lhr.life'],
     // Cùng origin với backend nên không cần cấu hình CORS.
     proxy: { '/api': 'http://127.0.0.1:8085' },
   },

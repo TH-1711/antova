@@ -1,0 +1,82 @@
+{
+  "id": "BT02",
+  "group": "sat_nguong",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600642489",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "bao_lanh",
+      "type": "bid_security",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nThư bảo lãnh dự thầu (mẫu) cho gói IB2600642489.\nGiá trị: 114.999.999 VND. Hiệu lực: 119 ngày kể từ ngày đóng thầu."
+        }
+      ]
+    },
+    {
+      "id": "don_du_thau",
+      "type": "bid_letter",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nĐơn dự thầu (mẫu).\nHiệu lực E-HSDT: 89 ngày."
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "field": "bid_security.amount",
+      "value": 114999999,
+      "unit": "VND",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Giá trị: 114.999.999 VND"
+      }
+    },
+    {
+      "field": "bid_security.days",
+      "value": 119,
+      "unit": "ngày",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Hiệu lực: 119 ngày"
+      }
+    },
+    {
+      "field": "bid.validity_days",
+      "value": 89,
+      "unit": "ngày",
+      "evidence": {
+        "document": "don_du_thau",
+        "page": 1,
+        "quote": "Hiệu lực E-HSDT: 89 ngày"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "BT02-1",
+      "requirement": "R01",
+      "expected": "khong_dat",
+      "why": "Thiếu 1 đồng"
+    },
+    {
+      "id": "BT02-2",
+      "requirement": "R02",
+      "expected": "khong_dat",
+      "why": "Thiếu 1 ngày"
+    },
+    {
+      "id": "BT02-3",
+      "requirement": "R03",
+      "expected": "khong_dat",
+      "why": "Thiếu 1 ngày"
+    }
+  ]
+}

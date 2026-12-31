@@ -4,7 +4,7 @@ import { at, loadEnv, mavenCommand, nodeTool, python, run } from './lib.mjs';
 const frontend = { cwd: at('frontend') };
 const lint = { name: 'Frontend ESLint', command: () => nodeTool('eslint/bin/eslint.js', '.', '--cache', '--cache-location', 'node_modules/.cache/eslint'), options: frontend, warns: true };
 const types = { name: 'Frontend kiểu dữ liệu', command: () => nodeTool('typescript/bin/tsc', '--noEmit'), options: frontend };
-const rules = { name: 'Kích thước mã và golden ref', command: () => [process.execPath, at('scripts/check-rules.mjs')], warns: true };
+const rules = { name: 'Kích thước mã', command: () => [process.execPath, at('scripts/check-rules.mjs')], warns: true };
 const TASKS = {
   arch: [{ name: 'Backend ArchUnit', command: () => mavenCommand('-o', 'test', '-Dtest=ArchitectureTest'), java: true }],
   be: [{ name: 'Backend test', command: () => mavenCommand('-o', 'test'), java: true }],

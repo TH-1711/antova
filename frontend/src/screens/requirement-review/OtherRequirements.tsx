@@ -11,14 +11,14 @@ export function OtherRequirements({ requirements, selectedId, onPick }: Props) {
   return (
     <div className="mt-2 grid grid-cols-1 gap-2">
       <h3 className="text-muted text-sm font-semibold">Các yêu cầu khác</h3>
-      <ul className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto p-1">
+      <ul className="grid max-h-72 grid-cols-1 overflow-y-auto p-1.5">
         {others.map((r) => (
-          <li key={r.id}>
+          <li key={r.id} className="border-line border-t py-1">
             <Link
               to={{ search: `?r=${r.id}` }}
               replace
               onClick={onPick}
-              className="rounded-control border-line hover:border-primary flex min-h-11 items-center justify-between gap-3 border px-3 py-2"
+              className="rounded-control hover:bg-wash flex min-h-11 items-center justify-between gap-3 px-2 py-2"
             >
               <span className="min-w-0 wrap-break-word">{r.name}</span>
               <span className={`flex shrink-0 items-center gap-1 tabular-nums ${r.confirmed ? 'text-success font-semibold' : 'text-muted'}`}>

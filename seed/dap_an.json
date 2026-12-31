@@ -198,9 +198,9 @@
       },
       {
         "requirement_id": "R05",
-        "status": "dat",
-        "severity": null,
-        "reason": "Có bảng tuyên bố (nội dung chưa đối chiếu Chương V)",
+        "status": "chua_ro",
+        "severity": "can_doc_lai",
+        "reason": "Đã có bảng tuyên bố, chưa kiểm nội dung theo Chương V",
         "page": 3,
         "missing_docs": []
       },

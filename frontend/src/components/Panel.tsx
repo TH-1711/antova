@@ -7,7 +7,7 @@ type Props = { title?: string; icon?: IconName; tone?: BadgeTone; action?: React
 /** Khối nội dung. Không lồng Panel trong Panel. */
 export function Panel({ title, icon, tone, action, children }: Props) {
   return (
-    <section className="rounded-panel border-line bg-surface border p-4 sm:p-6">
+    <section className="rounded-panel bg-surface min-w-0 p-4 sm:p-5">
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {title && (

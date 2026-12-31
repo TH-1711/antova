@@ -15,10 +15,6 @@ File này là phần chung của hai dịch vụ. Đọc thêm **đúng phần �
 | `ai-service/` | [references/fastapi.md](references/fastapi.md) |
 | JSON giữa hai dịch vụ, `AiClient` | Cả hai |
 
-## Bắt đầu từ golden ref
-
-Mở [golden/backend.md](../../../golden/backend.md), hoặc [golden/ai-service.md](../../../golden/ai-service.md) nếu sửa FastAPI. Chọn mẫu gần nhất rồi làm theo, trước khi tự nghĩ cách mới. Module có `GOLDEN.md` riêng thì file đó thắng mẫu chung.
-
 ## Hai dịch vụ, hai vai
 
 | | Spring Boot | FastAPI |

@@ -2,6 +2,8 @@ package vn.antova.aihub.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -27,27 +29,40 @@ public class Requirement {
     private int pageNumber;
     private String quote;
     private String severity;
+
+    @Enumerated(EnumType.STRING)
+    private RequirementField field;
+
     private boolean confirmed;
     private boolean edited;
     private String originalName;
     private String originalCondition;
 
+    @Enumerated(EnumType.STRING)
+    private RequirementField originalField;
+
     protected Requirement() {}
 
-    public Requirement(UUID extractionId, String name, String condition, int pageNumber, String quote, String severity) {
+    public Requirement(
+            UUID extractionId, String name, String condition, int pageNumber, String quote, String severity,
+            RequirementField field) {
         this.extractionId = extractionId;
         this.name = name;
         this.condition = condition;
         this.pageNumber = pageNumber;
         this.quote = quote;
         this.severity = severity;
+        this.field = field;
     }
 
-    /** Ô null giữ nguyên. Đã sửa một lần thì giữ dấu đã sửa, kể cả khi bỏ xác nhận. */
-    public void review(String newName, String newCondition, boolean nowConfirmed) {
+    /**
+     * Tên và điều kiện null thì giữ nguyên, còn newField là loại sau khi sửa, null là chưa phân loại.
+     * Đã sửa một lần thì giữ dấu đã sửa, kể cả khi bỏ xác nhận.
+     */
+    public void review(String newName, String newCondition, RequirementField newField, boolean nowConfirmed) {
         var nameChanged = newName != null && !oneLine(newName).equals(oneLine(name));
         var conditionChanged = newCondition != null && !newCondition.equals(Texts.clean(condition));
-        if (nameChanged || conditionChanged) {
+        if (nameChanged || conditionChanged || newField != field) {
             markEdited();
         }
         if (nameChanged) {
@@ -56,6 +71,7 @@ public class Requirement {
         if (conditionChanged) {
             condition = newCondition;
         }
+        field = newField;
         confirmed = nowConfirmed;
     }
 
@@ -69,6 +85,7 @@ public class Requirement {
         if (!edited) {
             originalName = name;
             originalCondition = condition;
+            originalField = field;
             edited = true;
         }
     }
@@ -101,6 +118,10 @@ public class Requirement {
         return severity;
     }
 
+    public RequirementField getField() {
+        return field;
+    }
+
     public boolean isConfirmed() {
         return confirmed;
     }
@@ -115,5 +136,9 @@ public class Requirement {
 
     public String getOriginalCondition() {
         return originalCondition;
+    }
+
+    public RequirementField getOriginalField() {
+        return originalField;
     }
 }

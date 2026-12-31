@@ -1,56 +1,71 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router';
-import logo from '@/assets/antova-on-light.svg';
+import { Brand } from '@/components/Brand';
 import { Button } from '@/components/Button';
 import { Icon, type IconName } from '@/components/Icon';
 
+type Nav = readonly { to: string; label: string; icon: IconName }[];
+
 type Props = {
-  nav: readonly { to: string; label: string; icon: IconName }[];
+  nav: Nav;
   userName: string;
   companyName: string;
   onSignOut: () => void;
   children: ReactNode;
 };
 
+/** Menu chính dạng viên thuốc xếp dọc, có icon. */
+function MainNav({ nav, onPick }: { nav: Nav; onPick: () => void }) {
+  return (
+    <nav aria-label="Menu chính">
+      <ul className="grid gap-2">
+        {nav.map((item) => (
+          <li key={item.to}>
+            <NavLink
+              to={item.to}
+              onClick={onPick}
+              className="bg-surface text-ink hover:bg-wash aria-[current=page]:bg-primary aria-[current=page]:text-surface flex min-h-11 items-center gap-3 rounded-full px-4 font-medium transition-colors"
+            >
+              <Icon name={item.icon} />
+              {item.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function AppShell({ nav, userName, companyName, onSignOut, children }: Props) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+    <div className="mx-auto min-h-dvh w-full max-w-[84rem] lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a
         href="#content"
         className="bg-surface text-primary rounded-control sr-only z-10 px-4 py-3 font-semibold focus:not-sr-only focus:absolute"
       >
         Đến nội dung chính
       </a>
-      <div className="border-line bg-surface border-b p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between lg:mb-6">
-          <img src={logo} alt="ANTOVA" className="h-8" />
-          <Button className="lg:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+      <header className="flex flex-wrap items-center gap-3 p-4 sm:px-6 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-4 lg:overflow-y-auto lg:pr-0">
+        <div className="mr-auto lg:mr-0 lg:self-start">
+          <Brand />
+        </div>
+        <div className="lg:hidden">
+          <Button aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
             <Icon name="menu" />
             Menu
           </Button>
         </div>
-        <div id="menu" className={`${open ? 'flex' : 'hidden'} mt-4 flex-1 flex-col gap-6 lg:mt-0 lg:flex`}>
-          <nav aria-label="Menu chính">
-            <ul className="grid gap-1">
-              {nav.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    onClick={() => setOpen(false)}
-                    className="rounded-control text-muted hover:bg-canvas aria-[current=page]:bg-wash aria-[current=page]:text-primary flex min-h-11 items-center gap-3 px-3 font-semibold"
-                  >
-                    <Icon name={item.icon} />
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="border-line mt-auto grid gap-3 border-t pt-4">
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{userName}</p>
-              <p className="text-muted truncate text-sm">{companyName}</p>
+        <div id="menu" className={`${open ? 'grid' : 'hidden'} w-full gap-3 lg:flex lg:flex-1 lg:flex-col lg:justify-between`}>
+          <MainNav nav={nav} onPick={() => setOpen(false)} />
+          <div className="bg-surface rounded-panel flex min-w-0 items-center justify-between gap-3 py-1 pr-1 pl-4 lg:grid lg:p-4">
+            <div className="min-w-0 text-sm leading-tight">
+              <p className="truncate font-semibold" title={userName}>
+                {userName}
+              </p>
+              <p className="text-muted truncate" title={companyName}>
+                {companyName}
+              </p>
             </div>
             <Button onClick={onSignOut}>
               <Icon name="logout" />
@@ -58,9 +73,9 @@ export function AppShell({ nav, userName, companyName, onSignOut, children }: Pr
             </Button>
           </div>
         </div>
-      </div>
-      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-6xl min-w-0 p-4 sm:p-8">
-        <div className="grid gap-6">{children}</div>
+      </header>
+      <main id="content" tabIndex={-1} className="w-full min-w-0 px-4 pb-8 sm:px-6 lg:pt-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">{children}</div>
       </main>
     </div>
   );

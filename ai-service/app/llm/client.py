@@ -1,22 +1,31 @@
-"""Gọi Claude qua HTTP. Không dùng SDK vì dự án chưa cài gói anthropic."""
+"""Gọi mô hình qua LiteLLM. Nhà cung cấp chọn bằng ANTOVA_LLM_MODEL."""
 
 import logging
+import threading
+from collections.abc import Callable
 from typing import Any, Protocol, TypeVar
+from uuid import UUID, uuid4
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from app.config import Settings
-from app.errors import ModelError, ModelTimeout
+from app.errors import DocumentTooLong
+from app.llm.call_log import CallRecord
+from app.llm.library import load_litellm
 from app.llm.masking import mask
+from app.llm.providers import Usage, create_provider
+from app.llm.replies import Reply, http_failure, parse, unreadable
+from app.llm.retry import (
+    CALL_SECONDS, CONNECT_SECONDS, Clock, FailedCall, LimitedStream, TemporaryError,
+    call_with_retry, read_retry_after, run_within, temporary_code,
+)
 from app.llm.schema import strict_schema
+from app.llm.tokens import check_length
 
 LOG = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 
-BASE_URL = "https://api.anthropic.com"
-# Backend chờ tối đa 60 giây, nên phải bỏ cuộc sớm hơn.
-TIMEOUT = httpx.Timeout(45, connect=5)
 MAX_TOKENS = 16_000
 
 GUARD = (
@@ -27,82 +36,134 @@ GUARD = (
     "Không có căn cứ thì nói là không có, không suy đoán."
 )
 
-HTTP_ERRORS = {
-    401: "Khóa API không hợp lệ. Kiểm tra ANTOVA_LLM_API_KEY.",
-    403: "Khóa API không có quyền dùng mô hình này.",
-    404: "Không tìm thấy mô hình. Kiểm tra ANTOVA_LLM_MODEL.",
-    413: "Hồ sơ quá dài so với giới hạn của mô hình.",
-    429: "Dịch vụ AI đang quá tải hoặc hết hạn mức. Thử lại sau ít phút.",
-    529: "Dịch vụ AI đang quá tải. Thử lại sau ít phút.",
-}
-STOP_ERRORS = {
-    "refusal": "AI từ chối xử lý nội dung này.",
-    "max_tokens": "Câu trả lời của AI bị cắt giữa chừng. Vui lòng chạy lại.",
-}
-
 
 class Llm(Protocol):
     def ask(self, instructions: str, data: BaseModel, output: type[T]) -> T: ...
 
 
-class ClaudeLlm:
-    def __init__(self, settings: Settings, transport: httpx.BaseTransport | None = None) -> None:
-        self._model = settings.model
+class LiteLlm:
+    def __init__(
+        self,
+        settings: Settings,
+        transport: httpx.BaseTransport | None = None,
+        clock: Clock = Clock(),
+        record: Callable[[CallRecord], None] = lambda _: None,
+    ) -> None:
+        """record nhận một dòng nhật ký cho mỗi lần gọi, phải trả về ngay và không ném lỗi."""
+        self._litellm = load_litellm()
+        self._settings = settings
+        self._clock = clock
+        self._record = record
+        # Mỗi lần gọi chạy trong luồng riêng, nên trả lời gốc và hạn chờ phải giữ riêng cho từng luồng.
+        self._last = threading.local()
         self._http = httpx.Client(
-            base_url=BASE_URL,
-            timeout=TIMEOUT,
-            transport=transport,
-            headers={
-                "x-api-key": settings.api_key,
-                "anthropic-version": "2026-10-21",
-                "anthropic-beta": "server-side-fallback-2026-07-01",
-            },
+            timeout=_timeout(CALL_SECONDS), transport=transport, event_hooks={"response": [self._remember]},
         )
+        self._provider = create_provider(settings, self._http)
 
     def close(self) -> None:
         self._http.close()
 
     def ask(self, instructions: str, data: BaseModel, output: type[T]) -> T:
-        """Trả kết quả đã kiểm tra theo output. Không tự gọi lại khi lỗi, vì mỗi lần gọi đều tốn tiền."""
-        message = self._send({
-            "model": self._model,
-            "max_tokens": MAX_TOKENS,
-            "system": f"{GUARD}\n\n{instructions}",
-            "messages": [{"role": "user", "content": mask(data.model_dump_json(by_alias=True))}],
-            "output_config": {
-                "effort": "low",
-                "format": {"type": "json_schema", "schema": strict_schema(output)},
-            },
-            # Bộ lọc an toàn từ chối nhầm thì máy chủ tự chuyển sang mô hình dự phòng.
-            "fallbacks": "default",
-        })
-        return _read(message, output)
-
-    def _send(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Trả kết quả đã kiểm tra theo output. Chỉ tự gọi lại khi lỗi tạm thời, vì mỗi lần gọi đều tốn tiền."""
+        started = self._clock.now()
+        messages = [
+            {"role": "system", "content": f"{GUARD}\n\n{instructions}"},
+            {"role": "user", "content": mask(data.model_dump_json(by_alias=True))},
+        ]
+        schema = strict_schema(output)
+        request_id = uuid4()
         try:
-            response = self._http.post("/v1/messages", json=body)
-        except httpx.TimeoutException as e:
-            raise ModelTimeout("AI trả lời quá lâu. Thử lại, hoặc nạp hồ sơ ngắn hơn.") from e
-        except httpx.HTTPError as e:
-            raise ModelError("Không kết nối được dịch vụ AI.") from e
-        if response.is_error:
-            LOG.warning("Claude trả mã %s, request-id %s", response.status_code, response.headers.get("request-id"))
-            raise ModelError(HTTP_ERRORS.get(response.status_code, "Dịch vụ AI đang gặp lỗi. Vui lòng thử lại."))
+            check_length(messages, schema)
+        except DocumentTooLong:
+            self._write(request_id, 1, output, started, error_code="too_long")
+            raise
+        options = self._provider.options(output.__name__, schema)
+        return call_with_retry(
+            lambda attempt, seconds: self._call(
+                request_id, attempt, output, lambda: run_within(lambda s: self._send(messages, options, s), seconds),
+            ),
+            self._clock, started,
+        )
+
+    def _call(self, request_id: UUID, attempt: int, output: type[T], send: Callable[[], Reply]) -> T:
+        """Một lần gọi, đúng một dòng nhật ký. Ghi ở luồng đang chờ, nên trả lời tới sau khi bỏ cuộc không thêm dòng."""
+        began = self._clock.now()
+        usage = Usage()
+        error_code: str | None = "internal"  # Còn nguyên nếu lỗi nằm ngoài dự tính.
         try:
-            return response.json()
-        except ValueError as e:
-            raise ModelError("Dịch vụ AI trả về nội dung không đọc được.") from e
+            reply = send()
+            usage = reply.usage
+            result = parse(reply, output)
+            error_code = None
+            return result
+        except FailedCall as e:
+            error_code = e.code
+            raise
+        finally:
+            self._write(request_id, attempt, output, began, usage, error_code)
+
+    def _write(
+        self, request_id: UUID, attempt: int, output: type[BaseModel], began: float,
+        usage: Usage = Usage(), error_code: str | None = None,
+    ) -> None:
+        self._record(CallRecord(
+            request_id=request_id,
+            attempt=attempt,
+            # Schema kết quả nằm trong thư mục của tính năng, như app.requirements.schemas.
+            feature=output.__module__.removeprefix("app.").partition(".")[0],
+            model=self._settings.model,
+            duration_ms=round((self._clock.now() - began) * 1000),
+            status="FAILED" if error_code else "DONE",
+            error_code=error_code,
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+        ))
+
+    def _remember(self, response: httpx.Response) -> None:
+        response.stream = LimitedStream(response.stream, self._clock, self._last.deadline)
+        self._last.response = response
+
+    def _send(self, messages: list[dict[str, str]], options: dict[str, Any], seconds: float) -> Reply:
+        """Gọi ra ngoài đúng một lần, chờ tối đa số giây đã cho."""
+        import openai  # Đi kèm LiteLLM. Mọi lỗi của LiteLLM đều kế thừa lỗi của gói này.
+
+        self._last.response = None
+        self._last.deadline = self._clock.now() + seconds
+        try:
+            result = self._litellm.completion(
+                model=self._settings.model,
+                api_key=self._settings.api_key,
+                messages=messages,
+                max_tokens=MAX_TOKENS,
+                timeout=_timeout(seconds),
+                # LiteLLM và SDK bên dưới đều có thể tự gọi lại, phải tắt cả hai.
+                max_retries=0,
+                num_retries=0,
+                **options,
+            )
+            return self._read_reply(result)
+        except openai.OpenAIError as e:
+            # Lỗi của LiteLLM chứa nội dung trả lời, nên không nối vào lỗi của ta.
+            response = self._last.response
+            failure = http_failure(response, isinstance(e, openai.APITimeoutError))
+            reason = temporary_code(response, e)
+            if reason is None:
+                raise failure from None
+            retry_after = response.headers.get("retry-after") if response is not None else None
+            raise TemporaryError(failure, reason, read_retry_after(retry_after)) from None
+        finally:
+            self._last.response = None
+
+    def _read_reply(self, result: Any) -> Reply:
+        try:
+            stop_reason, text = self._provider.read(result, self._last.response)
+        except (AttributeError, LookupError, TypeError, ValueError) as e:
+            # Mã 200 nhưng thiếu phần câu trả lời, như choices rỗng.
+            LOG.warning("Trả lời của dịch vụ AI thiếu phần cần đọc: %s", type(e).__name__)
+            raise unreadable() from None
+        return Reply(stop_reason, text, self._provider.usage(self._last.response))
 
 
-def _read(message: dict[str, Any], output: type[T]) -> T:
-    reason = message.get("stop_reason")
-    if reason != "end_turn":
-        LOG.warning("Claude dừng vì %s", reason)
-        raise ModelError(STOP_ERRORS.get(reason, "AI chưa trả được kết quả đúng mẫu. Vui lòng chạy lại."))
-    texts = [block["text"] for block in message.get("content", []) if block.get("type") == "text"]
-    try:
-        return output.model_validate_json(texts[-1] if texts else "")
-    except ValidationError as e:
-        # Không ghi nội dung lỗi: nó chứa chữ trong hồ sơ.
-        LOG.warning("Kết quả của Claude sai mẫu %s, %s lỗi", output.__name__, e.error_count())
-        raise ModelError("AI chưa trả được kết quả đúng mẫu. Vui lòng chạy lại.") from None
+def _timeout(seconds: float) -> httpx.Timeout:
+    return httpx.Timeout(seconds, connect=min(CONNECT_SECONDS, seconds))

@@ -34,7 +34,8 @@ public class ExtractionJob {
         try {
             var result = aiClient.extractRequirements(event.tenderCode(), event.pages());
             var items = result.requirements().stream()
-                    .map(r -> new RequirementData(r.name(), r.condition(), r.page(), r.quote(), r.severity()))
+                    .map(r -> new RequirementData(
+                            r.name(), r.condition(), r.page(), r.quote(), r.severity(), r.field()))
                     .toList();
             extractionService.complete(event.extractionId(), result.mode(), items);
         } catch (AiException e) {

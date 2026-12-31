@@ -17,7 +17,7 @@ const CONCLUSIONS: Record<Conclusion, { label: string; tone: StatTone; icon: Ico
 type Props = {
   tender?: Tender;
   /** null khi chưa có gì để chấm, đang chấm hoặc chấm lỗi. */
-  grade: { conclusion: Conclusion; sample: boolean } | null;
+  grade: { conclusion: Conclusion } | null;
   uploadTo: string;
 };
 
@@ -25,7 +25,7 @@ type Props = {
 export function DossierHeader({ tender, grade, uploadTo }: Props) {
   const result = grade && CONCLUSIONS[grade.conclusion];
   return (
-    <div className="border-ink border-b-3 pb-3">
+    <div>
       <PageHeader
         code={tender?.code}
         title="Bảng hồ sơ"
@@ -39,13 +39,7 @@ export function DossierHeader({ tender, grade, uploadTo }: Props) {
             </div>
             {result && (
               <div role="status" className="grid">
-                <StatCard
-                  icon={result.icon}
-                  tone={result.tone}
-                  label="Đánh giá thử"
-                  value={result.label}
-                  note={grade.sample ? 'Kết quả mẫu, chỉ để tham khảo' : undefined}
-                />
+                <StatCard icon={result.icon} tone={result.tone} label="Đánh giá thử" value={result.label} />
               </div>
             )}
             {tender && (

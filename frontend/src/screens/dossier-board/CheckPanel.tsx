@@ -29,7 +29,7 @@ function reasonCell({ result }: CheckRow) {
   );
 }
 
-const columns = (tenderId: string, sample: boolean): Column<CheckRow>[] => [
+const columns = (tenderId: string): Column<CheckRow>[] => [
   {
     key: 'name',
     header: 'Yêu cầu',
@@ -43,7 +43,7 @@ const columns = (tenderId: string, sample: boolean): Column<CheckRow>[] => [
   },
   {
     key: 'company',
-    header: sample ? 'Hồ sơ của bạn (mẫu)' : 'Hồ sơ của bạn',
+    header: 'Hồ sơ của bạn',
     cell: ({ result }) => result?.company_value ?? '—',
   },
   {
@@ -82,12 +82,11 @@ const columns = (tenderId: string, sample: boolean): Column<CheckRow>[] => [
 type Props = {
   tenderId: string;
   rows: CheckRow[];
-  sample: boolean;
   aiMode: 'MOCK' | 'API' | null;
   redoing: boolean;
 };
 
-export function CheckPanel({ tenderId, rows, sample, aiMode, redoing }: Props) {
+export function CheckPanel({ tenderId, rows, aiMode, redoing }: Props) {
   return (
     <Panel title="Đối chiếu từng yêu cầu" icon="clipboard">
       <div className="grid grid-cols-1 gap-3">
@@ -106,7 +105,7 @@ export function CheckPanel({ tenderId, rows, sample, aiMode, redoing }: Props) {
         </p>
         <DataTable
           caption="Đối chiếu từng yêu cầu"
-          columns={columns(tenderId, sample)}
+          columns={columns(tenderId)}
           rows={rows}
           rowKey={(row) => row.requirement.id}
         />

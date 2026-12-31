@@ -1,27 +1,33 @@
 @import 'tailwindcss';
 
 /*
- * Golden ref cấp 1 (global). Nguồn màu, bo góc và font duy nhất của giao diện.
+ * Theme 13 “Thẻ công trường”. Nguồn màu, bo góc và font duy nhất của giao diện.
  * --color-primary sinh ra bg-primary, text-primary, border-primary...
  */
 @theme {
   --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
 
-  --color-navy: #10234e; /* nền đậm thương hiệu */
-  --color-primary: #1239c5; /* hành động chính, liên kết */
-  --color-canvas: #f4f6fb; /* nền trang */
+  --color-navy: #2a2168; /* màu chính khi rê chuột */
+  --color-primary: #3b2f8f; /* hành động chính, liên kết */
+  --color-canvas: #ececf1; /* nền trang */
   --color-surface: #ffffff; /* nền khối */
-  --color-ink: #10234e; /* chữ chính */
-  --color-muted: #53627b; /* chữ phụ */
-  --color-line: #dce3ef; /* đường kẻ, viền khối */
-  --color-control: #7c8aa5; /* viền ô nhập, đạt tương phản 3:1 */
-  --color-wash: #edf2ff; /* nền mục đang chọn */
+  --color-ink: #1d1b2e; /* chữ chính */
+  --color-muted: #65627a; /* chữ phụ, đạt 4.5:1 cả trên canvas và wash */
+  --color-line: #e4e3ee; /* đường kẻ, viền khối */
+  --color-control: #7f7c94; /* viền ô nhập, đạt tương phản 3:1 */
+  --color-wash: #e6e2ff; /* nền mục đang chọn, vòng tròn chữ cái */
   --color-danger: #aa2941;
   --color-warning: #925300;
-  --color-success: #057052;
+  --color-success: #17693f; /* đủ đậm để chữ trắng cỡ nhỏ đọc được */
 
-  --radius-control: 10px; /* nút, ô nhập */
-  --radius-panel: 16px; /* khối lớn */
+  /* Màu phân nhóm trong biểu đồ nhỏ. Chỉ để trang trí, luôn kèm chữ. */
+  --color-series-1: #6a5acd;
+  --color-series-2: #5fae3a;
+  --color-series-3: #e8803a;
+  --color-series-4: #3b2f8f;
+
+  --radius-control: 12px; /* nút, ô nhập */
+  --radius-panel: 22px; /* khối lớn */
 }
 
 @layer base {
@@ -32,10 +38,13 @@
     @apply text-2xl font-bold tracking-tight text-balance;
   }
   h2 {
-    @apply text-lg font-semibold text-balance;
+    @apply text-[17px] font-semibold text-balance;
   }
   :focus-visible {
     @apply outline-primary outline-3 outline-offset-2;
+  }
+  ::placeholder {
+    @apply text-muted;
   }
   button {
     @apply cursor-pointer disabled:cursor-not-allowed;

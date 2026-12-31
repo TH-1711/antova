@@ -10,6 +10,7 @@ def requirements(tender_code: str) -> list[Requirement]:
             page=51,
             quote="Có quy mô (giá trị) tối thiểu: 900.000.000 VND",
             severity="Gây loại",
+            field="company.similar_contract_amount",
         ),
         Requirement(
             name="[Mẫu] Hiệu lực bảo lãnh dự thầu",
@@ -17,5 +18,6 @@ def requirements(tender_code: str) -> list[Requirement]:
             page=23,
             quote=f"Dữ liệu minh họa cho gói {tender_code}",
             severity="Gây loại",
+            field="bid_security.days",
         ),
     ]

@@ -1,0 +1,82 @@
+{
+  "id": "BT01",
+  "group": "sat_nguong",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600642489",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "bao_lanh",
+      "type": "bid_security",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nThư bảo lãnh dự thầu (mẫu) cho gói IB2600642489.\nGiá trị: 115.000.000 VND. Hiệu lực: 120 ngày kể từ ngày đóng thầu."
+        }
+      ]
+    },
+    {
+      "id": "don_du_thau",
+      "type": "bid_letter",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nĐơn dự thầu (mẫu).\nHiệu lực E-HSDT: 90 ngày."
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "field": "bid_security.amount",
+      "value": 115000000,
+      "unit": "VND",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Giá trị: 115.000.000 VND"
+      }
+    },
+    {
+      "field": "bid_security.days",
+      "value": 120,
+      "unit": "ngày",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Hiệu lực: 120 ngày"
+      }
+    },
+    {
+      "field": "bid.validity_days",
+      "value": 90,
+      "unit": "ngày",
+      "evidence": {
+        "document": "don_du_thau",
+        "page": 1,
+        "quote": "Hiệu lực E-HSDT: 90 ngày"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "BT01-1",
+      "requirement": "R01",
+      "expected": "dat",
+      "why": "Đúng bằng ngưỡng 115.000.000"
+    },
+    {
+      "id": "BT01-2",
+      "requirement": "R02",
+      "expected": "dat",
+      "why": "Đúng 120 ngày"
+    },
+    {
+      "id": "BT01-3",
+      "requirement": "R03",
+      "expected": "dat",
+      "why": "Đúng 90 ngày"
+    }
+  ]
+}

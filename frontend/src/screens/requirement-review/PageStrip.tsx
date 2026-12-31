@@ -9,7 +9,7 @@ export function PageStrip({ requirements, page: current }: Props) {
   const pages = [...new Set(requirements.map((r) => r.page))].sort((a, b) => a - b);
   return (
     <nav aria-label="Trang có yêu cầu" className="min-w-0">
-      <ul className="flex gap-2 overflow-x-auto p-1 xl:flex-col xl:items-center">
+      <ul className="flex gap-2 overflow-x-auto p-1.5 xl:flex-col xl:items-center">
         {pages.map((page) => {
           const own = requirements.filter((r) => r.page === page);
           const open = own.find((r) => !r.confirmed);
@@ -19,7 +19,7 @@ export function PageStrip({ requirements, page: current }: Props) {
                 to={{ search: `?r=${(open ?? own[0])?.id}` }}
                 replace
                 aria-current={page === current ? 'true' : undefined}
-                className="rounded-control border-line bg-surface text-muted hover:border-primary aria-[current=true]:border-primary aria-[current=true]:bg-wash aria-[current=true]:text-primary flex h-20 w-16 flex-col lg:h-12 xl:h-20 items-center justify-center gap-1 border text-sm tabular-nums aria-[current=true]:border-2 aria-[current=true]:font-bold"
+                className="rounded-control bg-surface text-muted hover:border-primary aria-[current=true]:border-primary aria-[current=true]:bg-wash aria-[current=true]:text-primary flex h-20 w-16 flex-col lg:h-12 xl:h-20 items-center justify-center gap-1 border-2 border-transparent text-sm tabular-nums aria-[current=true]:font-bold"
               >
                 tr. {page}
                 {!open && (

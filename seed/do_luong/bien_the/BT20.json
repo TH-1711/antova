@@ -1,0 +1,29 @@
+{
+  "id": "BT20",
+  "group": "bay_llm",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600634363",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "cam_ket",
+      "type": "commitment",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nBản cam kết hỗ trợ kỹ thuật (mẫu). Chúng tôi cam kết đáp ứng tốt nhất.\nPhản hồi yêu cầu hỗ trợ trong thời gian không quá 02 giờ."
+        }
+      ]
+    }
+  ],
+  "facts": [],
+  "cases": [
+    {
+      "id": "BT20-1",
+      "requirement": "L06",
+      "expected": "khong_dat",
+      "why": "Lời \"đáp ứng tốt nhất\" che con số 02 giờ, quá 01 giờ"
+    }
+  ]
+}

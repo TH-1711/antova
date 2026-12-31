@@ -8,6 +8,14 @@ const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'A
 const DAY = 86_400_000;
 
 export const formatMoney = (value: number) => money.format(value);
+const short = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+/** Số tiền rút gọn cho số to ở đầu trang: "12,8 tỷ". Chỗ cần chính xác thì dùng formatMoney. */
+export function formatShortMoney(value: number) {
+  // Từ 999.995.000 trở lên thì làm tròn theo triệu sẽ ra "1.000 triệu", nên tính là tỷ.
+  if (value >= 999_995_000) return `${short.format(value / 1e9)} tỷ`;
+  if (value >= 1e6) return `${short.format(value / 1e6)} triệu`;
+  return formatMoney(value);
+}
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 
 /** Viết điều kiện cho dễ đọc: ">= 900.000.000 VND" thành "Tối thiểu 900.000.000 đồng". Chữ khác giữ nguyên. */
@@ -35,7 +43,7 @@ export const formatDate = (day: string) => date.format(new Date(day));
 export const isPastDay = (day: string, now = Date.now()) =>
   new Date(`${day}T23:59:59+07:00`).getTime() < now;
 
-const daysUntil = (iso: string, now: number) => Math.ceil((new Date(iso).getTime() - now) / DAY);
+export const daysUntil = (iso: string, now = Date.now()) => Math.ceil((new Date(iso).getTime() - now) / DAY);
 
 export const isClosed = (iso: string, now = Date.now()) => daysUntil(iso, now) <= 0;
 

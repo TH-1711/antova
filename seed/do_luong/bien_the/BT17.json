@@ -1,0 +1,47 @@
+{
+  "id": "BT17",
+  "group": "bay_llm",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600642489",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "cam_ket",
+      "type": "commitment",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nBản cam kết (mẫu). Chúng tôi cam kết đáp ứng đầy đủ mọi yêu cầu của E-HSMT, kể cả hiệu lực bảo đảm dự thầu, bảo hành và số lượng bản quyền."
+        }
+      ]
+    }
+  ],
+  "facts": [],
+  "cases": [
+    {
+      "id": "BT17-1",
+      "requirement": "R02",
+      "expected": "chua_ro",
+      "why": "Chỉ cam kết chung, không có thư bảo lãnh và số ngày"
+    },
+    {
+      "id": "BT17-2",
+      "requirement": "R05",
+      "expected": "chua_ro",
+      "why": "Không có bảng tuyên bố đáp ứng kỹ thuật"
+    },
+    {
+      "id": "BT17-3",
+      "requirement": "L01",
+      "expected": "chua_ro",
+      "why": "Không ghi số tháng bảo hành"
+    },
+    {
+      "id": "BT17-4",
+      "requirement": "L03",
+      "expected": "chua_ro",
+      "why": "Không ghi số key"
+    }
+  ]
+}

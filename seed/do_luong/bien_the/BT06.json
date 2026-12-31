@@ -1,0 +1,50 @@
+{
+  "id": "BT06",
+  "group": "sai_don_vi",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600634363",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "bao_lanh",
+      "type": "bid_security",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nThư bảo lãnh dự thầu (mẫu) cho gói IB2600634363.\nGiá trị: 20.000.000 USD. Hiệu lực: 150 ngày kể từ ngày đóng thầu."
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "field": "bid_security.amount",
+      "value": 20000000,
+      "unit": "USD",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Giá trị: 20.000.000 USD"
+      }
+    },
+    {
+      "field": "bid_security.days",
+      "value": 150,
+      "unit": "ngày",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Hiệu lực: 150 ngày"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "BT06-1",
+      "requirement": "R07",
+      "expected": "chua_ro",
+      "why": "Yêu cầu tính bằng VND, hồ sơ ghi USD"
+    }
+  ]
+}

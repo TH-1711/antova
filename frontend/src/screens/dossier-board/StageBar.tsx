@@ -2,9 +2,9 @@ import { Icon } from '@/components/Icon';
 import { MOCK_STAGE, STAGES } from '@/lib/dossiers';
 
 const STYLES = {
-  done: 'border-line bg-surface text-success',
-  current: 'border-primary bg-wash text-primary border-2 font-bold',
-  next: 'border-line bg-surface text-muted',
+  done: 'bg-surface text-success',
+  current: 'bg-primary text-surface font-bold',
+  next: 'bg-surface text-muted',
 };
 
 const stateOf = (step: number) => (step < MOCK_STAGE ? 'done' : step === MOCK_STAGE ? 'current' : 'next');
@@ -21,7 +21,7 @@ export function StageBar() {
             <li
               key={stage}
               aria-current={state === 'current' ? 'step' : undefined}
-              className={`rounded-control flex min-h-11 grow items-center justify-center gap-1 border px-3 ${STYLES[state]}`}
+              className={`flex min-h-11 grow items-center justify-center gap-1 rounded-full px-4 ${STYLES[state]}`}
             >
               {state === 'done' && <Icon name="check" />}
               {at + 1}. {stage}

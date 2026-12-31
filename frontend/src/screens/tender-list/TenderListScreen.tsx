@@ -6,7 +6,9 @@ import { api } from '@/lib/api';
 import { useQuery } from '@/lib/useQuery';
 import { TenderFilters } from './TenderFilters';
 import { TenderResults } from './TenderResults';
+import { TenderSummary } from './TenderSummary';
 import { useTenderFilters } from './useTenderFilters';
+import { useTenderSummary } from './useTenderSummary';
 
 export function TenderListScreen() {
   const { filters, update, clear } = useTenderFilters();
@@ -14,13 +16,19 @@ export function TenderListScreen() {
   const { data, error, loading, reload } = useQuery(`${q}|${category}|${page}`, (signal) =>
     api.tenders(filters, signal),
   );
+  const summary = useTenderSummary(q, category);
+  const retry = () => {
+    reload();
+    summary.reload();
+  };
 
   return (
     <>
       <PageHeader title="Thông tin thầu" description="Sắp xếp theo hạn đóng thầu, gói đóng sớm nhất ở trên." />
-      <Panel>
+      {!error && <TenderSummary {...summary} onRetry={summary.reload} />}
+      <Panel title="Danh sách gói thầu">
         <TenderFilters filters={filters} onChange={update} />
-        {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
+        {error && <Alert action={<Button onClick={retry}>Tải lại</Button>}>{error}</Alert>}
         {!data && !error && (
           <p role="status" className="text-muted py-12 text-center">
             Đang tải gói thầu…

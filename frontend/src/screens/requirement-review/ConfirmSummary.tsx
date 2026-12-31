@@ -25,7 +25,7 @@ export function ConfirmSummary({ tenderId, closingAt, requirements, redoing, aiM
   }, [state]);
 
   return (
-    <section className="rounded-panel border-line bg-surface grid grid-cols-1 gap-3 border p-4 sm:p-6">
+    <section className="rounded-panel bg-surface grid min-w-0 grid-cols-1 gap-3 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 ref={title} tabIndex={-1} className="text-success flex items-center gap-2">
           <Icon name="check" />
@@ -46,7 +46,7 @@ export function ConfirmSummary({ tenderId, closingAt, requirements, redoing, aiM
       <ul className="divide-line border-line grid grid-cols-1 divide-y border-t">
         {requirements.map((r) => (
           <li key={r.id}>
-            <Link to={{ search: `?r=${r.id}` }} className="hover:bg-wash flex min-h-11 items-center justify-between gap-3 px-1 py-2">
+            <Link to={{ search: `?r=${r.id}` }} className="hover:bg-wash rounded-control flex min-h-11 items-center justify-between gap-3 px-2 py-2">
               <span className="min-w-0 wrap-break-word">
                 {r.name} · {r.condition} {r.edited && <Tag tone="info">Đã sửa</Tag>}
               </span>

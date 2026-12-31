@@ -15,7 +15,7 @@ export function TabLinks({ label, tabs }: Props) {
             <Link
               to={tab.to}
               aria-current={tab.active ? 'page' : undefined}
-              className="rounded-control text-muted hover:bg-surface aria-[current=page]:bg-wash aria-[current=page]:text-primary inline-flex min-h-11 items-center px-3 font-semibold"
+              className="bg-surface text-ink hover:bg-wash aria-[current=page]:bg-primary aria-[current=page]:text-surface inline-flex min-h-11 items-center rounded-full px-4 font-medium transition-colors"
             >
               {tab.label}
             </Link>

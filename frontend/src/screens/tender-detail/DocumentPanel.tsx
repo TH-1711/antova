@@ -28,6 +28,11 @@ export function DocumentPanel({ tenderId }: { tenderId: string }) {
       action={!open && !empty && data && <Button onClick={() => setOpen(true)}>Nạp lại HSMT</Button>}
     >
       {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
+      {!data && !error && (
+        <p role="status" className="text-muted">
+          Đang tải nội dung HSMT…
+        </p>
+      )}
       {data && <p role="status">{describe(data)}</p>}
       {(open || empty) && (
         <DocumentForm

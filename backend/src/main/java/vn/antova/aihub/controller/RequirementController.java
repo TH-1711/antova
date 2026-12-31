@@ -25,7 +25,7 @@ public class RequirementController {
         this.requirementService = requirementService;
     }
 
-    /** Xác nhận một yêu cầu, có thể kèm sửa tên và điều kiện. */
+    /** Xác nhận một yêu cầu, có thể kèm sửa tên, điều kiện và loại. */
     @PatchMapping("/{id}")
     public DataResponse<RequirementResponse> review(
             @AuthenticationPrincipal Jwt jwt,

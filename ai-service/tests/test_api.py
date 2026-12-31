@@ -12,7 +12,8 @@ def test_health(client: TestClient) -> None:
 def test_extraction_matches_backend_contract(client: TestClient) -> None:
     body = client.post("/v1/requirement-extractions", json={"tenderCode": "IB2500123456"}).json()
     assert body["mode"] == "MOCK"
-    assert set(body["requirements"][0]) == {"name", "condition", "page", "quote", "severity"}
+    assert set(body["requirements"][0]) == {"name", "condition", "page", "quote", "severity", "field"}
+    assert [r["field"] for r in body["requirements"]] == ["company.similar_contract_amount", "bid_security.days"]
 
 
 def test_draft_matches_backend_contract(client: TestClient, context: dict) -> None:

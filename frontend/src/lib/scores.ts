@@ -126,16 +126,3 @@ export function readScore(body: unknown): Score {
   }
   return score as Score;
 }
-
-/** null khi máy chủ chưa có API chấm. Lỗi khác vẫn ném ra cho màn hình báo. */
-export async function scoreOrNull(
-  extract: Extract,
-  post: (extract: Extract) => Promise<Score>,
-): Promise<Score | null> {
-  try {
-    return await post(extract);
-  } catch (e) {
-    if ((e as { code?: unknown } | null)?.code === 'not_found') return null;
-    throw e;
-  }
-}

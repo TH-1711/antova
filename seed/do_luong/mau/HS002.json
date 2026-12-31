@@ -1,0 +1,81 @@
+{
+  "id": "HS002",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600634363",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "bao_lanh",
+      "type": "bid_security",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nThư bảo lãnh dự thầu (mẫu) cho gói IB2600634363. Bên bảo lãnh: Ngân hàng Mẫu (không có thật).\nGiá trị: 20.000.000 VND. Hiệu lực: 150 ngày kể từ ngày đóng thầu."
+        }
+      ]
+    },
+    {
+      "id": "dang_ky",
+      "type": "business_registration",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nGiấy đăng ký doanh nghiệp (mẫu). Mã số: 0000000000. Ngành nghề: sản xuất và triển khai phần mềm."
+        }
+      ]
+    },
+    {
+      "id": "ho_so_ky_thuat",
+      "type": "technical",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nMô tả phương án bảo trì (mẫu). Chưa đối chiếu được vì chưa có Chương III. Hồ sơ không ghi thời hạn hiệu lực, không đề xuất phương án thay thế."
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "field": "bid_security.amount",
+      "value": 20000000,
+      "unit": "VND",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Giá trị: 20.000.000 VND"
+      }
+    },
+    {
+      "field": "bid_security.days",
+      "value": 150,
+      "unit": "ngày",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Hiệu lực: 150 ngày kể từ ngày đóng thầu"
+      }
+    },
+    {
+      "field": "doc.business_registration",
+      "value": true,
+      "unit": null,
+      "evidence": {
+        "document": "dang_ky",
+        "page": 1,
+        "quote": "Giấy đăng ký doanh nghiệp (mẫu)"
+      }
+    },
+    {
+      "field": "bid.alternative_proposal",
+      "value": false,
+      "unit": null,
+      "evidence": {
+        "document": "ho_so_ky_thuat",
+        "page": 1,
+        "quote": "không đề xuất phương án thay thế"
+      }
+    }
+  ]
+}

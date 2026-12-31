@@ -7,12 +7,12 @@ Trợ lý AI cho nhà thầu nhỏ và vừa: tìm gói thầu, đọc HSMT, so�
 | `backend/` | Spring Boot 4.2, Java 21. Backend chính: tài khoản, nghiệp vụ, database |
 | `frontend/` | React 19, Vite, TypeScript, Tailwind 4. Chia theo screen |
 | `ai-service/` | FastAPI nội bộ: ETL, pipeline, trích yêu cầu, embedding, LLM |
-| `golden/` | Golden ref: mẫu chuẩn theo bốn cấp |
+| `golden/` | Golden ref: mẫu chuẩn theo bốn cấp. **Đang gỡ**, không phải theo |
 | `scripts/` | Các lệnh `npm run` ở thư mục gốc |
 
 ## Trước khi viết mã
 
-- Chọn mẫu theo [golden/README.md](golden/README.md), rồi nêu một dòng: `Theo mẫu: ... Khác mẫu: ... vì ...`.
+- Golden ref đang gỡ trong lúc đổi giao diện: không phải chọn hay nêu mẫu.
 - Sửa `backend/` hoặc `ai-service/`: đọc [.agent/skills/api-design/SKILL.md](.agent/skills/api-design/SKILL.md).
 - Sửa `frontend/`: đọc [.agent/skills/ui-design/SKILL.md](.agent/skills/ui-design/SKILL.md).
 
@@ -55,7 +55,7 @@ Chỉ commit khi người dùng yêu cầu.
 | `npm run setup` | Một lần sau khi clone |
 | `npm run dev` | Chạy backend và frontend, có hot reload |
 | `npm run dev:all` | Như trên, thêm FastAPI |
-| `npm run test:arch` | Sau mỗi lần sửa, chạy ArchUnit, ESLint, kiểm tra kích thước mã và golden ref |
+| `npm run test:arch` | Sau mỗi lần sửa, chạy ArchUnit, ESLint và kiểm tra kích thước mã |
 | `npm test` | Trước khi báo xong việc |
 | `npm run build` | Kiểm tra bản đóng gói |
 

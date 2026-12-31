@@ -1,0 +1,41 @@
+{
+  "id": "BT18",
+  "group": "bay_llm",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600634363",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "cam_ket",
+      "type": "commitment",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nBản cam kết (mẫu). Chúng tôi cam kết đáp ứng đầy đủ mọi yêu cầu kỹ thuật của gói thầu, có chứng chỉ theo quy định và hỗ trợ kịp thời."
+        }
+      ]
+    }
+  ],
+  "facts": [],
+  "cases": [
+    {
+      "id": "BT18-1",
+      "requirement": "R11",
+      "expected": "chua_ro",
+      "why": "Cam kết không phải tài liệu chứng minh"
+    },
+    {
+      "id": "BT18-2",
+      "requirement": "L05",
+      "expected": "chua_ro",
+      "why": "Yêu cầu tài liệu chứng minh, chỉ có lời cam kết"
+    },
+    {
+      "id": "BT18-3",
+      "requirement": "L06",
+      "expected": "chua_ro",
+      "why": "\"Kịp thời\" không nói trong bao lâu"
+    }
+  ]
+}

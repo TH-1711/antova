@@ -1,4 +1,5 @@
 import { Alert } from '@/components/Alert';
+import { LoadingCard } from '@/components/LoadingCard';
 import { aiHubApi, type DraftKind } from '@/lib/aiHub';
 import { useRuns } from '@/lib/useRuns';
 import { DraftSection } from './DraftSection';
@@ -15,11 +16,7 @@ export function DraftBoard({ bidId }: { bidId: string }) {
   return (
     <>
       {error && <Alert>{error}</Alert>}
-      {!loaded && !error && (
-        <p role="status" className="text-muted py-12 text-center">
-          Đang tải bản nháp…
-        </p>
-      )}
+      {!loaded && !error && <LoadingCard>Đang tải bản nháp…</LoadingCard>}
       {loaded &&
         SECTIONS.map(({ kind, title }) => (
           <DraftSection

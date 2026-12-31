@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.aihub.dto.RequirementReviewRequest;
 import vn.antova.aihub.entity.Requirement;
+import vn.antova.aihub.entity.RequirementField;
 import vn.antova.aihub.repo.RequirementRepo;
 import vn.antova.common.web.ApiException;
 
@@ -23,7 +24,10 @@ public class RequirementLogic {
     public Requirement review(UUID companyId, UUID id, RequirementReviewRequest request) {
         var requirement = requirementRepo.findOwnedForUpdate(id, companyId)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy yêu cầu."));
-        requirement.review(request.name(), request.condition(), request.confirms());
+        var field = request.field() == null
+                ? requirement.getField()
+                : RequirementField.find(request.field()).orElse(null);
+        requirement.review(request.name(), request.condition(), field, request.confirms());
         return requirement;
     }
 }

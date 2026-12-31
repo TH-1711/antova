@@ -96,7 +96,7 @@ class ApiTest extends ApiTestSupport {
     @Test
     void trichYeuCauChiCongTyMinhXemDuoc() throws Exception {
         when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(result(
-                new ExtractedRequirement("Hợp đồng tương tự", ">= 900.000.000 VND", 51, "Có quy mô tối thiểu", "Gây loại")));
+                new ExtractedRequirement("Hợp đồng tương tự", ">= 900.000.000 VND", 51, "Có quy mô tối thiểu", "Gây loại", null)));
         var owner = register(newEmail());
         var stranger = register(newEmail());
 
@@ -117,7 +117,7 @@ class ApiTest extends ApiTestSupport {
     @Test
     void aiTraThieuTrichDanThiBaoLoi() throws Exception {
         when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(result(
-                new ExtractedRequirement("Hợp đồng tương tự", ">= 900.000.000 VND", 51, " ", "Gây loại")));
+                new ExtractedRequirement("Hợp đồng tương tự", ">= 900.000.000 VND", 51, " ", "Gây loại", null)));
         var token = register(newEmail());
         var location = mvc.perform(post(TENDER + "/extractions").header("Authorization", token))
                 .andReturn().getResponse().getHeader("Location");

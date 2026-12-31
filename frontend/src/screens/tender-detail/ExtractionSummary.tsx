@@ -8,7 +8,7 @@ export function ExtractionSummary({ tenderId, requirements }: Props) {
   const fatal = requirements.filter((r) => r.severity === 'Gây loại').length;
   const confirmed = requirements.filter((r) => r.confirmed).length;
   return (
-    <div className="rounded-control border-line bg-wash flex flex-wrap items-center justify-between gap-3 border p-4">
+    <div className="rounded-control bg-wash flex flex-wrap items-center justify-between gap-3 p-4">
       <p>
         <strong className="block text-lg">Trích được {requirements.length} yêu cầu</strong>
         <span className="text-muted">

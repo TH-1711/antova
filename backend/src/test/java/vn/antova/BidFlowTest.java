@@ -209,7 +209,7 @@ class BidFlowTest extends ApiTestSupport {
 
     private void extractRequirements(String token) throws Exception {
         when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(new ExtractResult(AiMode.MOCK, List.of(
-                new ExtractedRequirement("Hợp đồng", ">= 900 triệu", 51, "Có quy mô tối thiểu", "Gây loại"))));
+                new ExtractedRequirement("Hợp đồng", ">= 900 triệu", 51, "Có quy mô tối thiểu", "Gây loại", null))));
         assertThat(waitForStatus(start(TENDER + "/extractions", "", token), token)).isEqualTo("DONE");
     }
 

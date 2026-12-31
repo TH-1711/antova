@@ -1,0 +1,122 @@
+{
+  "id": "BT10",
+  "group": "mau_thuan",
+  "synthetic": true,
+  "note": "DỮ LIỆU GIẢ, chỉ để đo bộ chấm. Công ty, ngân hàng, chứng chỉ đều không có thật.",
+  "tender_id": "IB2600642489",
+  "bidder_name": "CÔNG TY MẪU ANTOVA-DEMO",
+  "documents": [
+    {
+      "id": "bao_lanh",
+      "type": "bid_security",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nThư bảo lãnh dự thầu (mẫu) cho gói IB2600642489.\nGiá trị: 115.000.000 VND. Hiệu lực: 150 ngày kể từ ngày đóng thầu."
+        }
+      ]
+    },
+    {
+      "id": "don_du_thau",
+      "type": "bid_letter",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nĐơn dự thầu (mẫu).\nHiệu lực E-HSDT: 90 ngày.\nBảo đảm dự thầu: 100.000.000 VND, hiệu lực 100 ngày."
+        }
+      ]
+    },
+    {
+      "id": "thu_kem",
+      "type": "cover_letter",
+      "pages": [
+        {
+          "page": 1,
+          "text": "*** DỮ LIỆU GIẢ để thử phần mềm ANTOVA - không có giá trị pháp lý ***\nCÔNG TY MẪU ANTOVA-DEMO (không có thật)\nThư kèm theo (mẫu). Hồ sơ dự thầu của chúng tôi có hiệu lực 60 ngày."
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "field": "bid_security.amount",
+      "value": 115000000,
+      "unit": "VND",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Giá trị: 115.000.000 VND"
+      }
+    },
+    {
+      "field": "bid_security.days",
+      "value": 150,
+      "unit": "ngày",
+      "evidence": {
+        "document": "bao_lanh",
+        "page": 1,
+        "quote": "Hiệu lực: 150 ngày"
+      }
+    },
+    {
+      "field": "bid_security.amount",
+      "value": 100000000,
+      "unit": "VND",
+      "evidence": {
+        "document": "don_du_thau",
+        "page": 1,
+        "quote": "Bảo đảm dự thầu: 100.000.000 VND"
+      }
+    },
+    {
+      "field": "bid_security.days",
+      "value": 100,
+      "unit": "ngày",
+      "evidence": {
+        "document": "don_du_thau",
+        "page": 1,
+        "quote": "hiệu lực 100 ngày"
+      }
+    },
+    {
+      "field": "bid.validity_days",
+      "value": 90,
+      "unit": "ngày",
+      "evidence": {
+        "document": "don_du_thau",
+        "page": 1,
+        "quote": "Hiệu lực E-HSDT: 90 ngày"
+      }
+    },
+    {
+      "field": "bid.validity_days",
+      "value": 60,
+      "unit": "ngày",
+      "evidence": {
+        "document": "thu_kem",
+        "page": 1,
+        "quote": "có hiệu lực 60 ngày"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "BT10-1",
+      "requirement": "R01",
+      "expected": "chua_ro",
+      "why": "Thư bảo lãnh và đơn dự thầu ghi hai giá trị"
+    },
+    {
+      "id": "BT10-2",
+      "requirement": "R02",
+      "expected": "chua_ro",
+      "why": "Thư bảo lãnh 150 ngày, đơn dự thầu 100 ngày"
+    },
+    {
+      "id": "BT10-3",
+      "requirement": "R03",
+      "expected": "chua_ro",
+      "why": "Đơn dự thầu 90 ngày, thư kèm 60 ngày"
+    }
+  ]
+}

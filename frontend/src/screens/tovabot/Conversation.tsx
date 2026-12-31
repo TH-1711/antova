@@ -49,7 +49,7 @@ export function Conversation({ bidId }: { bidId: string }) {
           </p>
         )}
         {loaded && runs.length === 0 && <EmptyState title="Chưa có câu hỏi nào cho gói này" />}
-        <ol aria-live="polite" className="divide-line grid divide-y">
+        <ol aria-live="polite" className="divide-line grid grid-cols-[minmax(0,1fr)] divide-y">
           {runs.map((question) => (
             <Answer key={question.id} question={question} />
           ))}

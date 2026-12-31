@@ -17,6 +17,7 @@ import vn.antova.aihub.dto.RequirementData;
 import vn.antova.aihub.entity.Extraction;
 import vn.antova.aihub.entity.ExtractionStatus;
 import vn.antova.aihub.entity.Requirement;
+import vn.antova.aihub.entity.RequirementField;
 import vn.antova.aihub.repo.ExtractionRepo;
 import vn.antova.aihub.repo.RequirementRepo;
 import vn.antova.common.persistence.AiMode;
@@ -88,7 +89,10 @@ public class ExtractionLogic {
                 .collect(Collectors.groupingBy(Requirement::getExtractionId));
     }
 
-    /** Chỉ giữ yêu cầu có đủ số trang và câu trích. Có câu nào thiếu căn cứ thì cả lần trích là lỗi. */
+    /**
+     * Chỉ giữ yêu cầu có đủ số trang và câu trích. Có câu nào thiếu căn cứ thì cả lần trích là lỗi.
+     * Loại lạ thì để trống cho người dùng chọn.
+     */
     public void complete(UUID extractionId, AiMode mode, List<RequirementData> items) {
         var extraction = byId(extractionId);
         if (extraction.getStatus() != ExtractionStatus.PENDING) {
@@ -99,7 +103,9 @@ public class ExtractionLogic {
             return;
         }
         requirementRepo.saveAll(items.stream()
-                .map(r -> new Requirement(extractionId, r.name(), r.condition(), r.page(), r.quote(), r.severity()))
+                .map(r -> new Requirement(
+                        extractionId, r.name(), r.condition(), r.page(), r.quote(), r.severity(),
+                        RequirementField.find(r.field()).orElse(null)))
                 .toList());
         extraction.done(mode);
     }

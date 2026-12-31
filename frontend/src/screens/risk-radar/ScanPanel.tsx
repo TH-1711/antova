@@ -61,6 +61,22 @@ function ScanResult({ scan }: { scan: RiskScan }) {
   );
 }
 
+/** Đang tải, chưa quét lần nào, hoặc lần quét mới nhất bị lỗi. */
+function ScanStatus({ loaded, latest }: { loaded: boolean; latest?: { status: string; failureReason?: string | null } }) {
+  if (!loaded) {
+    return (
+      <p role="status" className="text-muted py-12 text-center">
+        Đang tải kết quả quét…
+      </p>
+    );
+  }
+  if (!latest) {
+    return <EmptyState title="Chưa quét lần nào" description="Mỗi cảnh báo sẽ kèm ca trượt cũ và câu trích trong HSMT." />;
+  }
+  if (latest.status !== 'FAILED') return null;
+  return <Alert>{latest.failureReason ?? 'AI chưa quét được. Kiểm tra dịch vụ AI rồi chạy lại.'}</Alert>;
+}
+
 export function ScanPanel({ bidId }: { bidId: string }) {
   const { runs, loaded, running, error, start } = useRuns(bidId, (signal) => riskApi.scans(bidId, signal));
   const latest = runs[0];
@@ -82,12 +98,7 @@ export function ScanPanel({ bidId }: { bidId: string }) {
     >
       <div aria-live="polite" className="grid gap-4">
         {error && <Alert>{error}</Alert>}
-        {!error && latest?.status === 'FAILED' && (
-          <Alert>{latest.failureReason ?? 'AI chưa quét được. Kiểm tra dịch vụ AI rồi chạy lại.'}</Alert>
-        )}
-        {loaded && !latest && !error && (
-          <EmptyState title="Chưa quét lần nào" description="Mỗi cảnh báo sẽ kèm ca trượt cũ và câu trích trong HSMT." />
-        )}
+        {!error && <ScanStatus loaded={loaded} latest={latest} />}
         {ready && <ScanResult scan={ready} />}
       </div>
     </Panel>

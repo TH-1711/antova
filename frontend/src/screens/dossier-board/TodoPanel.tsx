@@ -16,7 +16,7 @@ export function TodoPanel({ tenderId, rows }: { tenderId: string; rows: CheckRow
       icon="list"
       tone={items.some((item) => item.fatal) ? 'danger' : 'warning'}
     >
-      <ul className="grid grid-cols-1 gap-3">
+      <ul className="grid grid-cols-1">
         {items.map((item) => (
           <Todo key={item.requirement.id} tenderId={tenderId} item={item} />
         ))}
@@ -28,9 +28,7 @@ export function TodoPanel({ tenderId, rows }: { tenderId: string; rows: CheckRow
 function Todo({ tenderId, item: { requirement, result, label, fatal } }: { tenderId: string; item: TodoItem }) {
   const tone = fatal ? 'danger' : 'warning';
   return (
-    <li
-      className={`rounded-control flex flex-wrap items-center gap-3 border p-3 ${fatal ? 'border-danger/30' : 'border-warning/30'}`}
-    >
+    <li className="border-line flex flex-wrap items-center gap-3 border-t py-3">
       <IconBadge name={fatal ? 'alert' : 'clock'} tone={tone} />
       <div className="min-w-0 flex-1 basis-52 text-base wrap-break-word">
         <p className="font-semibold">{requirement.name}</p>

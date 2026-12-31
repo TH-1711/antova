@@ -9,7 +9,7 @@ export function ReviewHeader({ tender, requirements }: Props) {
   const confirmed = requirements.filter((r) => r.confirmed).length;
 
   return (
-    <div className="border-ink border-b-3 pb-3">
+    <div>
       <PageHeader
         code={tender?.code}
         title="Xác nhận yêu cầu"
@@ -22,7 +22,7 @@ export function ReviewHeader({ tender, requirements }: Props) {
                 </p>
                 <div aria-hidden="true" className="flex max-w-xs flex-wrap gap-1 sm:justify-end">
                   {requirements.map((r) => (
-                    <span key={r.id} className={`h-2 w-10 rounded-full ${r.confirmed ? 'bg-success' : 'bg-line'}`} />
+                    <span key={r.id} className={`h-2 w-10 rounded-full ${r.confirmed ? 'bg-success' : 'bg-surface'}`} />
                   ))}
                 </div>
               </>

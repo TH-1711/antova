@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.antova.aihub.dto.RequirementResponse;
 import vn.antova.aihub.dto.RequirementReviewRequest;
 import vn.antova.aihub.entity.Requirement;
+import vn.antova.aihub.entity.RequirementField;
 import vn.antova.aihub.logic.RequirementLogic;
 import vn.antova.common.security.CurrentUser;
 
@@ -26,6 +27,7 @@ public class RequirementService {
     static RequirementResponse toResponse(Requirement r) {
         return new RequirementResponse(
                 r.getId(), r.getName(), r.getCondition(), r.getPageNumber(), r.getQuote(), r.getSeverity(),
-                r.isConfirmed(), r.isEdited(), r.getOriginalName(), r.getOriginalCondition());
+                RequirementField.codeOf(r.getField()), r.isConfirmed(), r.isEdited(), r.getOriginalName(),
+                r.getOriginalCondition(), RequirementField.codeOf(r.getOriginalField()));
     }
 }
