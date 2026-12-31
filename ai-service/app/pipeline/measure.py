@@ -1,6 +1,6 @@
 """Measures the scoring against seed/dap_an.json, several times, because a model does not always answer the same.
 
-Run in ai-service: .venv/bin/python -m app.pipeline.measure <seed folder> --out <folder> --llm claude-cli
+Run in ai-service: .venv/bin/python -m app.pipeline.measure <seed folder> --out <folder> --llm smartbot
 """
 
 import argparse
@@ -16,6 +16,7 @@ from app.etl.evidence import normalize
 from app.llm.client import LlmCall
 from app.model.score import Condition, Consequence, FilePage
 from app.pipeline.dossier import open_llm, read_conditions, read_file, score_files
+from app.pipeline.hsmt import LLMS
 from app.requirements.criteria import Unit
 
 UNITS: dict[str | None, Unit] = {"VND": "VND", "ngày": "ngay"}
@@ -110,7 +111,7 @@ def main() -> int:
     parser.add_argument("seed", type=Path)
     parser.add_argument("--out", type=Path, required=True, help="Phải là thư mục mới, để không dùng lại câu trả lời cũ.")
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--llm", choices=["api", "claude-cli"], default="api")
+    parser.add_argument("--llm", choices=LLMS, default="api")
     args = parser.parse_args()
     if args.out.exists():
         print(f"{args.out} đã có. Chọn thư mục mới.", file=sys.stderr)

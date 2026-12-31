@@ -2,19 +2,9 @@
 
 from collections.abc import Iterable
 
-from app.requirements.criteria import Group, Requirement, Severity, Unit
+from app.requirements.criteria import SEVERITIES, UNITS, Group, Requirement, number_text
 from app.requirements.severity import has_rule
 
-UNITS: dict[Unit, str] = {
-    "VND": "đồng", "phan_tram": "%", "gio": "giờ", "ngay": "ngày", "thang": "tháng", "nam": "năm",
-    "nguoi": "người", "hop_dong": "hợp đồng", "khac": "",
-}
-SEVERITIES: dict[Severity, str] = {
-    "gay_loai": "Gây loại",
-    "duoc_bo_sung": "Được bổ sung",
-    "truoc_ky_hop_dong": "Trước khi ký hợp đồng",
-    "can_lam_ro": "Cần làm rõ",
-}
 OPS = {">=": "tối thiểu ", "<=": "tối đa ", "==": ""}
 TITLES = [
     "1. Điều kiện gây loại",
@@ -85,11 +75,6 @@ def threshold(item: Requirement) -> str:
     if item.value == 0 and item.op == "==":
         return "Không có"
     return f"{OPS.get(item.op or '==', '')}{number_text(item.value)} {UNITS.get(item.unit or 'khac', '')}".strip()
-
-
-def number_text(value: float) -> str:
-    """Viết kiểu Việt Nam: 1.900.000.000 hoặc 12,5."""
-    return f"{value:,.4f}".rstrip("0").rstrip(".").translate(str.maketrans(",.", ".,"))
 
 
 def _shorten(quote: str) -> str:

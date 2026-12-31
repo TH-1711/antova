@@ -12,7 +12,7 @@ from app.etl.evidence import Evidence
 from app.llm.deps import get_llm
 from app.main import app
 from app.requirements import long_document
-from app.requirements.render import number_text
+from app.requirements.criteria import number_text
 from app.shared import Page
 
 FILLER = "\n".join(f"Nội dung chung số {n} của chương này." for n in range(150))

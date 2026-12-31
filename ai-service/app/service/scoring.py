@@ -18,8 +18,7 @@ from app.model.score import (
     Finding,
     Reason,
 )
-from app.requirements.criteria import Op, Unit
-from app.requirements.render import UNITS, number_text
+from app.requirements.criteria import UNITS, Op, Unit, number_text
 from app.service.company_reading import number_in_quote
 from app.service.numbers import Number
 
@@ -70,6 +69,9 @@ def _check_text(condition: Condition, usable: list[CheckedReading]) -> CheckResu
 
 def _check_value(condition: Condition, usable: list[CheckedReading]) -> CheckResult:
     pairs = [(item, number) for item in usable if (number := number_in_quote(item.reading))]
+    if not pairs:
+        # Nothing to compare must never count as passed.
+        return _result(condition, CheckStatus.UNCLEAR, Reason.NOT_PROVEN, detail=text("reading.VALUE_MISSING"))
     money = f" {UNITS['VND']}" if condition.unit == "VND" else ""
     found = "; ".join(dict.fromkeys(number.text + money for _, number in pairs))
     wanted = _wanted(condition)

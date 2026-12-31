@@ -88,12 +88,19 @@ def _index(text: str, in_example: bool) -> tuple[_Source, bool]:
         elif _AFTER_EXAMPLE.match(line):
             in_example = False
         spans = [(0, len(line))] if in_example else [m.span() for m in _INLINE_EXAMPLE.finditer(line)]
-        examples += [(offset + start, offset + end) for start, end in spans]
+        examples += [(offset + start, offset + end) for start, end in _folded(line, spans)]
         parts.append(line)
-        offset += len(line) + 1
+        offset += len(line.casefold()) + 1
     joined = " ".join(parts)
-    instructions = tuple(match.span() for match in _BRACKET.finditer(joined))
+    instructions = tuple(_folded(joined, [match.span() for match in _BRACKET.finditer(joined)]))
     return _Source(joined.casefold(), tuple(examples), instructions), in_example
+
+
+def _folded(text: str, spans: list[Span]) -> list[Span]:
+    """The same places in text.casefold(), which is longer when a letter such as the ligature fi becomes two."""
+    if len(text.casefold()) == len(text):
+        return spans
+    return [(len(text[:start].casefold()), len(text[:end].casefold())) for start, end in spans]
 
 
 def _cut_problem(text: str, span: Span) -> str | None:

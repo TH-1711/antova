@@ -10,10 +10,9 @@ from app.etl.sections import Section, split_sections
 from app.etl.tidy import tidy_pages
 from app.llm.client import Llm
 from app.requirements import criteria
-from app.requirements.criteria import CheckedCriterion
+from app.requirements.criteria import SEVERITIES, UNITS, CheckedCriterion, number_text
 from app.requirements.extraction import extract_section
 from app.requirements.merge import merge
-from app.requirements.render import SEVERITIES, UNITS, number_text
 from app.requirements.scan import for_review, split_scanned
 from app.requirements.schemas import ExtractedRequirement, ExtractionResult, Unproven
 from app.shared import Page

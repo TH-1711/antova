@@ -11,6 +11,10 @@
 | `<tính năng>/`, như `requirements/` | `router.py`, `schemas.py`, `service.py`, `mock.py` của một loại lệnh |
 | `etl/` | Thu, đọc và làm sạch dữ liệu, HSMT |
 | `embedding/` | Cắt đoạn, tính vector, đọc ghi schema `ai` |
+| `rag/` | Tìm đoạn liên quan cho một câu hỏi. Tính năng gọi vào đây, không tự tìm |
+| `clients/` | Gọi dịch vụ ngoài không phải mô hình ngôn ngữ, như SmartReader. Chỉ có lệnh HTTP và dạng trả lời |
+| `rules/` | Bộ luật dạng YAML: guardrail, mức hậu quả. Mã chỉ áp dụng, không chứa luật |
+| `text/` | Lời báo cho người dùng, tra theo mã |
 | `llm/` | Cửa duy nhất gọi mô hình ngôn ngữ |
 | `pipeline/` | Ghép các bước trên thành luồng |
 | `shared.py` | Kiểu dùng từ hai tính năng trở lên |

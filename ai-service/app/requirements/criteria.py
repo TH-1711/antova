@@ -22,6 +22,18 @@ Bidder = Literal["doc_lap", "lien_danh_tong", "lien_danh_thanh_vien"]
 Severity = Literal["gay_loai", "duoc_bo_sung", "truoc_ky_hop_dong", "can_lam_ro"]
 Check = Literal["ok", "can_nguoi_xem", "khong_co_trong_hsmt"]
 
+# How units and levels are written for a reader.
+UNITS: dict[Unit, str] = {
+    "VND": "đồng", "phan_tram": "%", "gio": "giờ", "ngay": "ngày", "thang": "tháng", "nam": "năm",
+    "nguoi": "người", "hop_dong": "hợp đồng", "khac": "",
+}
+SEVERITIES: dict[Severity, str] = {
+    "gay_loai": "Gây loại",
+    "duoc_bo_sung": "Được bổ sung",
+    "truoc_ky_hop_dong": "Trước khi ký hợp đồng",
+    "can_lam_ro": "Cần làm rõ",
+}
+
 
 class Criterion(ApiModel):
     """Phần mô hình phải trả. Không có mức hậu quả, vì mức đó do code gán."""
@@ -69,3 +81,8 @@ class Requirement(ApiModel):
     severity_confirmed: bool = False
     check: Check
     notes: list[str] = []
+
+
+def number_text(value: float) -> str:
+    """Viết kiểu Việt Nam: 1.900.000.000 hoặc 12,5."""
+    return f"{value:,.4f}".rstrip("0").rstrip(".").translate(str.maketrans(",.", ".,"))
