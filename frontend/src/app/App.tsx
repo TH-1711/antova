@@ -10,6 +10,7 @@ import { RegisterScreen } from '@/screens/register/RegisterScreen';
 import { RequirementReviewScreen } from '@/screens/requirement-review/RequirementReviewScreen';
 import { RiskRadarScreen } from '@/screens/risk-radar/RiskRadarScreen';
 import { TenderDetailScreen } from '@/screens/tender-detail/TenderDetailScreen';
+import { TasteProfileScreen } from '@/screens/taste-profile/TasteProfileScreen';
 import { TenderListScreen } from '@/screens/tender-list/TenderListScreen';
 import { TovabotScreen } from '@/screens/tovabot/TovabotScreen';
 import { AdminOnly, GuestOnly, SignedInLayout } from './guards';
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
       { path: '/tenders/:tenderId/requirements', element: <RequirementReviewScreen /> },
       { path: '/tenders/:tenderId/dossier', element: <DossierBoardScreen /> },
       { path: '/tenders/:tenderId/dossier/upload', element: <DossierUploadScreen /> },
+      { path: '/taste-profile', element: <TasteProfileScreen /> },
       { path: '/bids', element: <BidManagementScreen /> },
       { element: <AdminOnly />, children: [{ path: '/company', element: <CompanyProfileScreen /> }] },
       { path: '/profile', element: <ProfileScreen /> },

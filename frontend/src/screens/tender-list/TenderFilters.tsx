@@ -2,11 +2,11 @@ import { Button } from '@/components/Button';
 import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
 import { CATEGORIES } from '@/lib/categories';
-import type { TenderFilterValues } from './useTenderFilters';
+import type { MatchQuery } from '@/lib/matching';
 
 const OPTIONS = [{ value: '', label: 'Tất cả lĩnh vực' }, ...CATEGORIES];
 
-type Props = { filters: TenderFilterValues; onChange: (next: Partial<TenderFilterValues>) => void };
+type Props = { filters: MatchQuery; onChange: (next: Partial<MatchQuery>) => void };
 
 export function TenderFilters({ filters: { q, category }, onChange }: Props) {
   return (

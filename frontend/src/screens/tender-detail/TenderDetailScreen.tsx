@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { daysLeft, formatDateTime, formatMoney } from '@/lib/format';
 import { useQuery } from '@/lib/useQuery';
 import { DocumentPanel } from './DocumentPanel';
+import { MatchPanel } from './MatchPanel';
 import { RequirementsPanel } from './RequirementsPanel';
 import { TenderHeader } from './TenderHeader';
 
@@ -41,6 +42,7 @@ export function TenderDetailScreen() {
               ]}
             />
           </Panel>
+          <MatchPanel tender={tender} />
           <DocumentPanel tenderId={tender.id} />
           <RequirementsPanel tenderId={tender.id} />
         </>
