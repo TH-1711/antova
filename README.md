@@ -56,6 +56,7 @@ Riêng API đọc PDF: điền khóa `ANTOVA_SMARTREADER_*` thì trang scan đư
 | Mẫu chuẩn để viết mã mới | [golden/README.md](golden/README.md) |
 | REST API, hợp đồng giữa hai dịch vụ | [api-design](.agent/skills/api-design/SKILL.md) |
 | Backend Spring Boot | [spring-boot.md](.agent/skills/api-design/references/spring-boot.md) |
+| Trích yêu cầu từ HSMT dạng PDF bằng dòng lệnh | [ai-service/README.md](ai-service/README.md) |
 | AI service FastAPI | [fastapi.md](.agent/skills/api-design/references/fastapi.md) |
 | Giao diện | [ui-design](.agent/skills/ui-design/SKILL.md) |
 | Đọc PDF thành từng trang, cài phần đọc bản scan | [api-doc-pdf.md](docs/api-doc-pdf.md) |

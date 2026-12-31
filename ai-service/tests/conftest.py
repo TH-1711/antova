@@ -13,8 +13,12 @@ class FakeLlm:
 
     def __init__(self, reply: dict[str, Any]) -> None:
         self.reply = reply
+        self.instructions: list[str] = []
+        self.data: list[dict[str, Any]] = []
 
     def ask(self, instructions: str, data: Any, output: Any) -> Any:
+        self.instructions.append(instructions)
+        self.data.append(data.model_dump(mode="json", by_alias=True))
         return output.model_validate(self.reply)
 
 
@@ -31,8 +35,10 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 
 @pytest.fixture
 def use_llm(client: TestClient):
-    def install(reply: dict[str, Any]) -> None:
-        app.dependency_overrides[get_llm] = lambda: FakeLlm(reply)
+    def install(reply: dict[str, Any]) -> FakeLlm:
+        llm = FakeLlm(reply)
+        app.dependency_overrides[get_llm] = lambda: llm
+        return llm
 
     return install
 

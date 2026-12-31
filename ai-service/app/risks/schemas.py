@@ -2,15 +2,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.shared import ApiModel, BidContext, Mode
-
-
-class LossCase(ApiModel):
-    id: str
-    title: str
-    category: str
-    reason: str
-    lesson: str
+from app.shared import ApiModel, BidContext, LossCase, Mode
 
 
 class DraftText(ApiModel):

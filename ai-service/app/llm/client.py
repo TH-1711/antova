@@ -1,6 +1,9 @@
 """Gọi Claude qua HTTP. Không dùng SDK vì dự án chưa cài gói anthropic."""
 
 import logging
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
 
 import httpx
@@ -41,16 +44,33 @@ STOP_ERRORS = {
 }
 
 
+@dataclass(frozen=True)
+class LlmCall:
+    """Số đo của một lượt gọi. Không chứa nội dung gửi đi hay nhận về."""
+
+    model: str
+    input_tokens: int
+    output_tokens: int
+    seconds: float
+
+
 class Llm(Protocol):
     def ask(self, instructions: str, data: BaseModel, output: type[T]) -> T: ...
 
 
 class ClaudeLlm:
-    def __init__(self, settings: Settings, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        transport: httpx.BaseTransport | None = None,
+        timeout: httpx.Timeout = TIMEOUT,
+        on_call: Callable[[LlmCall], None] | None = None,
+    ) -> None:
         self._model = settings.model
+        self._on_call = on_call
         self._http = httpx.Client(
             base_url=BASE_URL,
-            timeout=TIMEOUT,
+            timeout=timeout,
             transport=transport,
             headers={
                 "x-api-key": settings.api_key,
@@ -64,6 +84,7 @@ class ClaudeLlm:
 
     def ask(self, instructions: str, data: BaseModel, output: type[T]) -> T:
         """Trả kết quả đã kiểm tra theo output. Không tự gọi lại khi lỗi, vì mỗi lần gọi đều tốn tiền."""
+        started = time.monotonic()
         message = self._send({
             "model": self._model,
             "max_tokens": MAX_TOKENS,
@@ -76,6 +97,8 @@ class ClaudeLlm:
             # Bộ lọc an toàn từ chối nhầm thì máy chủ tự chuyển sang mô hình dự phòng.
             "fallbacks": "default",
         })
+        if self._on_call:
+            self._on_call(_measure(message, self._model, time.monotonic() - started))
         return _read(message, output)
 
     def _send(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -92,6 +115,16 @@ class ClaudeLlm:
             return response.json()
         except ValueError as e:
             raise ModelError("Dịch vụ AI trả về nội dung không đọc được.") from e
+
+
+def _measure(message: dict[str, Any], model: str, seconds: float) -> LlmCall:
+    usage = message.get("usage") or {}
+    return LlmCall(
+        model=message.get("model") or model,
+        input_tokens=usage.get("input_tokens", 0),
+        output_tokens=usage.get("output_tokens", 0),
+        seconds=round(seconds, 1),
+    )
 
 
 def _read(message: dict[str, Any], output: type[T]) -> T:
