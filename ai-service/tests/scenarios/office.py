@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -11,7 +12,7 @@ from httpx import Response
 
 from app.router.run_router import router
 from app.service.run_service import RunService
-from tests.agents.helpers import sample
+from tests.agents.helpers import closing, sample
 
 URL = "/v1/agent-runs"
 ALL = ("finance", "technical", "people", "legal")
@@ -22,7 +23,7 @@ WAIT_SECONDS = 10
 def bid(*agents: str, **changes: Any) -> dict[str, Any]:
     """JSON of a start request. New company, bid and tender code each time, so tests can share one database."""
     tender = sample()["tender"] | {"code": f"IB{uuid4().hex[:12]}"}
-    ids = {"companyId": str(uuid4()), "bidId": str(uuid4()), "tender": tender}
+    ids = {"companyId": str(uuid4()), "bidId": str(uuid4()), "tender": tender, "closingAt": closing()}
     return sample() | ids | {"agents": list(agents or ("finance",))} | changes
 
 
@@ -36,6 +37,10 @@ def until(ready: Callable[[], Any], message: str, seconds: float = WAIT_SECONDS)
         assert time.monotonic() < deadline, message
         time.sleep(0.01)
     return result
+
+
+def until_closed(closing_at: str) -> None:
+    until(lambda: datetime.now(UTC) >= datetime.fromisoformat(closing_at), "the bid is still open")
 
 
 class Office:
@@ -90,11 +95,19 @@ class Desk:
         until(lambda: not self.view()["busy"], "an agent is still busy", seconds)
         return next((task for task in self.view()["tasks"] if task["agent"] == agent), {})
 
+    def wait_for(self, agent: str, status: str) -> None:
+        """Like wait, while another agent is still busy."""
+        until(lambda: self.task(agent)["status"] == status, f"{agent} is not {status}")
+
     def reply(self, action: str, version: int = 1, text: str = "", agent: str = "finance", **more: Any) -> Response:
         return self.office.http.post(
             f"{URL}/{self.run_id}/tasks/{agent}/replies",
             params={"companyId": self.company}, json={"action": action, "version": version, "text": text} | more,
         )
+
+    def close_bid(self, agent: str = "finance") -> Response:
+        """The backend reports a closing time that has just passed, so no test has to wait for a real one."""
+        return self.reply("APPROVE", agent=agent, closingAt=closing(seconds=-1))
 
 
 def outcome(response: Response) -> tuple[int, str | None]:

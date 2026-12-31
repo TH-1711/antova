@@ -1,8 +1,8 @@
 # Tình huống kiểm thử cho đội agent soạn hồ sơ
 
-Danh sách các tình huống khó mà người dùng có thể gặp, và kết quả thử trên mã ngày 31/12/2026, sau khi đã sửa các lỗi của hai vòng thử. Người viết test không phải người viết mã, và không sửa mã.
+Danh sách các tình huống khó mà người dùng có thể gặp, và kết quả thử trên mã ngày 31/12/2026, sau khi đã sửa các lỗi của ba vòng thử. Người viết test không phải người viết mã, và không sửa mã.
 
-Có 125 tình huống: 106 đạt, 0 hỏng, 19 chưa thử.
+Có 146 tình huống: 127 đạt, 0 hỏng, 19 chưa thử.
 
 ## Cách đọc
 
@@ -25,11 +25,11 @@ Test nằm ở `ai-service/tests/scenarios/`. Mỗi bảng ghi tên file, cột 
 
 ## Việc cần sửa trước
 
-Không còn lỗi nào đang mở: 22 lỗi của hai vòng đã sửa xong. Còn lại là các dòng "Chưa thử" và các câu hỏi ở cuối trang.
+Không còn lỗi nào đang mở: 25 lỗi của ba vòng đã sửa xong. Còn lại là các dòng "Chưa thử" và các câu hỏi ở cuối trang.
 
 ## Thử lại chính bộ test
 
-Test đạt hết chưa chắc đã tốt. Vì vậy mã được cố ý làm hỏng 32 kiểu, mỗi lần một kiểu, ví dụ bỏ điều kiện "phải có người duyệt" hoặc cho duyệt bản có giá. Test báo hỏng ở cả 32 kiểu. Lần đầu có ba kiểu lọt, sau đó đã thêm test.
+Test đạt hết chưa chắc đã tốt. Vì vậy mã được cố ý làm hỏng 32 kiểu, mỗi lần một kiểu, ví dụ bỏ điều kiện "phải có người duyệt" hoặc cho duyệt bản có giá. Test báo hỏng ở cả 32 kiểu. Lần đầu có ba kiểu lọt, sau đó đã thêm test. Riêng quy tắc đóng thầu, mã được làm hỏng thêm 14 kiểu, rồi 8 kiểu nữa sau khi sửa lỗi. Test báo hỏng ở cả 22 kiểu.
 
 ## Ý 1. Tắt đột ngột
 
@@ -66,6 +66,7 @@ T19 và T20 cắt đường mạng thật tới database trong bốn giây, và 
 | T25 | Bấm nút ở mục đã mất dữ liệu: phải báo đúng lý do, kể cả khi bấm "Chạy lại" | 1, 3 | Vừa | `reply_to_a_lost_section_says_what_happened` | Đạt |
 | T26 | Soạn lại mục đã mất dữ liệu bằng một lượt mới | 1, 2 | Nặng | `lost_section_can_be_written_in_a_new_run` | Đạt |
 | T27 | Mất dữ liệu của một mục đang soạn dở: dịch vụ vẫn bật lên được, mục còn lại chạy tiếp | 1 | Nặng | `work_lost_while_it_was_running_does_not_stop_the_restart` | Đạt |
+| T28 | Cập nhật bản có giờ đóng thầu trên database đã có lượt soạn của bản cũ | 1 | Nặng | | Chưa thử: cần một database riêng. Đọc mã thì bảng cũ không được thêm cột giờ đóng thầu, nên dịch vụ không lên. Cần chốt có dữ liệu cũ phải giữ không |
 
 ## Ý 2. Chạy lại đúng
 
@@ -153,7 +154,7 @@ File `test_user_replies.py` (N01 tới N11), `test_questions.py` (N12 tới N21)
 
 ## Ý 4. Biết điểm dừng
 
-File `test_stopping.py` (D01 tới D05, D07 tới D09, D27, D28), `test_questions.py` (D06), `test_bad_model_replies.py` (D10 tới D16, D23, D24, D26), `test_answers_kept.py` (D25).
+File `test_stopping.py` (D01 tới D05, D07 tới D09, D27, D28), `test_questions.py` (D06), `test_bad_model_replies.py` (D10 tới D16, D23, D24, D26), `test_answers_kept.py` (D25), `test_bid_closed.py` (D17, D29 tới D33), `test_bid_closes_while_working.py` (D34 tới D38, D46 tới D48), `test_bid_extended.py` (D39 tới D45).
 
 | Mã | Tình huống người dùng gặp | Ý chính | Mức nặng | Test | Kết quả |
 |---|---|---|---|---|---|
@@ -173,7 +174,7 @@ File `test_stopping.py` (D01 tới D05, D07 tới D09, D27, D28), `test_question
 | D14 | AI dẫn tới yêu cầu không có thật | 4 | Vừa | `requirement_numbers_that_do_not_exist_cover_nothing` | Đạt |
 | D15 | Yêu cầu không có câu trích, hoặc câu trích quá dài: nhận việc, tốn tiền rồi lỗi, chạy lại lỗi tiếp | 2, 4 | Nặng | `requirement_is_refused_at_the_start_or_can_be_written` | Đạt |
 | D16 | Bản nháp có ký tự ẩn: mất cả bản nháp đã trả tiền | 1, 4 | Vừa | `invisible_zero_character_in_a_draft_does_not_lose_the_draft` | Đạt |
-| D17 | Gói thầu đã đóng mà agent vẫn soạn hoặc vẫn duyệt được | 4 | Nặng | | Chưa thử: agent không nhận giờ đóng thầu, chưa có quy tắc |
+| D17 | Gói đã đóng thầu: duyệt, trả lại, trả lời, "Chạy lại" đều bị chặn và có lời báo. Bản nháp giữ nguyên, vẫn đọc được | 4 | Nặng | `closed_bid_takes_no_reply` | Đạt |
 | D18 | Muốn dừng agent đang soạn | 4 | Vừa | | Chưa thử: API chưa có lệnh dừng |
 | D19 | Trả lại 50 lần trong một ngày, tốn tiền không giới hạn | 4 | Vừa | | Chưa thử: chưa có mức trần cho cả lượt |
 | D20 | Gói thầu không có yêu cầu nào về nhân sự, agent nhân sự vẫn chạy | 4 | Vừa | | Chưa thử: chưa có quy tắc bỏ qua hay báo lỗi |
@@ -185,13 +186,33 @@ File `test_stopping.py` (D01 tới D05, D07 tới D09, D27, D28), `test_question
 | D26 | Câu trích ngắn nhất và dài nhất được phép | 4 | Nhẹ | `shortest_and_longest_allowed_quote_can_be_written` | Đạt |
 | D27 | Mức trần số lần gọi AI phải dừng được vòng sửa | 4 | Nặng | `call_limit_stops_the_loop` | Đạt |
 | D28 | Lần gọi trước khi trả lời vẫn tính vào mức trần | 4 | Vừa | `calls_before_the_answer_count_for_the_limit` | Đạt |
+| D29 | Bắt đầu soạn mà thiếu giờ đóng thầu, giờ không có múi giờ, hoặc năm vô lý: từ chối, không lưu gì | 4 | Vừa | `start_needs_a_real_closing_time`, `start_without_a_closing_time_is_refused` | Đạt |
+| D30 | Bắt đầu soạn khi gói đã đóng: từ chối, không lưu gì, không gọi AI. Gia hạn rồi thì bấm lại được | 2, 4 | Nặng | `closed_bid_cannot_be_started` | Đạt |
+| D31 | Bấm duyệt đúng khoảnh khắc đóng thầu: tính là đã đóng. Trước đó một phần triệu giây thì còn mở | 4 | Nặng | `bid_closes_at_the_exact_moment` | Đạt |
+| D32 | Giờ đóng thầu ghi theo múi giờ khác, nhìn đồng hồ thì tưởng ngược lại | 4 | Nặng | `time_zone_of_the_closing_time_counts` | Đạt |
+| D33 | Giờ đóng thầu ghi theo kiểu của Java, có chín số lẻ sau giây | 4 | Vừa | `closing_time_as_java_writes_it` | Đạt |
+| D34 | Gói đóng khi AI đang viết: không gọi AI thêm, báo lý do bằng tiếng Việt. Gói khác không bị ảnh hưởng | 4 | Nặng | `bid_that_closes_stops_only_its_own_agent` | Đạt |
+| D35 | Gói đóng giữa chừng, sau đó gia hạn rồi "Chạy lại": đi tiếp, không trả tiền lại cho bước đã xong | 2, 4 | Nặng | `extended_bid_goes_on_without_paying_twice` | Đạt |
+| D36 | Gói đóng đúng lúc AI đang ở lượt gọi cuối: bản nháp vẫn đọc được, không ai duyệt được | 2, 4 | Vừa | `bid_that_closes_during_the_last_call_keeps_the_draft` | Đạt |
+| D37 | Dịch vụ đang bận, mục phải xếp hàng, tới lượt thì gói đã đóng: không gọi AI lần nào | 4 | Nặng | `agent_that_was_waiting_in_line_costs_nothing` | Đạt |
+| D38 | Trả lời câu hỏi kịp giờ rồi gói đóng, sau đó gia hạn: câu trả lời còn và chỉ dùng một lần | 1, 3 | Nặng | `answer_given_in_time_is_kept_for_the_extension` | Đạt |
+| D39 | Gia hạn kèm lệnh duyệt: có tác dụng ngay cho lệnh đó và cho mọi mục khác của lượt | 3, 4 | Nặng | `extension_counts_at_once_and_for_the_whole_team` | Đạt |
+| D40 | Giờ đóng thầu dời lên sớm và đã qua: mọi mục của lượt đều đóng, kể cả sau khi khởi động lại | 1, 4 | Nặng | `earlier_closing_time_counts_for_the_whole_team` | Đạt |
+| D41 | Công ty khác gửi giờ đóng thầu mới vào lượt của mình, để đóng hoặc để mở: không có tác dụng | 3, 4 | Rất nặng | `another_company_cannot_move_the_closing_time` | Đạt |
+| D42 | Giờ mới trong lệnh trả lời bị sai: từ chối và không đổi gì. Để trống thì giữ giờ cũ | 3 | Vừa | `unreadable_closing_time_in_a_reply_changes_nothing` | Đạt |
+| D43 | Một mục đang soạn, người dùng gia hạn khi duyệt mục khác: mục đang soạn phải làm tiếp | 3, 4 | Nặng | `extension_reaches_an_agent_that_is_working` | Đạt |
+| D44 | Một mục đang soạn, giờ đóng thầu dời lên sớm và đã qua: không được gọi AI thêm | 4 | Nặng | `earlier_closing_time_stops_an_agent_that_is_working` | Đạt |
+| D45 | Mục soạn xong sau khi gia hạn không được làm giờ cũ quay lại | 3, 4 | Vừa | `agent_that_finishes_later_does_not_bring_the_old_time_back` | Đạt |
+| D46 | Mất điện khi đang soạn, bật lại thì gói đã đóng: báo đã đóng, không gọi AI. Gia hạn thì đi tiếp được | 1, 2, 4 | Nặng | `unfinished_draft_fails_after_the_restart_without_a_call` | Đạt |
+| D47 | Duyệt kịp giờ rồi mất điện, bật lại thì gói đã đóng: lệnh duyệt vẫn được tính | 1, 3 | Rất nặng | `approval_given_in_time_counts_after_the_restart` | Đạt |
+| D48 | Gia hạn xong thì mất điện: bật lại vẫn nhớ giờ mới | 1, 4 | Nặng | `extension_survives_a_power_cut` | Đạt |
 
 Về D27 và D28: dùng bình thường thì một bản nháp tốn nhiều nhất 7 lần gọi (1 lần viết kèm câu hỏi, rồi 3 lần viết và 3 lần soi), nên không bao giờ chạm mức trần 8. Hai test này hạ mức trần xuống để thử. Lần gọi bị lỗi rồi "Chạy lại" không được tính vào số này.
 
 ## Câu hỏi cần bạn quyết
 
 1. Một bước làm sập dịch vụ mấy lần thì dừng và báo lỗi (T14)?
-2. Gói đã đóng thầu thì có chặn soạn và duyệt không (D17)?
+2. Đã quyết ngày 31/12/2026: gói đã đóng thầu thì chặn cả soạn và duyệt, vẫn cho đọc (D17, D29 tới D48).
 3. Hai lượt cùng một mục đều được duyệt thì lấy bản nào (L22)?
 4. Trang có câu giống lệnh cho AI: chặn cả bốn agent, hay chỉ agent dùng trang đó? Ai được cho qua (D21)?
 5. Có cần nút "không có dữ liệu" khi trả lời, nút dừng, và nút mở lại mục đã duyệt không (N32, D18, N34)?
@@ -202,6 +223,8 @@ Về D27 và D28: dùng bình thường thì một bản nháp tốn nhiều nh�
 10. Bộ chặn nhầm một bản nháp không có giá: có cho người dùng xác nhận "đây không phải giá" không, hay vẫn khóa hẳn (N44)?
 11. Bản nháp trống: có được duyệt khi người dùng chấp nhận lỗi không? Theo quy tắc hiện nay là được.
 12. AI báo quá giờ đúng lúc database đang mất thì người dùng thấy "lỗi hệ thống", không thấy lý do thật. Có cần giữ lý do thật không? "Chạy lại" vẫn dùng được (T19).
+13. Gói đóng đúng lúc AI đang ở lượt gọi cuối, bản nháp đã xong: báo lỗi "gói đã đóng", hay để "chờ duyệt" nhưng không duyệt được như hiện nay (D36)?
+14. Có lượt soạn cũ nào phải giữ khi cập nhật bản có giờ đóng thầu không (T28)?
 
 ## Chạy lại
 

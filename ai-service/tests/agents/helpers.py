@@ -3,6 +3,7 @@
 import json
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -23,10 +24,15 @@ def work(**changes: Any) -> Work:
     return Work.model_validate(sample() | changes)
 
 
+def closing(**later: float) -> str:
+    """A closing time from now, tomorrow when nothing is given."""
+    return (datetime.now(UTC) + timedelta(**later or {"days": 1})).isoformat()
+
+
 def request(*agents: str, **changes: Any) -> StartRun:
     """A new company, bid and tender code each time, so tests can share one database."""
     tender = sample()["tender"] | {"code": uuid4().hex[:12]}
-    ids = {"companyId": str(uuid4()), "bidId": str(uuid4()), "tender": tender}
+    ids = {"companyId": str(uuid4()), "bidId": str(uuid4()), "tender": tender, "closingAt": closing()}
     return StartRun.model_validate(sample() | ids | {"agents": agents or ("finance",)} | changes)
 
 

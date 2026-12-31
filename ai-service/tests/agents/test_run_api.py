@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests.agents.helpers import sample
+from tests.agents.helpers import closing, sample
 
 URL = "/v1/agent-runs"
 
@@ -18,7 +18,8 @@ def no_database(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def body(**changes) -> dict:
-    return sample() | {"companyId": str(uuid4()), "bidId": str(uuid4()), "agents": ["finance", "legal"]} | changes
+    ids = {"companyId": str(uuid4()), "bidId": str(uuid4()), "closingAt": closing()}
+    return sample() | ids | {"agents": ["finance", "legal"]} | changes
 
 
 def begin(client: TestClient, wanted: dict) -> dict:
@@ -82,6 +83,7 @@ def test_errors_have_a_code_and_words(client: TestClient) -> None:
 @pytest.mark.parametrize("change", [
     {"companyId": "x"}, {"agents": []}, {"requirements": []}, {"notes": ["a" * 301]},
     {"requirements": [{"name": "a", "condition": "a", "page": 1, "quote": "a"}]},
+    {"closingAt": None}, {"closingAt": "2026-12-31T09:00:00"}, {"closingAt": "9999-12-31T23:59:59Z"},
 ])
 def test_wrong_input_is_rejected(client: TestClient, change: dict) -> None:
     assert client.post(URL, json=body(**change)).status_code == 422

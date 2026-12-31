@@ -1,6 +1,7 @@
 """A stand-in for the paid model whose drafts show the facts and notes it was given, so tests can read them."""
 
 from collections.abc import Callable
+from threading import Event, Lock
 from typing import Any
 
 from app.drafts.schemas import AskingOutput
@@ -68,3 +69,21 @@ class FakeLlm:
 
     def calls_for(self, tender: str, section: str | None = None) -> list[str]:
         return [kind for kind, _ in self.data_for(tender, section)]
+
+
+class HeldCall:
+    """Use as before: the n-th model call for one section stays in flight until the test sets release."""
+
+    def __init__(self, section: str, number: int = 1) -> None:
+        self.reached, self.release = Event(), Event()
+        self._section, self._left, self._lock = section, number, Lock()
+
+    def __call__(self, kind: str, data: Any) -> None:
+        if data.kind != self._section:
+            return
+        with self._lock:
+            self._left -= 1
+            mine = self._left == 0
+        if mine:
+            self.reached.set()
+            assert self.release.wait(10), "nobody let the model call go"

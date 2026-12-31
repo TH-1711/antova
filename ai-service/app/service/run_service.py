@@ -4,7 +4,9 @@ import logging
 from collections.abc import Iterator, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import replace
+from datetime import UTC, datetime
 from threading import Event
 from traceback import format_tb
 from uuid import UUID, uuid4
@@ -39,10 +41,16 @@ MAX_WORKERS = 8
 # One connection per worker, the rest for requests.
 MAX_CONNECTIONS = MAX_WORKERS + 4
 SAVE_AGAIN_SECONDS = 2
+# The task the current worker is busy with.
+CURRENT: ContextVar[TaskRow] = ContextVar("current_task")
 
 
 class Stopping(Exception):
     """The service is shutting down. The task stays RUNNING and goes on after the restart."""
+
+
+class BidClosed(Exception):
+    """The bid closed while the agent was working."""
 
 
 class RunService:
@@ -57,10 +65,12 @@ class RunService:
         self._team: Team = make_team(AGENTS, self._ask, saver, check_input, check_draft)
 
     def start_run(self, request: StartRun) -> RunView:
+        if _closed(request.closing_at):
+            raise RunError(RunErrorCode.BID_CLOSED)
         agents = list(dict.fromkeys(request.agents))
         for agent in agents:
             check_work(self._team, agent, request)
-        run = RunRow(uuid4(), request.company_id, request.bid_id, self._mode)
+        run = RunRow(uuid4(), request.company_id, request.bid_id, self._mode, request.closing_at)
         threads = [_thread(run.id, agent) for agent in agents]
         # Work first, row second: a row without work could never run, work without a row is only unused.
         for agent, thread in zip(agents, threads, strict=True):
@@ -76,14 +86,16 @@ class RunService:
         return self.get_run(run.id, run.company_id)
 
     def get_run(self, run_id: UUID, company_id: UUID) -> RunView:
-        run = self._runs.find_run(run_id, company_id)
-        if run is None:
-            raise RunError(RunErrorCode.RUN_NOT_FOUND)
+        run = self._find_run(run_id, company_id)
         tasks = [self._view(task) for task in self._runs.find_tasks(run_id, company_id)]
         busy = any(task.status == TaskStatus.RUNNING for task in tasks)
         return RunView(id=run.id, bid_id=run.bid_id, mode=run.mode, busy=busy, tasks=tasks)
 
     def reply(self, run_id: UUID, company_id: UUID, agent: str, reply: UserReply) -> RunView:
+        if reply.closing_at:
+            self._runs.save_closing(run_id, company_id, reply.closing_at)
+        if _closed(self._find_run(run_id, company_id).closing_at):
+            raise RunError(RunErrorCode.BID_CLOSED)
         task = self._find_task(run_id, company_id, agent)
         if self._view(task).error == FailureCode.WORK_LOST:
             raise RunError(RunErrorCode.WORK_LOST)
@@ -123,9 +135,13 @@ class RunService:
         self._stopping.set()
         self._pool.shutdown(wait=True, cancel_futures=True)
 
-    def _find_task(self, run_id: UUID, company_id: UUID, agent: str) -> TaskRow:
-        if self._runs.find_run(run_id, company_id) is None:
+    def _find_run(self, run_id: UUID, company_id: UUID) -> RunRow:
+        run = self._runs.find_run(run_id, company_id)
+        if run is None:
             raise RunError(RunErrorCode.RUN_NOT_FOUND)
+        return run
+
+    def _find_task(self, run_id: UUID, company_id: UUID, agent: str) -> TaskRow:
         for task in self._runs.find_tasks(run_id, company_id):
             if task.agent == agent:
                 return task
@@ -150,10 +166,13 @@ class RunService:
 
     def _work(self, task: TaskRow) -> None:
         """One agent, start to stop. Its failure is saved on its own row, so the others go on."""
+        CURRENT.set(task)
         try:
             view = run_task(self._team, _thread(task.run_id, task.agent))
         except Stopping:
             return
+        except BidClosed:
+            return self._fail(task, FailureCode.BID_CLOSED)
         except Exception as error:
             # No message: it may quote the bid. The type and the lines of code are enough to find the bug.
             LOG.error("Agent task %s:%s failed with %s\n%s", task.run_id, task.agent, type(error).__name__,
@@ -178,6 +197,11 @@ class RunService:
     def _ask(self, level: Level, instructions: str, data: BaseModel, output: type[T]) -> T:
         if self._stopping.is_set():
             raise Stopping
+        # Here and not for the whole task: an approval given in time still counts when a restart finishes it later.
+        # Read again before every call, because the bid may be extended while the agent works.
+        task = CURRENT.get()
+        if _closed(self._find_run(task.run_id, task.company_id).closing_at):
+            raise BidClosed
         return self._models[level].ask(instructions, data, output)
 
 
@@ -208,6 +232,10 @@ def _running(model: Llm | None, runs: RunRepository, saver: BaseCheckpointSaver)
         yield service
     finally:
         service.close()
+
+
+def _closed(closing_at: datetime) -> bool:
+    return datetime.now(UTC) >= closing_at
 
 
 def _thread(run_id: UUID, agent: str) -> str:

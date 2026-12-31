@@ -1,10 +1,11 @@
 """Data of an agent run: what the API takes and returns, and what one task remembers between steps."""
 
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated, Any, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, JsonValue, computed_field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, JsonValue, computed_field, model_validator
 
 from app.core.text import text, without_hidden
 from app.drafts.schemas import MissingInfo
@@ -13,6 +14,8 @@ from app.requirements.criteria import Group
 from app.shared import ApiModel, BidContext, Capability, Citation, DraftKind, Mode, SourcedRequirement, Tender
 
 Note = Annotated[str, Field(min_length=1, max_length=300)]
+# Python cannot read every date Postgres can store, and one unreadable row would stop the service from starting.
+ClosingTime = Annotated[AwareDatetime, Field(gt=datetime(2000, 1, 1, tzinfo=UTC), lt=datetime(2100, 1, 1, tzinfo=UTC))]
 
 
 class TaskStatus(StrEnum):
@@ -43,6 +46,7 @@ class RunErrorCode(StrEnum):
     INPUT_REJECTED = "INPUT_REJECTED"
     DATABASE_REQUIRED = "DATABASE_REQUIRED"
     WORK_LOST = "WORK_LOST"
+    BID_CLOSED = "BID_CLOSED"
 
 
 class FailureCode(StrEnum):
@@ -53,6 +57,7 @@ class FailureCode(StrEnum):
     MODE_CHANGED = "MODE_CHANGED"
     INTERNAL_ERROR = "INTERNAL_ERROR"
     WORK_LOST = "WORK_LOST"
+    BID_CLOSED = "BID_CLOSED"
 
 
 class RunError(Exception):
@@ -100,6 +105,7 @@ class Work(CleanInput):
 class StartRun(Work):
     company_id: UUID
     bid_id: UUID
+    closing_at: ClosingTime
     agents: list[str] = Field(min_length=1)
 
 
@@ -107,12 +113,14 @@ class UserReply(CleanInput):
     """version is the one the user was looking at, so nobody approves a draft they have not seen.
 
     accept_problems: the user has read the blockers of this draft and approves it anyway.
+    closing_at: the closing time as the backend knows it now. It is kept, because an investor may extend a bid.
     """
 
     action: ReplyAction
     version: int = Field(gt=0)
     text: str = Field(default="", max_length=2000)
     accept_problems: bool = False
+    closing_at: ClosingTime | None = None
 
     @model_validator(mode="after")
     def need_text(self) -> Self:

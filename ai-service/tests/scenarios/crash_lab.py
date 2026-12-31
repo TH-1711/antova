@@ -53,9 +53,9 @@ class Crash:
         return f"#{self.die_at} after {self.said('event')[-1:] or 'nothing'}"
 
 
-def run_child(**options: Any) -> subprocess.CompletedProcess[str]:
+def run_child(module: str = "crash_child", **options: Any) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "tests.scenarios.crash_child", json.dumps(options)],
+        [sys.executable, "-m", f"tests.scenarios.{module}", json.dumps(options)],
         cwd=ROOT, capture_output=True, text=True, timeout=40, check=False,
     )
 

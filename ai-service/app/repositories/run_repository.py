@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from datetime import datetime
 from threading import Lock
 from typing import Protocol
 from uuid import UUID
@@ -19,6 +20,7 @@ class RunRow:
     company_id: UUID
     bid_id: UUID
     mode: Mode
+    closing_at: datetime
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,8 @@ class RunRepository(Protocol):
 
     def find_tasks(self, run_id: UUID, company_id: UUID) -> list[TaskRow]: ...
 
+    def save_closing(self, run_id: UUID, company_id: UUID, closing_at: datetime) -> None: ...
+
     def claim_task(
         self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus = TaskStatus.WAITING_USER,
     ) -> bool:
@@ -62,6 +66,7 @@ create table if not exists ai.agent_run (
     company_id uuid not null,
     bid_id uuid not null,
     mode text not null,
+    closing_at timestamptz not null,
     created_at timestamptz not null default now()
 );
 create table if not exists ai.agent_task (
@@ -93,8 +98,8 @@ class PostgresRuns:
         try:
             with self._pool.connection() as connection, connection.transaction(), connection.cursor() as cursor:
                 cursor.execute(
-                    "insert into ai.agent_run (id, company_id, bid_id, mode) values (%s, %s, %s, %s)",
-                    [run.id, run.company_id, run.bid_id, run.mode],
+                    "insert into ai.agent_run (id, company_id, bid_id, mode, closing_at) values (%s, %s, %s, %s, %s)",
+                    [run.id, run.company_id, run.bid_id, run.mode, run.closing_at],
                 )
                 cursor.executemany(
                     "insert into ai.agent_task (run_id, company_id, bid_id, agent, status)"
@@ -107,13 +112,20 @@ class PostgresRuns:
     def find_run(self, run_id: UUID, company_id: UUID) -> RunRow | None:
         with self._pool.connection() as connection:
             row = connection.execute(
-                "select id, company_id, bid_id, mode from ai.agent_run where id = %s and company_id = %s",
+                "select id, company_id, bid_id, mode, closing_at from ai.agent_run where id = %s and company_id = %s",
                 [run_id, company_id],
             ).fetchone()
         return RunRow(**row) if row else None
 
     def find_tasks(self, run_id: UUID, company_id: UUID) -> list[TaskRow]:
         return self._tasks(f"{TASKS} where t.run_id = %s and t.company_id = %s order by t.agent", [run_id, company_id])
+
+    def save_closing(self, run_id: UUID, company_id: UUID, closing_at: datetime) -> None:
+        with self._pool.connection() as connection:
+            connection.execute(
+                "update ai.agent_run set closing_at = %s where id = %s and company_id = %s",
+                [closing_at, run_id, company_id],
+            )
 
     def claim_task(
         self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus = TaskStatus.WAITING_USER,
@@ -171,6 +183,11 @@ class MemoryRuns:
         with self._lock:
             tasks = [task for task in self._tasks.values() if (task.run_id, task.company_id) == (run_id, company_id)]
         return sorted(tasks, key=lambda task: task.agent)
+
+    def save_closing(self, run_id: UUID, company_id: UUID, closing_at: datetime) -> None:
+        with self._lock:
+            if run := self.find_run(run_id, company_id):
+                self._runs[run_id] = replace(run, closing_at=closing_at)
 
     def claim_task(
         self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus = TaskStatus.WAITING_USER,
