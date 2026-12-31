@@ -1,0 +1,13 @@
+Nhà thầu xin đề xuất giải pháp gia hạn bản quyền phần mềm và hệ thống quản trị thiết bị an toàn, an ninh thông tin theo yêu cầu của Cục Thông tin, Thống kê. Phương án này tập trung vào việc duy trì hiệu quả hoạt động cho 2 tường lửa CheckPoint 5900 và 1 tường lửa CheckPoint 3800 đang được triển khai tại đơn vị. Đồng thời, dịch vụ sẽ bao gồm việc gia hạn bản quyền MDaemon phục vụ cho 230 người dùng nhằm đảm bảo tính liên tục trong công tác trao đổi thông tin nội bộ.
+
+Thời gian thực hiện gia hạn các hạng mục trên là 12 tháng, đáp ứng đầy đủ nhu cầu vận hành ổn định của bên mời thầu trong một chu kỳ tài chính. Nhà thầu cam kết hoàn thành quy trình giao nhận và kích hoạt dịch vụ trong vòng 20 ngày kể từ ngày hợp đồng có hiệu lực, đảm bảo tiến độ không ảnh hưởng đến kế hoạch tổng thể của dự án.
+
+Về công tác hỗ trợ kỹ thuật, nhà thầu áp dụng chế độ làm việc 24/7 để sẵn sàng xử lý mọi sự cố phát sinh bất cứ lúc nào. Khi có yêu cầu, đội ngũ kỹ thuật sẽ phản hồi hỗ trợ từ xa trong vòng 1 giờ. Trong trường hợp cần thiết phải can thiệp trực tiếp, nhân viên chuyên môn sẽ có mặt tại chỗ trong thời gian tối đa 3 giờ để khắc phục sự cố nhanh chóng.
+
+Để đảm bảo an toàn dữ liệu tuyệt đối trước mọi thay đổi hệ thống, nhà thầu thực hiện sao lưu cấu hình đầy đủ trước khi tiến hành cập nhật. Mọi thao tác cập nhật phần mềm và nâng cấp phiên bản đều được lên lịch thực hiện ngoài giờ hành chính nhằm tránh gián đoạn đến hoạt động thường nhật của cơ quan.
+
+Quy trình làm việc chung của nhà thầu tuân thủ nghiêm ngặt các tiêu chuẩn về an toàn thông tin và quy định của bên mời thầu. Chúng tôi cam kết phối hợp chặt chẽ với bộ phận kỹ thuật của Cục để giám sát quá trình triển khai, đảm bảo mọi thay đổi đều được kiểm soát và ghi nhận minh bạch.
+
+Việc duy trì liên lạc thường xuyên và báo cáo định kỳ sẽ được thực hiện để bên mời thầu nắm bắt tình trạng hệ thống. Nhà thầu luôn đặt lợi ích và sự ổn định của hạ tầng công nghệ thông tin lên hàng đầu trong suốt thời gian gia hạn.
+
+Tất cả các giải pháp đưa ra đều hướng tới mục tiêu tối ưu hóa hiệu suất và bảo mật cho toàn bộ trang thiết bị an ninh thông tin hiện hữu, góp phần nâng cao năng lực quản lý và điều hành của đơn vị.

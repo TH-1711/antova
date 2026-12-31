@@ -1,0 +1,1 @@
+{"fixes":[{"index":1,"criterion":{"name":"Mức rò công suất","group":"ky_thuat","metric":"other","op":"<=","value":-30.0,"unit":"khac","appliesTo":[],"documents":[],"leftBlank":false,"page":25,"quote":"mức rò công suất nhỏ hơn hoặc bằng -30 dBm/MHz"}}]}

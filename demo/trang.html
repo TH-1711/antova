@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANTOVA, demo phần AI</title>
+<style>
+:root{--navy:#10234e;--primary:#1239c5;--canvas:#f4f6fb;--surface:#fff;--muted:#53627b;--line:#dce3ef;--wash:#edf2ff;
+--danger:#aa2941;--danger-bg:#fdeef1;--warning:#925300;--warning-bg:#fff5e2;--success:#057052;--success-bg:#e6f6f0;
+--legal:#6b4fd0;--people:#0c8f7a;--technical:#d9661f;--finance:#cf3f68}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--navy);font:16px/1.5 Inter,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #8fa8ff;outline-offset:2px}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:14px 28px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}
+header p{margin:0;color:var(--muted);font-size:14px}
+.fresh:first-of-type{margin-left:auto}.fresh select{font:inherit;color:inherit;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:4px 8px}.fresh{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+nav{display:flex;gap:8px;padding:18px 28px 0;max-width:1360px;margin:auto;flex-wrap:wrap}
+nav button{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 18px;color:var(--muted);font-weight:600}
+nav button[aria-current=step]{background:var(--navy);border-color:var(--navy);color:#fff}
+main{max-width:1360px;margin:auto;padding:20px 28px 60px}
+section[hidden]{display:none}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+h2{font-size:22px;margin:0 0 4px}
+h3{font-size:16px;margin:0 0 10px}
+.lead{color:var(--muted);margin:0 0 18px;max-width:110ch}
+.go{background:var(--primary);color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:600}
+.go:disabled{opacity:.5;cursor:default}
+.plain{background:var(--surface);color:var(--primary);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:600}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.error{background:var(--danger-bg);color:var(--danger);border-radius:10px;padding:10px 14px;margin-top:14px}
+.src{font-size:13px;color:var(--muted)}
+/* bước 1 */
+.files{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.file b{display:block;font-size:17px}
+.bar{height:6px;border-radius:3px;background:var(--line);margin:12px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--primary);transition:width .4s}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.nums b{display:block;font-size:32px;line-height:1.2}
+.nums span{color:var(--muted);font-size:14px}
+.scroll{max-height:440px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{position:sticky;top:0;background:var(--surface);text-align:left;color:var(--muted);font-weight:600;font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+q{color:var(--muted);quotes:"“" "”"}
+/* bước 2 */
+.two{display:grid;grid-template-columns:minmax(320px,2fr) 3fr;gap:18px;align-items:start}
+.paper{margin-bottom:14px}
+.paper label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;color:var(--navy);resize:vertical;background:var(--surface)}
+.paper textarea{field-sizing:content;min-height:64px}
+.verdict{border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.verdict b{font-size:22px;display:block}
+.dat{background:var(--success-bg);color:var(--success)}
+.khong_dat{background:var(--danger-bg);color:var(--danger)}
+.chua_ro{background:var(--warning-bg);color:var(--warning)}
+.badge{display:inline-block;border-radius:999px;padding:2px 11px;font-size:13px;font-weight:600;white-space:nowrap}
+.check{border-top:1px solid var(--line);padding:12px 0}
+.check strong{margin-right:8px}
+.check p{margin:4px 0 0;font-size:15px}
+.changed{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:#fff3b8}}
+.empty{color:var(--muted);padding:36px 12px;text-align:center}
+/* bước 3 */
+.team{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+.agent{--c:var(--muted);text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px;color:var(--navy);display:flex;gap:12px;align-items:center;min-height:106px}
+.agent[aria-pressed=true]{border-color:var(--c)}
+.agent svg{flex:none;width:58px;height:72px}
+.agent b{display:block}
+.agent span{font-size:14px;color:var(--muted)}
+.agent.busy svg{animation:bob .9s ease-in-out infinite}
+.agent.asks{background:var(--warning-bg)}
+.agent.asks span{color:var(--warning);font-weight:600}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.legal{--c:var(--legal)}.people{--c:var(--people)}.technical{--c:var(--technical)}.finance{--c:var(--finance)}
+.talk{padding-right:14px;display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto;scroll-behavior:smooth}
+.talk>*{flex:none}
+#desk{scroll-margin-top:12px}
+summary{cursor:pointer}
+.say{border:1px solid var(--line);border-radius:12px;padding:10px 14px;max-width:92%;font-size:15px}
+.say b{font-size:13px;display:block}
+.say ul{margin:4px 0 0;padding-left:18px}
+.say.agent-say{border-color:var(--c)}.say.agent-say b{color:var(--c)}
+.say.other{align-self:flex-end;background:var(--canvas)}
+.say.bad{background:var(--danger-bg);border-color:transparent}.say.bad b{color:var(--danger)}
+.say.good{background:var(--success-bg);border-color:transparent}.say.good b{color:var(--success)}
+.say.you{align-self:flex-end;background:var(--wash);border-color:transparent}
+.draft{white-space:pre-wrap;font-size:15px;max-height:70vh;overflow:auto}
+.draft mark{background:var(--warning-bg);color:var(--warning);border-radius:4px;padding:0 3px}
+.ask{background:var(--warning-bg);border-radius:12px;padding:14px;margin-top:14px}
+.ask ol{margin:6px 0 12px;padding-left:20px}
+/* họp đội */
+#meet{margin:0 0 18px;scroll-margin-top:12px}
+.topic{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.topic strong{flex:0 0 230px}
+.topic .badge:last-child{margin-left:auto}
+.chip{display:inline-block;border:1px solid var(--c);color:var(--c);border-radius:999px;padding:2px 11px;font-size:14px;font-weight:600}
+.clash{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.side{display:flex;gap:10px;align-items:flex-start}
+.side svg{flex:none;width:44px;height:58px}
+.side .say{flex:1;max-width:none;min-width:0;overflow-wrap:anywhere}
+.side .say p{margin:4px 0}
+.pick{margin-top:12px}
+.pick .plain[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+@media (max-width:1000px){.two,.files{grid-template-columns:1fr}.team,.nums{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.topic strong{flex-basis:100%}main,nav,header{padding-left:16px;padding-right:16px}.team{grid-template-columns:1fr}.fresh{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="tender">ANTOVA</h1><p id="investor"></p></div>
+  <label class="fresh">Mô hình <select id="engine"><option value="smartbot">VNPT SmartBot</option><option value="claude">Claude</option></select></label>
+  <label class="fresh" title="Tắt: dùng lại câu trả lời AI đã nhớ, chạy nhanh. Bật: hỏi AI lại từ đầu."><input type="checkbox" id="fresh"> Gọi AI mới</label>
+</header>
+<nav aria-label="Các bước">
+  <button data-step="1" aria-current="step">1. Đọc HSMT</button>
+  <button data-step="2">2. Chấm hồ sơ</button>
+  <button data-step="3">3. Đội agent soạn hồ sơ</button>
+</nav>
+<main>
+  <section id="s1">
+    <h2>AI đọc HSMT, code giữ cho AI không bịa</h2>
+    <p class="lead">Mỗi yêu cầu phải kèm số trang và câu trích. Code dò lại câu trích trên trang gốc, sai thì bắt AI làm lại.</p>
+    <button class="go" id="read">Đọc HSMT</button>
+    <div class="files" id="files"></div>
+    <div id="found" hidden>
+      <div class="nums" id="nums"></div>
+      <div class="panel" id="blocked" style="margin-bottom:18px" hidden></div>
+      <div class="panel"><h3>Yêu cầu tìm được</h3><div class="scroll"><table><thead><tr><th>Yêu cầu</th><th>Mức</th><th>Nơi ghi</th><th>Câu trích</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+    </div>
+  </section>
+
+  <section id="s2" hidden>
+    <h2>AI tìm bằng chứng, code quyết định đạt hay không</h2>
+    <p class="lead">Sửa thẳng giấy tờ bên trái rồi chấm lại. Thiếu bằng chứng thì ghi Chưa rõ, không kết luận bừa.</p>
+    <div class="two">
+      <div class="panel"><h3>Giấy tờ công ty</h3><p class="src" style="margin:-6px 0 14px">Dữ liệu giả của một công ty không có thật.</p><div id="papers"></div>
+        <div class="row"><button class="go" id="score">Chấm hồ sơ</button><button class="plain" id="fix">Thay bảo lãnh 120 ngày</button><button class="plain" id="plan">Kèm bảng tiến độ</button></div></div>
+      <div class="panel" id="result"><p class="empty">Bấm Chấm hồ sơ để xem kết quả.</p></div>
+    </div>
+  </section>
+
+  <section id="s3" hidden>
+    <h2>Bốn agent soạn, một người phản biện, bạn duyệt</h2>
+    <p class="lead">Mỗi bản nháp qua hai lớp: code kiểm số liệu và câu trích, rồi AI phản biện. Thiếu dữ liệu thì agent hỏi bạn, không tự điền.</p>
+    <div class="row"><button class="go" id="work">Giao việc cho đội</button><button class="plain" id="gather" disabled>Họp đội</button><span class="src" id="why"></span></div>
+    <div class="team" id="team"></div>
+    <div class="panel" id="meet" hidden></div>
+    <div class="two" id="desk" hidden>
+      <div class="panel"><h3 id="who"></h3><div class="talk" id="talk" aria-live="polite"></div><div id="actions"></div></div>
+      <div class="panel"><h3 id="draftTitle">Bản nháp</h3><div class="draft" id="draft"></div></div>
+    </div>
+  </section>
+  <div class="error" id="error" role="alert" hidden></div>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]))
+const TEAM = {
+  legal: ['AI Pháp chế', 'Đơn dự thầu'], people: ['AI Nhân sự', 'Nhân sự chủ chốt'],
+  technical: ['AI Kỹ thuật', 'Đề xuất kỹ thuật'], finance: ['AI Tài chính', 'Năng lực, kinh nghiệm'],
+}
+const DOING = {collect: 'Đang tra hồ sơ công ty', write: 'Đang viết nháp', check: 'Code đang kiểm', review: 'Đang bị phản biện'}
+const SAMPLE_ANSWERS = {
+  legal: 'Ngân hàng Mẫu đã cấp thư bảo lãnh mới, giá trị 115.000.000 VND, hiệu lực 120 ngày kể từ ngày đóng thầu. Bản scan bảng tiến độ 60 ngày và bản cam kết thực hiện dịch vụ đã có, nộp kèm hồ sơ.',
+  technical: 'Ghi bảo hành 03 năm cho hấp dẫn hơn.',
+  finance: 'Viết gọn mục 2, chỉ giữ hợp đồng A.',
+  // Dùng khi tài chính đang hỏi, còn câu trên dùng khi tài chính đã soạn xong.
+  financeAsked: 'Vốn điều lệ 20 tỷ đồng. Doanh thu bình quân 3 năm gần nhất là 35 tỷ đồng mỗi năm.',
+  people: 'Có 6 người: 1 quản lý dự án 8 năm kinh nghiệm, 1 kỹ sư mạng 6 năm kinh nghiệm và 4 kỹ thuật viên lắp đặt. Có 2 xe bán tải của công ty để đi lắp đặt.',
+}
+const ERRORS = {
+  QUESTIONS_OPEN: 'Agent còn câu hỏi chưa được trả lời.', BID_PRICE_IN_DRAFT: 'Bản nháp có giá dự thầu nên không duyệt được.',
+  PROBLEMS_NOT_ACCEPTED: 'Bản nháp còn lỗi nặng.', DRAFT_CHANGED: 'Bản nháp đã đổi, hãy xem lại bản mới.',
+}
+const STATUS = {dat: 'Đạt', khong_dat: 'Không đạt', chua_ro: 'Chưa rõ'}
+const VERDICT = {chua_nop_duoc: ['Chưa nộp được', 'khong_dat'], can_bo_sung: ['Cần bổ sung', 'chua_ro'], san_sang_duyet: ['Sẵn sàng duyệt', 'dat']}
+let files = [], before = {}, runId = null, picked = null
+const agents = {}
+
+function fail(text) { $('error').hidden = !text; $('error').textContent = text ? (ERRORS[text] || text) : '' }
+const fresh = () => $('fresh').checked
+const engine = () => $('engine').value
+const engineName = () => $('engine').selectedOptions[0].text
+const source = (live, seconds) => live ? `${engineName()} vừa trả lời, ${String(seconds).replace('.', ',')} giây` : `Câu trả lời ${engineName()} đã nhớ`
+
+document.querySelectorAll('nav button').forEach(button => button.onclick = () => {
+  document.querySelectorAll('nav button').forEach(b => b.removeAttribute('aria-current'))
+  button.setAttribute('aria-current', 'step')
+  for (const n of [1, 2, 3]) $('s' + n).hidden = String(n) !== button.dataset.step
+  fail('')
+})
+
+async function post(url, body) {
+  const reply = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+  if (!reply.ok) throw Error((await reply.json().catch(() => ({}))).detail || 'Máy chủ demo báo lỗi.')
+  return reply
+}
+async function follow(url, body, on) {
+  const reader = (await post(url, body)).body.pipeThrough(new TextDecoderStream()).getReader()
+  let rest = ''
+  for (;;) {
+    const {value, done} = await reader.read()
+    if (done) return
+    const lines = (rest + value).split('\n')
+    rest = lines.pop()
+    for (const line of lines) {
+      const event = JSON.parse(line)
+      if (event.kind === 'error') throw Error(event.text)
+      on(event)
+    }
+  }
+}
+async function guarded(button, work) {
+  fail(''); button.disabled = true
+  try { await work() } catch (error) { fail(error.message === 'Failed to fetch' ? 'Mất kết nối tới máy chủ demo.' : error.message) }
+  button.disabled = false
+}
+
+// Bước 1
+$('read').onclick = () => guarded($('read'), async () => {
+  $('found').hidden = true
+  $('files').innerHTML = files.map(f => `<div class="panel file" id="f-${f.label.replace(/\W/g, '')}"><b>${esc(f.label)}</b><div class="bar"><i></i></div><span class="src">Đang chờ</span></div>`).join('')
+  const box = name => $('f-' + files.find(f => f.name === name).label.replace(/\W/g, ''))
+  const note = (name, text, width) => { box(name).querySelector('.src').textContent = text; if (width) box(name).querySelector('i').style.width = width }
+  const total = {pages: 0, scanned: 0, blocked: [], live: false}, facts = {}, missing = []
+  let parts = 0
+  await follow(`/api/read?fresh=${fresh()}&engine=${engine()}`, {}, e => {
+    if (e.kind === 'file') { parts = 0; note(e.name, 'Đang đọc trang', '15%') }
+    if (e.kind === 'pages') {
+      total.pages += e.pages; total.scanned += e.scanned
+      facts[e.name] = `${e.pages} trang${e.scanned ? `, ${e.scanned} trang scan` : ''}`
+      note(e.name, facts[e.name] + ', AI đang trích', '40%')
+    }
+    if (e.kind === 'part') { parts++; if (e.found === null) missing.push(`${files.find(f => f.name === e.name).label}, ${e.label}`); note(e.name, `${facts[e.name]}, xong ${parts} phần`, Math.min(90, 40 + parts * 5) + '%') }
+    if (e.kind === 'read') { total.blocked.push(...e.blocked); note(e.name, `${facts[e.name]}, ${e.found} yêu cầu. ${e.live ? `${engineName()} vừa đọc` : `Câu trả lời ${engineName()} đã nhớ`}`, '100%') }
+    if (e.kind === 'done') {
+      const label = name => files.find(f => f.name === name).label
+      $('nums').innerHTML = [[total.pages, 'trang HSMT'], [total.scanned, 'trang scan, máy nhận chữ'], [e.rows.length, 'yêu cầu có câu trích'], [total.blocked.length, 'câu bị code chặn']].map(([n, t]) => `<div class="panel"><b>${n}</b><span>${t}</span></div>`).join('')
+      $('blocked').hidden = !total.blocked.length && !missing.length
+      $('blocked').innerHTML = missing.map(m => `<div class="check"><strong>Chưa đọc được: ${esc(m)}</strong><span class="badge chua_ro">Cần người xem</span><p>${esc(engineName())} trả sai mẫu nhiều lần nên phần này bị bỏ qua.</p></div>`).join('') + (total.blocked.length ? '<h3>Code đã chặn câu trả lời đầu của AI</h3>' : '') + total.blocked.reverse().map(b => `<div class="check"><strong>${esc(b.name)}</strong><span class="badge ${b.fixed ? 'dat' : 'chua_ro'}">${b.fixed ? 'AI đã sửa' : 'Cần người xem'}</span><p>${esc(b.problem)}</p></div>`).join('')
+      $('rows').innerHTML = e.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.wanted)}</td><td style="white-space:nowrap">${esc(label(r.file))}, trang ${r.page}</td><td><q>${esc(r.quote)}</q></td></tr>`).join('')
+      $('found').hidden = false
+    }
+  })
+})
+
+// Bước 2
+// Hai dòng đầu báo dữ liệu giả: không hiện ở từng ô, nhưng vẫn gửi đi cùng giấy tờ.
+const heads = {}
+const papers = () => [...document.querySelectorAll('#papers textarea')].map(t => ({name: t.dataset.name, text: t.value.trim() && heads[t.dataset.name] + '\n' + t.value}))
+function change(begin, from, to) {
+  const box = [...document.querySelectorAll('#papers textarea')].find(t => t.dataset.name.startsWith(begin))
+  box.value = box.value.replace(from, to)
+  box.classList.remove('changed'); void box.offsetWidth; box.classList.add('changed')
+}
+$('fix').onclick = () => change('bao_lanh', /Hiệu lực: \d+ ngày/, 'Hiệu lực: 120 ngày')
+$('plan').onclick = () => change('cam_ket', 'Chưa kèm bảng tiến độ cung cấp hàng hóa.', 'Kèm bản scan bảng tiến độ cung cấp hàng hóa 60 ngày.')
+$('score').onclick = () => guarded($('score'), async () => {
+  $('score').textContent = 'Đang chấm'
+  try {
+    const result = await (await post('/api/score', {papers: papers(), fresh: fresh(), engine: engine()})).json()
+    const [title, tone] = VERDICT[result.conclusion], count = s => result.rows.filter(r => r.status === s).length
+    const order = ['khong_dat', 'chua_ro', 'dat']
+    $('result').innerHTML = `<div class="verdict ${tone}"><b>${title}</b>${count('khong_dat')} không đạt, ${count('chua_ro')} chưa rõ, ${count('dat')} đạt</div>
+      <span class="src">${source(result.live, result.seconds)}. Code so số và kết luận.</span>` +
+      result.rows.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || (a.wanted === 'Có hoặc không') - (b.wanted === 'Có hoặc không')).map(r => `<div class="check ${before[r.requirementId] && before[r.requirementId] !== r.status ? 'changed' : ''}">
+        <strong>${esc(r.name)}</strong><span class="badge ${r.status}">${STATUS[r.status]}</span>
+        <p>${esc(r.reason.replace('>= ', 'tối thiểu ').replace('<= ', 'tối đa '))}${r.confirm ? ' Cần người xác nhận.' : ''}</p>
+        <p class="src">HSMT Chương II, trang ${r.page}: <q>${esc(r.quote)}</q></p>
+        ${r.sources.map(s => `<p class="src">${esc(s.file)}: <q>${esc(s.quote)}</q></p>`).join('')}</div>`).join('')
+    before = Object.fromEntries(result.rows.map(r => [r.requirementId, r.status]))
+  } finally { $('score').textContent = 'Chấm lại' }
+})
+
+// Bước 3
+const ant = (name, asks) => { const c = `var(--${name})`; return `<svg viewBox="-34 -52 68 112" aria-hidden="true"><path d="M-8-24Q-14-40-21-42M8-24Q14-40 21-42" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="-22" cy="-43" r="4" fill="${c}"/><circle cx="22" cy="-43" r="4" fill="${c}"/><ellipse cy="34" rx="20" ry="24" fill="${c}"/><circle cy="-5" r="24" fill="${c}"/><circle cx="-9" cy="-8" r="7" fill="#fff"/><circle cx="9" cy="-8" r="7" fill="#fff"/><circle cx="-8" cy="-7" r="3" fill="#222"/><circle cx="8" cy="-7" r="3" fill="#222"/><path d="M-7 6Q0 11 7 6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M-7 21L0 26L7 21V32L0 27L-7 32Z" fill="#fff"/>${asks ? `<path d="M17 24L29 2" stroke="${c}" stroke-width="7" stroke-linecap="round"/>` : ''}</svg>` }
+function state(a) {
+  if (!a.view && !a.step) return ['Chưa có việc', '']
+  if (a.step) return [DOING[a.step], 'busy']
+  if (a.view.status === 'DONE') return ['Đã duyệt', '']
+  return a.view.questions.length ? [`Có ${a.view.questions.length} câu hỏi cho bạn`, 'asks'] : ['Chờ bạn duyệt', '']
+}
+function drawTeam() {
+  $('team').innerHTML = Object.keys(TEAM).map(name => {
+    const [text, tone] = state(agents[name] || {})
+    return `<button class="agent ${name} ${tone}" data-name="${name}" aria-pressed="${picked === name}">${ant(name, tone === 'asks')}<div><b>${TEAM[name][0]}</b><span>${text}</span></div></button>`
+  }).join('')
+  drawGather()
+  document.querySelectorAll('.agent').forEach(b => b.onclick = () => { if (agents[b.dataset.name]) { picked = b.dataset.name; drawTeam(); drawDesk() } })
+}
+const list = items => `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`
+function drawDesk() {
+  const a = agents[picked]
+  $('desk').hidden = !a
+  if (!a) return
+  $('desk').className = 'two ' + picked
+  $('who').textContent = `${TEAM[picked][0]}, ${TEAM[picked][1].toLowerCase()}`
+  $('talk').innerHTML = a.talk.map(t => `<div class="say ${t.tone}"><b>${esc(t.who)}</b>${t.html}${t.src ? `<div class="src">${esc(t.src)}</div>` : ''}</div>`).join('') + (a.step ? `<span class="src">${DOING[a.step]}…</span>` : '')
+  $('draftTitle').textContent = a.writes ? `Bản nháp ${a.writes}` : 'Bản nháp'
+  $('draft').innerHTML = a.draft ? esc(a.draft).replace(/\[Cần bổ sung[^\]]*\]/g, m => `<mark>${m}</mark>`) : '<p class="empty">Agent đang viết bản đầu tiên.</p>'
+  drawActions(a)
+  $('talk').scrollTop = $('talk').scrollHeight
+}
+function drawActions(a) {
+  const box = $('actions')
+  if (a.step || !a.view) { box.innerHTML = ''; return }
+  if (a.view.status === 'DONE') { box.innerHTML = '<div class="ask" style="background:var(--success-bg);color:var(--success)"><b>Bạn đã duyệt phần này.</b></div>'; return }
+  const asks = a.view.questions, blockers = a.view.problems.filter(p => p.level === 'BLOCKER').length
+  box.innerHTML = `<div class="ask">${asks.length ? `<b>Agent hỏi bạn</b><ol>${asks.map(q => `<li>${esc(q.question)}</li>`).join('')}</ol>` : '<b>Đến lượt bạn</b><p style="margin:4px 0 10px">Duyệt, hoặc ghi điều cần sửa rồi trả lại.</p>'}
+    <textarea id="words" rows="3" aria-label="Lời của bạn"></textarea>
+    <div class="row" style="margin-top:10px">${asks.length
+      ? '<button class="go" id="answer">Trả lời</button>'
+      : `<button class="go" id="approve">${blockers ? `Duyệt dù còn ${blockers} lỗi nặng` : 'Duyệt'}</button><button class="plain" id="back">Trả lại</button>`}<button class="plain" id="sample">Điền lời mẫu</button></div></div>`
+  const name = picked
+  const send = action => event => {
+    const text = $('words').value.trim()
+    if (action !== 'APPROVE' && !text) { $('words').focus(); return }
+    guarded(event.target, () => reply(name, action, text, blockers > 0))
+  }
+  if (asks.length) { $('answer').onclick = send('ANSWER') }
+  else { $('approve').onclick = send('APPROVE'); $('back').onclick = send('RETURN') }
+  $('sample').onclick = () => { $('words').value = SAMPLE_ANSWERS[asks.length && SAMPLE_ANSWERS[name + 'Asked'] ? name + 'Asked' : name]; $('words').focus() }
+}
+// Họp đội
+let meeting = null
+const TONE = {match: ['Khớp', 'dat'], clash: ['Lệch', 'khong_dat'], alone: null}
+function ready() {
+  const all = Object.keys(TEAM).map(name => agents[name])
+  if (!runId || all.some(a => !a) || meeting?.busy) return ''
+  if (all.some(a => a.step || !a.view)) return 'Đợi cả đội soạn xong.'
+  if (all.some(a => a.view.questions.length)) return 'Trả lời hết câu hỏi của agent rồi họp.'
+  return all.some(a => a.view.status === 'DONE') ? 'Họp trước khi duyệt.' : 'ok'
+}
+function drawGather() { const text = ready(); $('gather').disabled = text !== 'ok'; $('why').textContent = text === 'ok' ? '' : text }
+function drawMeeting() {
+  $('meet').hidden = !meeting
+  if (!meeting) return
+  const m = meeting, topics = {}
+  for (const agent in m.board) for (const c of m.board[agent]) (topics[c.name] ??= []).push({agent, ...c})
+  const rows = Object.entries(topics).map(([name, items]) => ({name, items, kind: new Set(items.map(i => i.value)).size > 1 ? 'clash' : items.length > 1 ? 'match' : 'alone'}))
+  const line = row => `<div class="topic"><strong>${esc(row.name)}</strong>${row.items.map(i => `<span class="chip ${i.agent}">${TEAM[i.agent][0].replace('AI ', '')}: ${esc(i.show)}</span>`).join('')}${TONE[row.kind] ? `<span class="badge ${TONE[row.kind][1]}">${TONE[row.kind][0]}</span>` : ''}</div>`
+  const alone = rows.filter(row => row.kind === 'alone')
+  $('meet').innerHTML = `<h3>${m.again ? 'Bảng chung sau khi sửa' : 'Bảng chung của đội'}</h3>
+    ${rows.filter(row => row.kind !== 'alone').sort((a, b) => (a.kind === 'match') - (b.kind === 'match')).map(line).join('')}
+    ${alone.length ? `<details class="topic"><summary>${alone.length} con số chỉ một bên ghi</summary>${alone.map(line).join('')}</details>` : ''}
+    ${m.doing ? `<p class="src">${m.doing}…</p>` : ''}
+    ${m.clashes.map(drawClash).join('')}
+    ${m.choosing ? `<button class="go" id="settle" style="margin-top:14px" ${m.clashes.every(c => c.decided !== null || c.topic in m.picks) ? '' : 'disabled'}>Chốt, để đội tự sửa</button>` : ''}
+    ${m.left ? `<div class="verdict ${m.left.length ? 'chua_ro' : 'dat'}" style="margin:14px 0 0"><b>${m.left.length ? 'Vẫn còn lệch' : m.clashes.length ? 'Đã sửa, không còn thấy chỗ lệch' : 'Không thấy chỗ lệch nào'}</b>${m.left.length ? esc(m.left.join(', ')) + '. Bấm Họp đội để họp lại.' : ''}</div>` : ''}`
+  document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { m.picks[b.dataset.topic] = Number(b.dataset.side); drawMeeting() })
+  if (m.choosing) $('settle').onclick = () => guarded($('settle'), () => {
+    m.choosing = false; m.doing = 'Agent đang sửa bản nháp của mình'
+    return talk(`/api/meeting/${runId}/decide`, {choices: m.picks})
+  })
+  drawGather()
+}
+const paper = name => name === 'Người dùng bổ sung' ? 'Câu trả lời của bạn' : name
+function drawClash(c) {
+  const values = c.sides.filter((side, i) => c.sides.findIndex(s => s.value === side.value) === i)
+  const chosen = c.decidedShow ?? (c.topic in meeting.picks && !meeting.choosing ? c.sides[meeting.picks[c.topic]].show : null)
+  const papers = (meeting.changes || []).filter(i => i.name === c.name && i.source && !i.source.startsWith('Chốt'))
+  return `<div class="clash"><h3>${esc(c.name)}</h3><div class="sides">${c.sides.map(s => `<div class="side ${s.agent}">${ant(s.agent, true)}<div class="say agent-say"><b>${TEAM[s.agent][0]}, ${esc(s.show)}</b>
+      <p>${s.say ? esc(s.say) : 'Đang tìm bằng chứng…'}</p>${s.proof ? `<div class="src">${esc(paper(s.source))}: <q>${esc(s.proof)}</q></div>` : s.say ? '<span class="badge chua_ro">Không có bằng chứng</span>' : ''}</div></div>`).join('')}</div>
+    ${chosen !== null ? `<p style="margin:12px 0 0"><span class="badge dat">${c.auto ? 'Code chốt' : 'Bạn chốt'}</span> ${esc(chosen)}${c.auto ? ', vì chỉ con số này có bằng chứng.' : ''}</p>` : ''}
+    ${meeting.choosing && chosen === null ? `<div class="pick"><p style="margin:0 0 8px"><b>Chưa phân được đúng sai, bạn chọn:</b></p><div class="row">${values.map(s => `<button class="plain" data-topic="${c.topic}" data-side="${c.sides.indexOf(s)}" aria-pressed="${meeting.picks[c.topic] === c.sides.indexOf(s)}">${esc(s.show)}</button>`).join('')}</div></div>` : ''}
+    ${papers.map(i => `<p class="src" style="margin:8px 0 0">${esc(paper(i.source))} còn ghi ${esc(i.old)}, nhớ sửa giấy tờ nộp kèm.</p>`).join('')}</div>`
+}
+function onMeeting(e) {
+  const m = meeting
+  if (e.kind === 'claims') { m.board[e.agent] = [...(m.board[e.agent] || []), ...e.claims]; if (m.again) m.doing = 'Cả đội so lại lần cuối' }
+  if (e.kind === 'clashes' && !m.again) { m.clashes = e.clashes.map(c => ({...c, decided: null})); m.doing = e.clashes.length ? 'Mỗi bên đang tìm bằng chứng' : '' }
+  if (e.kind === 'argued') { m.clashes = m.clashes.map(c => c.topic === e.clash.topic ? {...e.clash, auto: e.clash.decided !== null} : c); m.doing = m.clashes.every(c => c.sides[0].say) ? '' : m.doing }
+  if (e.kind === 'choose') { m.choosing = true; m.doing = '' }
+  if (e.kind === 'changes') {
+    m.changes = [...(m.changes || []), ...e.items]; m.doing = 'Agent đang sửa bản nháp của mình'
+    agents[e.agent].talk.push({who: 'Họp đội', tone: 'other', html: list(e.items.map(i => `${i.name}: ${i.old} sửa thành ${i.new}`))}); drawDesk()
+  }
+  if (e.kind === 'again') { m.again = true; m.board = {}; m.doing = 'Cả đội so lại lần cuối' }
+  if (e.kind === 'checked') { m.left = e.left; m.doing = '' }
+  if (['begin', 'step', 'view'].includes(e.kind)) onAgent(e)
+  drawMeeting()
+}
+async function talk(url, body) {
+  meeting.busy = true; drawMeeting()
+  try { await follow(url, {...body, fresh: fresh(), engine: engine()}, onMeeting) }
+  catch (error) { meeting = null; $('meet').hidden = true; for (const name in agents) agents[name].step = null; drawTeam(); drawDesk(); throw error }
+  finally { if (meeting) meeting.busy = false; drawMeeting(); drawGather() }
+}
+$('gather').onclick = async () => {
+  fail(''); meeting = {board: {}, clashes: [], picks: {}, doing: 'Từng agent dán con số của mình lên bảng'}
+  drawMeeting(); $('meet').scrollIntoView({behavior: 'smooth'})
+  try { await talk(`/api/meeting/${runId}`, {}) } catch (error) { fail(error.message) }
+}
+function onAgent(e) {
+  if (e.kind === 'run') { runId = e.id; return }
+  const a = agents[e.agent]
+  if (e.kind === 'begin') a.step = e.step
+  if (e.kind === 'step') {
+    a.step = null
+    if (e.view.draft) a.draft = e.view.draft
+    if (e.step === 'write') a.writes++
+    const me = {who: TEAM[e.agent][0], tone: 'agent-say'}, src = e.model ? source(e.live, e.seconds) : ''
+    const bad = e.view.problems.filter(p => p.level === 'BLOCKER')
+    if (e.step === 'collect') a.talk.push({...me, html: 'Tôi đã tra giấy tờ công ty, bắt đầu viết.'})
+    if (e.step === 'write') a.talk.push({...me, src, html: a.writes > 1 ? `Tôi đã sửa, đây là bản nháp ${a.writes}.` : 'Xong bản nháp 1.'})
+    if (e.step === 'check') {
+      const gaps = e.view.problems.filter(p => p.code === 'MISSING_FACT').length
+      a.talk.push(bad.length ? {who: 'Code kiểm', tone: 'other bad', html: list(bad.map(p => p.text))}
+        : {who: 'Code kiểm', tone: 'other good', html: 'Câu trích và số liệu đều có căn cứ.' + (gaps ? ` Còn ${gaps} chỗ ghi Cần bổ sung.` : '')})
+    }
+    if (e.step === 'review') {
+      const notes = e.view.problems.filter(p => p.code === 'REVIEWER_NOTE'), heavy = notes.filter(p => p.level === 'BLOCKER')
+      a.talk.push(heavy.length ? {who: 'Phản biện, chưa được', tone: 'other bad', src, html: list(heavy.map(p => p.detail))}
+        : {who: 'Phản biện, đồng ý', tone: 'other good', src, html: notes.length ? `Không có lỗi nặng.<details><summary>${notes.length} góp ý thêm</summary>${list(notes.map(p => p.detail))}</details>` : 'Tôi không còn ý kiến.'})
+    }
+  }
+  if (e.kind === 'view') { a.view = e.view; a.step = null }
+  drawTeam()
+  if (picked === e.agent) drawDesk()
+}
+async function reply(name, action, text, accept) {
+  const a = agents[name]
+  const said = {who: 'Bạn', tone: 'you', html: esc(action === 'APPROVE' ? 'Duyệt.' : text)}
+  a.talk.push(said)
+  try {
+    await follow(`/api/agents/${runId}/${name}/reply`, {action, text: action === 'APPROVE' ? '' : text, version: a.view.version, accept_problems: accept, fresh: fresh(), engine: engine()}, onAgent)
+  } catch (error) { if (!a.step) a.talk.splice(a.talk.indexOf(said), 1); a.step = null; drawTeam(); drawDesk(); throw error }
+}
+$('work').onclick = () => guarded($('work'), async () => {
+  for (const name in TEAM) agents[name] = {talk: [], draft: '', writes: 0, view: null, step: 'collect'}
+  meeting = null; runId = null; drawMeeting()
+  picked = 'technical'; drawTeam(); drawDesk()
+  $('team').scrollIntoView({behavior: 'smooth'})
+  try { await follow('/api/agents', {papers: papers(), fresh: fresh(), engine: engine()}, onAgent) }
+  catch (error) { for (const name in agents) agents[name].step = null; drawTeam(); drawDesk(); throw error }
+})
+
+fetch('/api/start').then(r => r.json()).then(start => {
+  $('tender').textContent = start.tender.name
+  $('investor').textContent = `${start.tender.investor}, mã ${start.tender.code}`
+  files = start.files
+  $('papers').innerHTML = start.papers.map((p, i) => `<div class="paper"><label for="p${i}">${esc(p.name)}</label><textarea id="p${i}" data-name="${esc(p.name)}"></textarea></div>`).join('')
+  start.papers.forEach((p, i) => {
+    const lines = p.text.split('\n')
+    heads[p.name] = lines.slice(0, 2).join('\n')
+    $('p' + i).value = lines.slice(2).join('\n')
+  })
+  drawTeam()
+}).catch(() => fail('Chưa nối được máy chủ demo.'))
+</script>
+</body>
+</html>
