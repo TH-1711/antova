@@ -26,6 +26,8 @@ Mở http://127.0.0.1:9005 rồi đăng ký một tài khoản. Backend chạy t
 
 Chế độ `api` gửi nội dung HSMT và năng lực công ty tới Anthropic, sau khi che số điện thoại, email và số căn cước. Tên người và số tiền vẫn được gửi. Ở chế độ này phải nạp HSMT trước, trong trang chi tiết gói thầu. Hiện chỉ nhận chữ (.txt), chưa đọc PDF.
 
+Riêng API đọc PDF: điền khóa `ANTOVA_SMARTREADER_*` thì trang scan được gửi sang VNPT, kể cả ở chế độ `mock`. Xem [api-doc-pdf.md](docs/api-doc-pdf.md).
+
 ## Hot reload
 
 - **Frontend:** lưu file là trình duyệt cập nhật.
@@ -56,4 +58,5 @@ Chế độ `api` gửi nội dung HSMT và năng lực công ty tới Anthropic
 | Backend Spring Boot | [spring-boot.md](.agent/skills/api-design/references/spring-boot.md) |
 | AI service FastAPI | [fastapi.md](.agent/skills/api-design/references/fastapi.md) |
 | Giao diện | [ui-design](.agent/skills/ui-design/SKILL.md) |
+| Đọc PDF thành từng trang, cài phần đọc bản scan | [api-doc-pdf.md](docs/api-doc-pdf.md) |
 | Skill cho agent và nguồn tham khảo | [.agent/README.md](.agent/README.md) |

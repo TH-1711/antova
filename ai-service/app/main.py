@@ -5,12 +5,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.answers.router import router as answers_router
-from app.config import load_settings
+from app.config import load_settings, load_smart_reader_keys
 from app.drafts.router import router as drafts_router
 from app.errors import AiError
+from app.etl.smart_reader import SmartReader
 from app.llm.client import ClaudeLlm
 from app.requirements.router import router as requirements_router
 from app.risks.router import router as risks_router
+from app.router.document_router import router as document_router
 
 
 @asynccontextmanager
@@ -18,13 +20,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
     llm = ClaudeLlm(settings) if settings.mode == "api" else None
     app.state.llm = llm
+    keys = load_smart_reader_keys()
+    app.state.smart_reader = SmartReader(keys) if keys else None
     yield
     if llm:
         llm.close()
+    if app.state.smart_reader:
+        app.state.smart_reader.close()
 
 
 app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
-for router in (requirements_router, drafts_router, answers_router, risks_router):
+for router in (requirements_router, drafts_router, answers_router, risks_router, document_router):
     app.include_router(router)
 
 
