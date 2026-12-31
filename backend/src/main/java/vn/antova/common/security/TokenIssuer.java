@@ -17,6 +17,8 @@ import org.springframework.stereotype.Component;
 public class TokenIssuer {
 
     static final String COMPANY_CLAIM = "companyId";
+    /** Chưa có chức năng đổi vai trò. Khi có, token cũ vẫn mang vai trò cũ nên phải cho hết hạn hoặc tra lại. */
+    static final String ROLE_CLAIM = "role";
 
     private final JwtEncoder encoder;
 
@@ -24,10 +26,11 @@ public class TokenIssuer {
         this.encoder = encoder;
     }
 
-    public String issue(UUID userId, UUID companyId) {
+    public String issue(UUID userId, UUID companyId, String role) {
         var claims = JwtClaimsSet.builder()
                 .subject(userId.toString())
                 .claim(COMPANY_CLAIM, companyId.toString())
+                .claim(ROLE_CLAIM, role)
                 .issuedAt(Instant.now())
                 .build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
