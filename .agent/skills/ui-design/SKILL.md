@@ -42,7 +42,7 @@ Không thêm thư viện giao diện, icon, form, bảng hay chuyển động kh
 ## React
 
 - Tính được từ props hay state thì tính ngay khi render, không lưu thêm state.
-- `useEffect` chỉ để nối với thứ ngoài React. Tải dữ liệu dùng `useQuery`, gửi form dùng `useSubmit`.
+- `useEffect` chỉ để nối với thứ ngoài React. Tải dữ liệu dùng `useQuery`, gửi form dùng `useSubmit`, bấm nút làm một việc dùng `useAction`.
 - `key` của `useQuery` phải chứa mọi đầu vào của lần tải, thiếu thì màn hình hiện dữ liệu cũ.
 - Bộ lọc, trang, tab đang mở nằm trên URL, như `useTenderFilters`. Tải lại hay gửi link vẫn thấy đúng chỗ đó.
 - `key` của dòng là ID của dữ liệu, không dùng số thứ tự.
@@ -86,9 +86,14 @@ Màn hình có tải dữ liệu phải xử lý hết:
 | Trống | `EmptyState`, nói lý do và việc làm tiếp |
 | Lỗi | `Alert`, nói chuyện gì hỏng và nút thử lại |
 | Đang gửi | `Button busy`, khóa nút |
-| AI đang chạy | `useQuery` với `pollWhile`, xem `tender-detail/` |
+| AI đang chạy | `useRuns` cho lần chạy AI của một gói. Trường hợp khác dùng `useQuery` với `pollWhile` |
 
-Kết quả AI luôn hiện số trang và câu trích. Không ghi "Đạt" khi người duyệt chưa xác nhận.
+Kết quả AI luôn hiện:
+
+- Số trang và câu trích. Link về trang HSMT dùng `SourceLink`.
+- Nguồn kết quả, bằng `AiModeTag` với `aiMode` từ backend. Không tự viết nhãn khác, không giấu nhãn dữ liệu mẫu.
+
+Không ghi "Đạt" khi người duyệt chưa xác nhận.
 
 ## Form
 
@@ -96,12 +101,13 @@ Kết quả AI luôn hiện số trang và câu trích. Không ghi "Đạt" khi 
 - Có `name`, đúng `type` và `autoComplete`. Số điện thoại, mã số thuế thêm `inputMode="numeric"`, không dùng `type="number"`.
 - Không chặn dán. Không xóa chữ đã nhập khi gửi lỗi.
 - Nút gửi luôn bấm được, chỉ khóa khi đang gửi. Bấm Enter phải gửi được form.
-- Việc xóa hoặc không quay lại được thì hỏi lại và nói rõ sẽ mất gì, hoặc cho hoàn tác.
+- Việc xóa thì dùng `ConfirmButton`, `question` nói rõ sẽ mất gì. Việc khác không quay lại được cũng phải hỏi lại, hoặc cho hoàn tác.
+- Chọn file dùng `FilePicker`. Loại file nhận được và lời báo về PDF nằm trong component đó, đừng hứa thêm loại khác ở màn hình.
 - Form dài mà rời trang thì cảnh báo dữ liệu chưa lưu.
 
 ## Dễ dùng cho mọi người
 
-- Chuyển trang dùng `Link`, làm một việc dùng `Button`. Không gắn `onClick` vào `div`.
+- Chuyển trang dùng `Link`, hoặc `LinkButton` khi cần trông như nút. Làm một việc dùng `Button`. Không gắn `onClick` vào `div`.
 - Nút chỉ có icon phải có `aria-label`. Icon trang trí đã được `Icon` ẩn khỏi trình đọc màn hình.
 - Nội dung tự đổi, như kết quả AI, đặt trong vùng `aria-live="polite"`.
 - Tiêu đề đi đúng thứ bậc: một `h1` mỗi trang, `h2` cho Panel.
@@ -130,5 +136,6 @@ Kết quả AI luôn hiện số trang và câu trích. Không ghi "Đạt" khi 
 - [ ] Đã nêu theo mẫu nào và khác mẫu ở đâu
 - [ ] Đã mở thật ở 390px và 1440px, chữ dài không tràn
 - [ ] Đã xem trạng thái đang tải, trống và lỗi
+- [ ] Kết quả AI có nhãn nguồn, số trang và câu trích
 - [ ] Đã đi hết màn hình chỉ bằng phím Tab và Enter
 - [ ] Không có component trùng việc với component sẵn có

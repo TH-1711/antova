@@ -6,7 +6,7 @@ Dự án dùng Spring Boot 4, Java 21. Ví dụ trên mạng phần lớn viết
 
 ## Module và lớp
 
-Module: `account`, `company`, `forecast`, `aihub`, `riskradar`. `common` chứa hạ tầng và không biết module nào.
+Mỗi thư mục trong `vn/antova/` là một module, trừ `common`. `common` chứa hạ tầng và không biết module nào.
 
 | Lớp | Việc | Được gọi | `@Transactional` |
 |---|---|---|---|
@@ -62,6 +62,9 @@ Kiểm tra rồi mới ghi vẫn hở khi hai request tới cùng lúc. Dữ li�
 - Không tự gọi lại khi lỗi, vì mỗi lần gọi AI đều tốn tiền. Người dùng bấm chạy lại.
 - Kết quả tới muộn hay tới hai lần không được ghi đè bản đã xong, như `ExtractionLogic.complete`.
 - Kết quả AI là đầu vào chưa tin được. Logic kiểm tra lại trước khi lưu.
+- Lần chạy AI gắn với một gói dự thầu thì kế thừa `BidRun`, `BidRunLogic`, `BidRunRepo` trong `common/persistence`. Ở đó đã có chống chạy trùng, bỏ lần đã chết, lọc theo công ty. Mẫu: module `riskradar`.
+- `AiClient` ném `AiException` với lời báo đã viết cho người dùng, job đưa lời đó vào `fail`. Lỗi khác thì đưa `null` và chỉ ghi log, như `RiskScanJob`.
+- Lưu `mode` của kết quả bằng enum `AiMode`, trả ra DTO tên `aiMode`.
 
 ## Database
 
@@ -77,9 +80,9 @@ Kiểm tra rồi mới ghi vẫn hở khi hai request tới cùng lúc. Dữ li�
 ## Test
 
 - Logic thuần: JUnit, không bật Spring.
-- Cần Spring: thêm vào `ApiTest`, không tạo lớp `@SpringBootTest` mới, vì mỗi lần khởi động thêm mất nhiều giây.
+- Cần Spring: thêm vào lớp test cùng chủ đề, hoặc tạo lớp mới kế thừa `ApiTestSupport`. Không tự ghi `@SpringBootTest`, không khai thêm bean giả hay cấu hình riêng ở lớp con, vì Spring sẽ khởi động thêm một lần nữa, mất nhiều giây.
 - Endpoint có dữ liệu riêng phải có test công ty khác nhận `404`.
-- Luồng AI: giả `AiClient` bằng `@MockitoBean`, test cả kết quả đúng và kết quả thiếu căn cứ.
+- Luồng AI: dùng `AiClient` giả có sẵn trong `ApiTestSupport`, test cả kết quả đúng và kết quả thiếu căn cứ.
 - Test dùng H2 nên không thấy lỗi riêng của PostgreSQL. Đổi migration hay kết nối thì chạy `npm run dev` một lần.
 
 ## Khác bản 3

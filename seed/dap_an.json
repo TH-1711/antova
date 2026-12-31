@@ -1,0 +1,416 @@
+[
+  {
+    "dossier_id": "HS001",
+    "tender_id": "IB2600642489",
+    "reviewed": false,
+    "requirements": [
+      {
+        "id": "R01",
+        "field": "bid_security.amount",
+        "label": "Giá trị bảo đảm dự thầu",
+        "type": "bid_security",
+        "op": ">=",
+        "threshold": 115000000,
+        "unit": "VND",
+        "quote": "Giá trị bảo đảm dự thầu: 115.000.000 VND",
+        "page": 4,
+        "file": "IB2600642489.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R02",
+        "field": "bid_security.days",
+        "label": "Hiệu lực bảo đảm dự thầu",
+        "type": "bid_security",
+        "op": ">=",
+        "threshold": 120,
+        "unit": "ngày",
+        "quote": "Thời gian có hiệu lực của bảo đảm dự thầu: ≥ 120 ngày",
+        "page": 4,
+        "file": "IB2600642489.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R03",
+        "field": "bid.validity_days",
+        "label": "Hiệu lực E-HSDT",
+        "type": "validity",
+        "op": ">=",
+        "threshold": 90,
+        "unit": "ngày",
+        "quote": "Thời hạn hiệu lực của E-HSDT là: ≥ 90 ngày",
+        "page": 4,
+        "file": "IB2600642489.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R04",
+        "field": "bid.alternative_proposal",
+        "label": "Không nộp phương án thay thế",
+        "type": "document",
+        "op": "==",
+        "threshold": false,
+        "unit": null,
+        "quote": "Nhà thầu không được phép nộp đề xuất phương án kỹ thuật thay thế.",
+        "page": 3,
+        "file": "IB2600642489.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R05",
+        "field": "doc.tech_statement",
+        "label": "Bảng tuyên bố đáp ứng kỹ thuật",
+        "type": "document",
+        "op": "==",
+        "threshold": true,
+        "unit": null,
+        "quote": "Bảng tuyên bố đáp ứng kỹ thuật: theo mẫu nêu tại Chương V của Hồ sơ mời thầu",
+        "page": 3,
+        "file": "IB2600642489.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R06",
+        "field": "doc.delivery_schedule",
+        "label": "Tiến độ cung cấp hàng hóa",
+        "type": "document",
+        "op": "==",
+        "threshold": true,
+        "unit": null,
+        "quote": "Tiến độ cung cấp hàng hóa, các cam kết, thực hiện dịch vụ nộp kèm bản scan",
+        "page": 3,
+        "file": "IB2600642489.txt",
+        "guard_passed": true,
+        "confirmed": false
+      }
+    ],
+    "facts": [
+      {
+        "field": "bid_security.amount",
+        "value": 115000000,
+        "unit": "VND",
+        "evidence": [
+          {
+            "file": "bao_lanh_IB2600642489.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      },
+      {
+        "field": "bid_security.days",
+        "value": 100,
+        "unit": "ngày",
+        "evidence": [
+          {
+            "file": "bao_lanh_IB2600642489.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      },
+      {
+        "field": "bid.validity_days",
+        "value": 90,
+        "unit": "ngày",
+        "evidence": [
+          {
+            "file": "don_du_thau_IB2600642489.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      },
+      {
+        "field": "bid.alternative_proposal",
+        "value": false,
+        "unit": null,
+        "evidence": [
+          {
+            "file": "don_du_thau_IB2600642489.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      },
+      {
+        "field": "doc.tech_statement",
+        "value": true,
+        "unit": null,
+        "evidence": [
+          {
+            "file": "cam_ket_IB2600642489.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      },
+      {
+        "field": "doc.delivery_schedule",
+        "value": false,
+        "unit": null,
+        "evidence": [
+          {
+            "file": "cam_ket_IB2600642489.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      }
+    ],
+    "results": [
+      {
+        "requirement_id": "R01",
+        "status": "dat",
+        "severity": null,
+        "reason": "Bảo lãnh đủ giá trị",
+        "page": 4,
+        "missing_docs": []
+      },
+      {
+        "requirement_id": "R02",
+        "status": "khong_dat",
+        "severity": "gay_loai",
+        "reason": "Bảo lãnh 100 ngày, yêu cầu ≥ 120 ngày",
+        "page": 4,
+        "missing_docs": []
+      },
+      {
+        "requirement_id": "R03",
+        "status": "dat",
+        "severity": null,
+        "reason": "Đơn dự thầu ghi 90 ngày",
+        "page": 4,
+        "missing_docs": []
+      },
+      {
+        "requirement_id": "R04",
+        "status": "dat",
+        "severity": null,
+        "reason": "Không đề xuất phương án thay thế",
+        "page": 3,
+        "missing_docs": []
+      },
+      {
+        "requirement_id": "R05",
+        "status": "dat",
+        "severity": null,
+        "reason": "Có bảng tuyên bố (nội dung chưa đối chiếu Chương V)",
+        "page": 3,
+        "missing_docs": []
+      },
+      {
+        "requirement_id": "R06",
+        "status": "khong_dat",
+        "severity": "bo_sung_sau",
+        "reason": "Thiếu bảng tiến độ, được bổ sung khi đánh giá",
+        "page": 3,
+        "missing_docs": [
+          "bang_tien_do_cung_cap"
+        ]
+      }
+    ],
+    "conclusion": "chua_nop_duoc"
+  },
+  {
+    "dossier_id": "HS002",
+    "tender_id": "IB2600634363",
+    "reviewed": false,
+    "requirements": [
+      {
+        "id": "R07",
+        "field": "bid_security.amount",
+        "label": "Giá trị bảo đảm dự thầu",
+        "type": "bid_security",
+        "op": ">=",
+        "threshold": 20000000,
+        "unit": "VND",
+        "quote": "Giá trị bảo đảm dự thầu: 20.000.000 VND",
+        "page": 3,
+        "file": "IB2600634363.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R08",
+        "field": "bid_security.days",
+        "label": "Hiệu lực bảo đảm dự thầu",
+        "type": "bid_security",
+        "op": ">=",
+        "threshold": 120,
+        "unit": "ngày",
+        "quote": "Thời gian có hiệu lực của bảo đảm dự thầu: ≥ 120 ngày",
+        "page": 3,
+        "file": "IB2600634363.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R09",
+        "field": "bid.validity_days",
+        "label": "Hiệu lực E-HSDT",
+        "type": "validity",
+        "op": ">=",
+        "threshold": 90,
+        "unit": "ngày",
+        "quote": "Thời hạn hiệu lực của E-HSDT là: ≥ 90 ngày",
+        "page": 3,
+        "file": "IB2600634363.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R10",
+        "field": "doc.business_registration",
+        "label": "Giấy đăng ký doanh nghiệp",
+        "type": "document",
+        "op": "==",
+        "threshold": true,
+        "unit": null,
+        "quote": "Giấy chứng nhận đăng ký doanh nghiệp hoặc quyết định thành lập",
+        "page": 3,
+        "file": "IB2600634363.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R11",
+        "field": "doc.technical_evidence",
+        "label": "Tài liệu chứng minh đáp ứng kỹ thuật",
+        "type": "document",
+        "op": "==",
+        "threshold": true,
+        "unit": null,
+        "quote": "Toàn bộ tài liệu chứng minh sự đáp ứng về kỹ thuật của gói thầu",
+        "page": 3,
+        "file": "IB2600634363.txt",
+        "guard_passed": true,
+        "confirmed": false
+      },
+      {
+        "id": "R12",
+        "field": "bid.alternative_proposal",
+        "label": "Không nộp phương án thay thế",
+        "type": "document",
+        "op": "==",
+        "threshold": false,
+        "unit": null,
+        "quote": "Nhà thầu nộp đề xuất phương án kỹ thuật thay thế: Không được phép",
+        "page": 3,
+        "file": "IB2600634363.txt",
+        "guard_passed": true,
+        "confirmed": false
+      }
+    ],
+    "facts": [
+      {
+        "field": "bid_security.amount",
+        "value": 20000000,
+        "unit": "VND",
+        "evidence": [
+          {
+            "file": "bao_lanh_IB2600634363.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      },
+      {
+        "field": "bid_security.days",
+        "value": 150,
+        "unit": "ngày",
+        "evidence": [
+          {
+            "file": "bao_lanh_IB2600634363.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      },
+      {
+        "field": "doc.business_registration",
+        "value": true,
+        "unit": null,
+        "evidence": [
+          {
+            "file": "dang_ky_doanh_nghiep.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      },
+      {
+        "field": "bid.alternative_proposal",
+        "value": false,
+        "unit": null,
+        "evidence": [
+          {
+            "file": "ho_so_ky_thuat_IB2600634363.txt",
+            "page": 1
+          }
+        ],
+        "missing_docs": []
+      }
+    ],
+    "results": [
+      {
+        "requirement_id": "R07",
+        "status": "dat",
+        "severity": null,
+        "reason": "Bảo lãnh đủ giá trị",
+        "page": 3,
+        "missing_docs": []
+      },
+      {
+        "requirement_id": "R08",
+        "status": "dat",
+        "severity": null,
+        "reason": "Bảo lãnh 150 ngày",
+        "page": 3,
+        "missing_docs": []
+      },
+      {
+        "requirement_id": "R09",
+        "status": "chua_ro",
+        "severity": "can_doc_lai",
+        "reason": "Hồ sơ không ghi thời hạn hiệu lực",
+        "page": 3,
+        "missing_docs": [
+          "don_du_thau"
+        ]
+      },
+      {
+        "requirement_id": "R10",
+        "status": "dat",
+        "severity": null,
+        "reason": "Có giấy đăng ký",
+        "page": 3,
+        "missing_docs": []
+      },
+      {
+        "requirement_id": "R11",
+        "status": "chua_ro",
+        "severity": "can_doc_lai",
+        "reason": "Chưa có Chương III để đối chiếu",
+        "page": 3,
+        "missing_docs": [
+          "chuong_III"
+        ]
+      },
+      {
+        "requirement_id": "R12",
+        "status": "dat",
+        "severity": null,
+        "reason": "Không đề xuất phương án thay thế",
+        "page": 3,
+        "missing_docs": []
+      }
+    ],
+    "conclusion": "can_bo_sung"
+  }
+]

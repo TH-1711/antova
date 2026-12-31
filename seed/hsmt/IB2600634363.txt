@@ -1,0 +1,9 @@
+TRÍCH E-HSMT IB2600634363 - Chương II. Bảng dữ liệu đấu thầu (chép từ muasamcong.mof.gov.vn ngày 30/12/2026, không đầy đủ)
+Cung cấp dịch vụ bảo trì, bảo dưỡng hệ thống phần mềm Quản lý bệnh viện, Bệnh án điện tử
+E-CDNT 1.1 Tên Chủ đầu tư: Bệnh viện Việt Nam - Thụy Điển Uông BíE-CDNT 8 Chi phí nộp E-HSDT: 220.000 VND
+E-CDNT 10.8 Nhà thầu phải nộp cùng với E-HSDT các tài liệu sau đây: - Giấy chứng nhận đăng ký doanh nghiệp hoặc quyết định thành lập hoặc tài liệu có giá trị tương đương do cơ quan có thẩm quyền cấp. - Toàn bộ tài liệu chứng minh sự đáp ứng về kỹ thuật của gói thầu theo yêu cầu tại Chương III Tiêu chuẩn đánh giá E-HSDT.
+E-CDNT 12.1 Nhà thầu nộp đề xuất phương án kỹ thuật thay thế: Không được phép
+E-CDNT 17.1 Thời hạn hiệu lực của E-HSDT là: ≥ 90 ngày, kể từ ngày có thời điểm đóng thầu.
+E-CDNT 18.2 Nội dung bảo đảm dự thầu:
+Giá trị bảo đảm dự thầu: 20.000.000 VND
+Thời gian có hiệu lực của bảo đảm dự thầu: ≥ 120 ngàyE-CDNT 18.4 Thời gian hoàn trả hoặc giải tỏa bảo đảm dự thầu đối với nhà thầu không được lựa chọn: 14 ngày, kể từ ngày kết quả lựa chọn nhà thầu được phê duyệt.

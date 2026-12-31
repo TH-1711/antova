@@ -51,7 +51,7 @@ const isOpen = (port) => new Promise((resolve) => {
 
 async function ensureDatabase(env) {
   // Tự khai ANTOVA_DB_URL nghĩa là dùng database khác, không đụng tới Docker.
-  if (env.ANTOVA_DB_URL || (await isOpen(5433))) return;
+  if (env.ANTOVA_DB_URL || (await isOpen(5434))) return;
   if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
     fail('Database chưa chạy. Mở Docker Desktop, chờ báo sẵn sàng rồi chạy lại.');
   }
@@ -65,7 +65,7 @@ const env = loadEnv();
 if (!existsSync(at('frontend/node_modules')) || (withAi && !existsSync(python()))) {
   fail('Chưa cài thư viện. Chạy: npm run setup');
 }
-for (const port of [8080, 5173, ...(withAi ? [8000] : [])]) {
+for (const port of [8085, 9005, ...(withAi ? [8000] : [])]) {
   if (await isOpen(port)) fail(`Cổng ${port} đang có chương trình khác dùng.`);
 }
 
@@ -123,4 +123,4 @@ watch(at('backend/src/main'), { recursive: true }, () => {
   clearTimeout(timer);
   timer = setTimeout(recompile, 150);
 });
-log('dev', 'Mở http://127.0.0.1:5173 khi backend báo "Started AntovaApplication". Ctrl+C để tắt hết.');
+log('dev', 'Mở http://127.0.0.1:9005 khi backend báo "Started AntovaApplication". Ctrl+C để tắt hết.');
