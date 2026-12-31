@@ -1,0 +1,20 @@
+{
+  "score.VALUE_MEETS": "Hồ sơ ghi {found}, yêu cầu {wanted}.",
+  "score.VALUE_FAILS": "Hồ sơ ghi {found}, yêu cầu {wanted}.",
+  "score.TEXT_MEETS": "Hồ sơ có nội dung đáp ứng.",
+  "score.TEXT_FAILS": "Hồ sơ ghi rõ là chưa đáp ứng.",
+  "score.NO_EVIDENCE": "Chưa thấy giấy tờ nào nói về yêu cầu này.",
+  "score.NOT_PROVEN": "Chưa đủ căn cứ. {detail}",
+  "score.FILES_DISAGREE": "Các giấy tờ ghi khác nhau: {found}. Bỏ bản cũ rồi chấm lại.",
+  "score.OTHER_UNIT": "Hồ sơ ghi {found}, không so được với yêu cầu {wanted}.",
+  "score.OTHER_START": "Hồ sơ ghi {found} nhưng tính từ {start}, không phải mốc HSMT dùng.",
+  "score.BLANK_IN_TENDER": "HSMT để trống con số này, tra E-TBMT.",
+  "score.REQUIREMENT_DOUBTFUL": "Yêu cầu này chưa chắc đúng, đọc lại trang gốc của HSMT trước khi chấm.",
+  "reading.UNKNOWN_FILE": "Không có file {file} trong hồ sơ.",
+  "reading.VALUE_NOT_IN_QUOTE": "Con số {value} không có trong câu trích.",
+  "reading.VALUE_MISSING": "Không đọc được con số.",
+  "WORDS_FOREIGN_MONEY": "usd|eur|jpy|cny|đô la|đô la mỹ|euro|yên|nhân dân tệ",
+  "WORDS_COUNTED_FROM": "kể từ",
+  "WORDS_CLOSING": "đóng thầu",
+  "WORDS_TENDER_CODE": "ib\\d{10}"
+}

@@ -53,6 +53,12 @@ def split_sections(pages: list[Page], max_chars: int = MAX_CHARS) -> list[Sectio
     return [Section(b.chapter, b.title, part) for b in blocks for part in _parts(b.lines, max_chars)]
 
 
+def split_plain(title: str, pages: list[Page], max_chars: int = MAX_CHARS) -> list[Section]:
+    """For a file that is only one part of the tender documents, so it does not have the three chapters."""
+    lines = [(page.page, line) for page in pages for line in page.text.split("\n") if line.strip()]
+    return [Section("", title, part) for part in _parts(lines, max_chars) if part]
+
+
 def _blocks(pages: list[Page]) -> list[_Block]:
     blocks = [_Block("", "")]
     for page in pages:

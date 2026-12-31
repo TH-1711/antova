@@ -9,7 +9,7 @@ from app.config import load_settings
 from app.core.config import database_url
 from app.drafts.router import router as drafts_router
 from app.errors import AiError
-from app.llm.fallback import claude_models
+from app.llm.fallback import answering_model, claude_models, rewriting_model
 from app.requirements.router import router as requirements_router
 from app.reviews.router import router as reviews_router
 from app.risks.router import router as risks_router
@@ -22,12 +22,14 @@ from app.service.run_service import open_run_service
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
     llm = claude_models(settings) if settings.mode == "api" else None
-    app.state.llm = llm
+    answerer, rewriter = answering_model(settings), rewriting_model(settings)
+    app.state.llm, app.state.answerer, app.state.rewriter = llm, answerer, rewriter
     with open_run_service(llm, database_url()) as runs:
         app.state.runs = runs
         yield
-    if llm:
-        llm.close()
+    for model in (llm, answerer, rewriter):
+        if model:
+            model.close()
 
 
 app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
