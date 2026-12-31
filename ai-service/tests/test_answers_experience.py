@@ -5,10 +5,15 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+import time
+
+from app.answers import by_clause
 from app.answers.instructions import CASE_NOTE
 from app.embedding.deps import uses_clause_search
+from app.embedding.experience import asks_for_experience, pick_cases
 from app.llm.deps import get_llm
 from app.main import app
+from app.shared import LossCase
 from tests.tender_text import tender_pages
 
 FILLER = "Quy định chung về điều kiện nghiệm thu hàng hóa sau khi giao tại kho của bên mua. " * 16
@@ -33,7 +38,9 @@ class Replies:
     def ask(self, instructions: str, data: Any, output: Any) -> Any:
         self.instructions.append(instructions)
         self.data.append(data.model_dump(mode="json", by_alias=True))
-        return output.model_validate(self.replies[min(len(self.data), len(self.replies)) - 1])
+        reply = self.replies[min(len(self.data), len(self.replies)) - 1]
+        time.sleep(reply.get("seconds", 0))
+        return output.model_validate({key: value for key, value in reply.items() if key != "seconds"})
 
 
 @pytest.fixture
@@ -157,3 +164,67 @@ def test_other_questions_and_the_page_search_never_show_the_cases_or_the_ids_to_
     body = {"question": "Công ty từng trượt vì gì?", "context": context, "pages": [], "lossCases": CASES} | ids
     assert client.post("/v1/answers", json=body).status_code == 200
     assert not {"lossCases", "companyId", "tenderId"} & set(paged.data[0])
+
+
+def test_a_second_answer_that_only_stops_quoting_the_instruction_does_not_replace_the_first(ask) -> None:
+    general = {"found": True, "answer": "Giá trị được quy định tại E-BDL.", "citations": [INSTRUCTION]}
+    off_topic = {"found": True, "answer": "Thời điểm đóng thầu theo E-TBMT.",
+                 "citations": [{"page": 20, "quote": "Thời điểm đóng thầu là thời điểm quy định tại E-TBMT"}]}
+
+    response, llm = ask("Giá trị bảo đảm dự thầu là bao nhiêu?", general, off_topic)
+
+    assert response.json()["answer"] == "Giá trị được quy định tại E-BDL."
+    assert response.json()["explanation"]["flags"] == ["PAIRED_ROW_NOT_CITED"]
+
+
+def test_a_second_answer_that_comes_after_the_time_is_up_is_dropped(ask, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(by_clause, "ANSWER_SECONDS", 0.2)
+    general = {"found": True, "answer": "Giá trị được quy định tại E-BDL.", "citations": [INSTRUCTION]}
+    late = {"found": True, "answer": "Giá trị lấy từ E-TBMT.", "citations": [INSTRUCTION, ROW], "seconds": 0.6}
+    started = time.monotonic()
+
+    response, llm = ask("Giá trị bảo đảm dự thầu là bao nhiêu?", general, late)
+
+    assert time.monotonic() - started < 0.5
+    assert response.json()["answer"] == "Giá trị được quy định tại E-BDL."
+    assert response.json()["explanation"]["flags"] == ["PAIRED_ROW_NOT_CITED"]
+
+
+def test_a_stray_case_id_is_ignored_when_no_case_was_sent(ask) -> None:
+    reply = {"found": True, "answer": "Lấy từ E-TBMT.", "citations": [ROW], "caseIds": ["I/18.2"]}
+
+    response, _ = ask("Giá trị bảo đảm dự thầu?", reply, lossCases=CASES)
+
+    assert response.status_code == 200 and "experience" not in response.json()["explanation"]
+
+
+def test_a_number_from_a_case_the_answer_did_not_use_has_no_source(ask) -> None:
+    reply = {"found": True, "answer": "Hiệu lực phải từ 90 ngày.", "citations": [ROW], "caseIds": []}
+
+    response, _ = ask("Công ty từng trượt vì gì ở phần bảo lãnh?", reply, lossCases=CASES)
+
+    # 90 days is in case l1, which the answer does not name, and not in the quote.
+    assert "NUMBER_WITHOUT_QUOTE" in response.json()["explanation"]["flags"]
+
+
+@pytest.mark.parametrize(("question", "about_the_past"), [
+    ("Công ty từng trượt vì gì ở phần bảo lãnh?", True),
+    ("cong ty tung truot vi sao", True),
+    ("Rút kinh nghiệm gì từ các gói trước?", True),
+    ("Có bài học nào về hợp đồng tương tự không?", True),
+    ("Yêu cầu kinh nghiệm hợp đồng tương tự là gì?", False),
+    ("Từng thành viên liên danh phải nộp gì?", False),
+    ("Trượt thì bao giờ lấy lại tiền bảo lãnh?", False),
+    ("Gói này yêu cầu kinh nghiệm bao nhiêu hợp đồng tương tự?", False),
+])
+def test_only_a_question_about_what_happened_before_asks_for_experience(question: str, about_the_past: bool) -> None:
+    assert asks_for_experience(question) is about_the_past
+
+
+def test_a_general_question_over_many_cases_still_gets_the_first_ones_listed() -> None:
+    cases = [LossCase(id=f"x{n}", title=f"Ca số {n}", category="Xây lắp", reason="Giá chào cao.", lesson="Rà đơn giá.")
+             for n in range(8)]
+
+    picked = pick_cases("Rút ra được gì?", cases)
+
+    assert [(one.case.id, one.found_by) for one in picked] == [(f"x{n}", "LISTED") for n in range(5)]

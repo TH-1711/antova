@@ -3,9 +3,11 @@
 from typing import Any
 from uuid import UUID, uuid4
 
+import psycopg
 from fastapi.testclient import TestClient
 
-from app.embedding.deps import uses_clause_search
+from app.embedding.deps import get_knowledge, uses_clause_search
+from app.embedding.search import ClauseSearch
 from app.embedding.store import MemoryIndex, digest_of
 from app.main import app
 from app.shared import Page
@@ -100,3 +102,16 @@ def test_an_answer_for_other_pages_than_the_stored_ones_is_built_from_what_came_
     assert without_ids["explanation"]["scope"] == answer["explanation"]["scope"]
     index: MemoryIndex = app.state.index
     assert len([trace for trace in index.traces if str(trace.tender_id) == ids["tenderId"]]) == 1
+
+
+def test_an_index_that_cannot_be_stored_is_a_named_error_for_the_backend(client: TestClient) -> None:
+    class Down(MemoryIndex):
+        def load(self, *args):
+            raise psycopg.OperationalError("connection refused")
+
+    app.dependency_overrides[get_knowledge] = lambda: ClauseSearch(Down())
+
+    response = client.post("/v1/document-indexes", json=index_body())
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Chưa lưu được chỉ mục HSMT. Vui lòng nạp lại sau ít phút."}

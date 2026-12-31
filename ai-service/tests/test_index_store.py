@@ -8,6 +8,7 @@ Tests only add rows under random ids, they never delete rows of another test.
 """
 
 import os
+import threading
 from collections.abc import Iterator
 from datetime import date
 from uuid import UUID, uuid4
@@ -179,3 +180,29 @@ def test_a_legal_document_is_shared_replaced_by_its_id_and_found_by_its_code(sto
     store.delete_law(law_id)
     store.delete_law(law_id)
     assert store.laws({code}) == {}
+
+
+def test_a_load_during_a_save_gives_a_whole_tender_or_none_never_an_empty_one(database: str) -> None:
+    company, tender = uuid4(), uuid4()
+    first, second = tender_pages(), tender_pages()[:2]
+    sizes = {len(build_graph(clean(pages)).clauses) for pages in (first, second)}
+    seen: list[int | None] = []
+
+    with open_pool(database, 4) as pool:
+        store = PostgresIndex(pool)
+        indexed(store, company, tender, first)
+
+        def swap() -> None:
+            for turn in range(40):
+                pages = second if turn % 2 == 0 else first
+                store.save(company, tender, digest_of(pages), build_graph(clean(pages)))
+
+        writer = threading.Thread(target=swap)
+        writer.start()
+        while writer.is_alive():
+            for pages in (first, second):
+                loaded = store.load(company, tender, digest_of(pages))
+                seen.append(len(loaded.clauses) if loaded else None)
+        writer.join()
+
+    assert len(seen) > 20 and set(seen) <= {None, *sizes}

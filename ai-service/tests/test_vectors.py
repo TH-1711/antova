@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from uuid import uuid4
 
 import httpx
+import psycopg
 import pytest
 
 from app.config import DEFAULT_EMBEDDER_MODEL, load_settings
@@ -12,7 +13,8 @@ from app.embedding.embedder import BATCH, MAX_CHARS, EmbedderError, HttpEmbedder
 from app.embedding.graph import build_graph
 from app.embedding.retrieve import retrieve
 from app.embedding.search import ClauseSearch, find_clauses, index_clauses
-from app.embedding.store import MemoryIndex
+from app.embedding.store import MemoryIndex, clean, digest_of
+from app.errors import StoreUnavailable
 from app.shared import Page
 from tests.tender_text import tender_pages
 
@@ -125,3 +127,50 @@ def test_the_embedder_is_off_unless_its_address_is_set() -> None:
     assert (load_settings({}).embedder_url, load_settings({}).embedder_model) == ("", DEFAULT_EMBEDDER_MODEL)
     settings = load_settings({"ANTOVA_EMBEDDER_URL": " http://127.0.0.1:8090 ", "ANTOVA_EMBEDDER_MODEL": "x"})
     assert (settings.embedder_url, settings.embedder_model) == ("http://127.0.0.1:8090", "x")
+
+
+class NoVectorExtension(MemoryIndex):
+    """A database whose user may not create the vector extension."""
+
+    def save_vectors(self, *args) -> None:
+        raise psycopg.errors.InsufficientPrivilege("permission denied to create extension")
+
+
+class Down(MemoryIndex):
+    def load(self, *args):
+        raise psycopg.OperationalError("connection refused")
+
+
+def test_vectors_that_cannot_be_stored_leave_an_index_that_works_on_words() -> None:
+    search, owner = ClauseSearch(NoVectorExtension(), ByTopic()), (uuid4(), uuid4())
+
+    graph, vectors = index_clauses(search, owner, tender_pages())
+
+    assert (vectors, search.index.load(*owner, digest_of(tender_pages())) is graph) == (0, True)
+
+
+def test_a_database_that_is_down_fails_the_index_command_with_a_named_error_but_never_a_question() -> None:
+    search, owner = ClauseSearch(Down(), ByTopic()), (uuid4(), uuid4())
+    pages = tender_pages() + [Page(page=number, text=FILLER) for number in range(60, 85)]
+
+    with pytest.raises(StoreUnavailable):
+        index_clauses(search, owner, pages)
+    found = find_clauses(search, "bảo đảm dự thầu", pages, owner, 24_000, reword=lambda: "")
+    assert {hit.clause.id for hit in found.hits} >= {"I/18.1", "II/E-CDNT 18.2"}
+
+
+def test_a_question_that_comes_with_older_pages_does_not_replace_the_stored_tender_or_its_vectors() -> None:
+    search, owner = ClauseSearch(MemoryIndex(), ByTopic()), (uuid4(), uuid4())
+    current = tender_pages() + [Page(page=number, text=FILLER) for number in range(60, 85)]
+    older = current[:-1]
+    index_clauses(search, owner, current)
+
+    find_clauses(search, "còn giá trị bao lâu", older, owner, 24_000, reword=lambda: "")
+    again = find_clauses(search, "còn giá trị bao lâu", current, owner, 24_000, reword=lambda: "")
+
+    assert search.index.load(*owner, digest_of(current)) is not None
+    assert "MEANING" in {hit.found_by for hit in again.hits}
+
+
+def test_a_nul_character_from_a_broken_pdf_is_dropped_before_storing() -> None:
+    assert clean([Page(page=1, text="Bảo đảm\x00 dự thầu")])[0].text == "Bảo đảm dự thầu"

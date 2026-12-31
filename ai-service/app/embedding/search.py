@@ -11,6 +11,7 @@ from app.embedding.embedder import INDEX_SECONDS, QUERY_SECONDS, Embedder, embed
 from app.embedding.graph import Graph
 from app.embedding.retrieve import Retrieval, retrieve, sends_whole
 from app.embedding.store import IndexStore, digest_of, graph_for_answer, indexed
+from app.errors import StoreUnavailable
 from app.shared import Page
 
 LOG = logging.getLogger(__name__)
@@ -29,14 +30,23 @@ class ClauseSearch:
 
 def index_clauses(search: ClauseSearch, owner: Owner, pages: list[Page]) -> tuple[Graph, int]:
     """Stores the tender and, with an embedder, the vector of each clause. Returns the graph and how many vectors."""
-    graph = indexed(search.index, *owner, pages)
+    try:
+        graph = indexed(search.index, *owner, pages)
+    except psycopg.Error as error:
+        LOG.warning("The index could not be stored: %s", type(error).__name__)
+        raise StoreUnavailable("Chưa lưu được chỉ mục HSMT. Vui lòng nạp lại sau ít phút.") from error
     # The path goes in, so a short row such as "≥ 60 ngày" still carries what it is about.
     texts = [f"{clause.path}\n{clause.text}" for clause in graph.clauses]
     vectors = embed_or_none(search.embedder, texts, INDEX_SECONDS)
     if vectors is None or search.embedder is None:
         return graph, 0
     by_clause = {clause.id: vector for clause, vector in zip(graph.clauses, vectors, strict=True)}
-    search.index.save_vectors(*owner, digest_of(pages), search.embedder.name, by_clause)
+    try:
+        search.index.save_vectors(*owner, digest_of(pages), search.embedder.name, by_clause)
+    except psycopg.Error as error:
+        # For example a database user that may not create the vector extension. The clauses are stored.
+        LOG.warning("The vectors could not be stored, the index works on words: %s", type(error).__name__)
+        return graph, 0
     return graph, len(by_clause)
 
 

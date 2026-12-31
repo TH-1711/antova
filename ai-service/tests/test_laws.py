@@ -108,3 +108,15 @@ def test_a_wrong_item_is_refused(client: TestClient) -> None:
     assert client.put("/v1/knowledge-items/x", json=backwards).status_code == 422
     assert client.put("/v1/knowledge-items/x", json=DECREE | {"kind": "RUMOUR"}).status_code == 422
     assert client.put("/v1/knowledge-items/x", json={"kind": "LAW", "code": "1/2000/NĐ-CP"}).status_code == 422
+
+
+def test_a_number_belongs_to_the_document_right_before_it_and_a_decision_is_not_a_law() -> None:
+    two = find_law_citations("Theo Điều 10 của Luật Đấu thầu và Nghị định số 24/2099/NĐ-CP.")
+    without_so = find_law_citations("Theo Nghị định 24/2099/NĐ-CP.")
+    older = find_law_citations("Theo Luật Đấu thầu năm 2013 và Điều 16 Luật Đấu thầu.")
+
+    assert [(c.document, c.article) for c in two] == [("Nghị định số 24/2099/NĐ-CP", ""), ("Luật Đấu thầu", "Điều 10")]
+    assert [c.code for c in without_so] == ["24/2099/NĐ-CP"]
+    # The law of another year is another document, so it never takes the days of the current one.
+    assert [(c.code, c.article) for c in older] == [("Luật Đấu thầu năm 2013", ""), ("Luật Đấu thầu", "Điều 16")]
+    assert find_law_citations("Quyết định số 15/2099/QĐ-CNTT phê duyệt E-HSMT.") == []

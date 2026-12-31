@@ -82,6 +82,7 @@ Chưa kiểm: chữ ký, tên đơn vị thụ hưởng, ngày ký bảo lãnh, 
 |---|---|
 | `requirements[].group`, `metric`, `op`, `value`, `unit`, `appliesTo`, `documents`, `sources` | Cho bộ chấm và để chia việc cho agent. Ngưỡng chưa chắc đúng thì không có `op`, `value`, `unit` |
 | `needsReview[]`: `name`, `page`, `quote`, `reason` | Yêu cầu mà câu trích không tìm thấy trên trang. **Backend phải hiện cho người dùng**, vì chúng không nằm trong `requirements` |
+| `notFound[]` | Bảng kiểm: mã các loại yêu cầu mà gói nào cũng nêu một lần (danh sách `ONCE_PER_TENDER` trong `requirements/merge.py`) nhưng không phần nào của HSMT cho ra. Nghĩa là "chưa tìm thấy trong phần đã đọc", không phải "HSMT không có". Danh sách loại chưa được chuyên gia đấu thầu duyệt |
 
 - Một phần đọc lỗi thì cả lần trích là lỗi, không trả danh sách thiếu.
 - Quá 55 giây thì trả 504, vì backend chỉ chờ 60 giây. HSMT mẫu 171 trang mất 32 tới 35 giây khi đo qua lệnh `claude`, khoảng 102.000 token vào và 37.000 tới 40.000 token ra. Chưa đo bằng khóa API.
@@ -103,32 +104,60 @@ So chữ không hiểu lời nói thường, nên HSMT dài hơn mức đó thì
 
 - **Cắt:** HSMT được cắt thành điều khoản (`app/etl/clauses.py`): khoản đánh số của Chương I như 18.8, dòng `E-CDNT 18.2` của bảng dữ liệu, các đoạn còn lại gộp tới 1.500 ký tự.
 - **Nối:** code đọc "Mục 18.8 E-CDNT", "Mục 18.2 E-BDL", "Mục 2 Chương III", và ghép mỗi dòng bảng dữ liệu với mục cùng số (`app/etl/links.py`). Bước này không gọi mô hình.
-- **Tìm:** so chữ chọn 8 điều khoản khởi đầu, rồi đi theo dẫn chiếu tối đa 2 bước (`app/embedding/retrieve.py`). Vẫn gửi tối đa 24.000 ký tự.
+- **Tìm:** so chữ chọn 8 điều khoản khởi đầu, rồi đi theo dẫn chiếu tối đa 2 bước (`app/embedding/retrieve.py`). Có máy chủ vector thì vector bỏ thêm một phiếu, xem mục Vector bên dưới. Vẫn gửi tối đa 24.000 ký tự.
 - **Câu trích** phải nằm trong một điều khoản đã gửi, ở đúng trang. Mỗi điều khoản được gửi dưới một dòng tên bắt đầu bằng `##`, dòng này không được chép vào câu trích.
 - **Dòng E-CDNT đi ngay sau mục của nó** trong phần gửi cho mô hình, vì hai chỗ là một quy định: Chương I nêu luật chung, dòng E-CDNT ghi giá trị của gói thầu.
 - **Kết quả có thêm `explanation`,** do code dựng, không phải lời mô hình (`app/embedding/trace.py`):
 
 | Trường | Cho biết |
 |---|---|
-| `evidence` | Các điều khoản đã đọc, tìm ra bằng cách nào (`TEXT`, `NUMBER`, `LINK`, `ALL`), điều khoản nào được dẫn. `sent` là false với điều khoản nằm trên đường dẫn chiếu nhưng dài quá nên không gửi |
+| `evidence` | Các điều khoản đã đọc, tìm ra bằng cách nào (`TEXT`, `MEANING` là theo vector, `NUMBER`, `LINK`, `ALL`), điều khoản nào được dẫn. `sent` là false với điều khoản nằm trên đường dẫn chiếu nhưng dài quá nên không gửi |
 | `paths` | Các dẫn chiếu đã đi qua, kèm trang và chữ trên trang |
 | `scope` | Đã tìm bao nhiêu điều khoản, ở chương nào, bao nhiêu dẫn chiếu chưa có đích |
-| `flags` | Chỗ cần người kiểm: `FROM_SCAN`, `VALUE_LEFT_BLANK`, `UNRESOLVED_LINK`, `PAIRED_ROW_NOT_CITED` (dẫn mục mà bỏ dòng E-CDNT đi kèm), `NUMBER_WITHOUT_QUOTE` |
+| `flags` | Chỗ cần người kiểm: `FROM_SCAN`, `VALUE_LEFT_BLANK`, `UNRESOLVED_LINK`, `PAIRED_ROW_NOT_CITED` (dẫn mục mà bỏ dòng E-CDNT đi kèm), `NUMBER_WITHOUT_QUOTE`, `ASKED_AGAIN` (đã hỏi lại mô hình), `LAW_NOT_IN_FORCE` |
+| `experience` | Chỉ có ở câu hỏi về kinh nghiệm: đã có bao nhiêu ca trượt để chọn, ca nào được gửi, ca nào câu trả lời dùng |
+| `laws` | Văn bản luật mà điều khoản được dẫn nhắc tới, kèm trang, chữ trên trang và trạng thái hiệu lực. Chỉ có khi có văn bản được nhắc |
 
-- **Giới hạn:** chưa có vector, chưa lưu database, mỗi câu hỏi cắt lại HSMT từ đầu (khoảng 25 ms với HSMT mẫu). Dẫn chiếu tới biểu mẫu, E-ĐKC và điều luật chưa được nối. Chương I chỉ tách được khoản khi chữ còn dấu ô bảng, hoặc khoản đầu nằm cùng dòng với tên mục. Backend chưa đọc `explanation`.
+- **Hỏi lại:** câu trả lời dẫn một mục của Chương I mà bỏ dòng E-CDNT ghi giá trị của gói thầu, và dòng đó đã được gửi, thì mô hình được hỏi lại một lần nếu lần đầu xong trong 20 giây. Lần hai chỉ được nhận khi nó dẫn đúng dòng bị bỏ sót. Lần hai lỗi, không dẫn dòng đó, hoặc về sau mốc 50 giây tính từ lúc bắt đầu thì giữ lần đầu kèm cờ `PAIRED_ROW_NOT_CITED`.
+- **Câu hỏi về kinh nghiệm:** câu có cụm như "từng trượt", "bài học", "rút kinh nghiệm", "lần trước", viết có dấu hay không dấu (`app/embedding/experience.py`), thì các ca trượt backend gửi kèm (`lossCases`) được đưa cho mô hình, tối đa 5 ca. Mô hình ghi id ca đã dùng vào `caseIds`, code kiểm id đó có trong danh sách đã gửi. Câu trả lời dựa trên ca trượt được phép không có câu trích từ HSMT. Câu hỏi khác không nhận ca trượt.
+- **Văn bản luật:** code đọc chỗ điều khoản nhắc "Nghị định số 24/2024/NĐ-CP", "Điều 16 Luật Đấu thầu" (`app/etl/laws.py`). Văn bản đã nạp qua `PUT /v1/knowledge-items/{id}` thì có trạng thái `IN_FORCE` hoặc `NOT_IN_FORCE` tính tới ngày trả lời, chưa nạp thì `NOT_LOADED`. Hệ thống chỉ trích và báo hiệu lực, không diễn giải luật. Chưa có nguồn văn bản luật nào được nạp.
+- **Giới hạn:** dẫn chiếu tới biểu mẫu và E-ĐKC chưa được nối. Văn bản luật chỉ nhận Luật, Nghị định, Thông tư có số, và "Luật Đấu thầu" không số. Chương I chỉ tách được khoản khi chữ còn dấu ô bảng, hoặc khoản đầu nằm cùng dòng với tên mục. Trang scan không được đánh dấu khi đi qua backend, vì backend chưa gửi trường `scanned`, nên cờ `FROM_SCAN` chỉ bật khi gọi thẳng dịch vụ này.
 - **Đã đo:** HSMT mẫu 171 trang ra 317 điều khoản và 116 quan hệ. Với bốn câu hỏi về bảo đảm dự thầu, cách này lấy đủ bốn điều khoản liên quan ở cả bốn câu, còn tìm theo trang lần nào cũng thiếu trang 40. Phép đo đó không có bước viết lại câu hỏi.
 - **Đã thử với SmartBot thật (31/12/2026):** 10 câu tự đặt trên HSMT mẫu (`seed/tovabot/cau_hoi.json`, chưa được người soát), mỗi câu hai lượt, có bước viết lại câu hỏi. Tìm theo trang đúng 7 câu ở cả ba lần đo. Tìm theo điều khoản đúng 8 câu lúc đầu, và 9 tới 10 câu sau khi xếp dòng E-CDNT ngay sau mục của nó và dặn mô hình đọc dòng đó. Câu còn chập chờn là câu mà giá trị nằm ở E-TBMT, khi đó cờ `VALUE_LEFT_BLANK` được gắn. Mười câu là quá ít để nói cách nào chính xác hơn, và chưa đo trên bộ 19 câu của TovaBot. Đo lại bằng `.venv/bin/python -m app.pipeline.tovabot <hsmt.pdf> ../seed/tovabot/cau_hoi.json --runs 2`.
+
+### Vector
+
+Đặt `ANTOVA_EMBEDDER_URL` trỏ tới một máy chủ tính vector trong mạng nội bộ, nhận `POST /v1/embeddings` kiểu OpenAI (TEI, Infinity, vLLM, Ollama đều có). Mô hình mặc định là `BAAI/bge-m3`, đổi bằng `ANTOVA_EMBEDDER_MODEL`. Để trống thì khâu tìm chỉ dùng chữ và dẫn chiếu.
+
+- **Khi nạp:** mỗi điều khoản một vector, tính trên đường dẫn mục cộng nguyên văn, lưu vào `ai.node_vector` bằng pgvector. Bảng và extension chỉ được tạo khi có vector đầu tiên.
+- **Khi hỏi:** câu hỏi được tính vector, 20 điều khoản gần nhất bỏ một phiếu xếp hạng, cộng với hai phiếu so chữ. Điều khoản không trùng chữ nào mà vẫn được chọn thì ghi `MEANING`.
+- **Lỗi hoặc chậm** (quá 3 giây khi hỏi, 40 giây khi nạp) thì bỏ phiếu này, câu trả lời vẫn chạy bằng chữ.
+- **Chỉ có tác dụng** khi backend gửi `companyId`, `tenderId` và HSMT đã được nạp bằng `POST /v1/document-indexes`.
+- **Chưa có** container máy chủ vector trong `docker-compose.yml`. Số đo bên dưới lấy từ một máy chủ BGE-M3 tạm chạy trên máy phát triển (Apple GPU): nạp 317 điều khoản mất 28 giây, mỗi câu hỏi thêm 45 tới 90 ms. Trên máy không có GPU, việc nạp nhiều khả năng vượt 40 giây và HSMT sẽ không có vector.
 
 ### Chỉ mục HSMT
 
 `POST /v1/document-indexes` nhận `companyId`, `tenderId`, `pages`, cắt và nối HSMT rồi lưu lại. Lệnh không gọi mô hình, nên chạy giống nhau ở `mock` và `api`.
 
 - **Lưu ở đâu:** schema `ai` của PostgreSQL khi có `ANTOVA_AI_DATABASE_URL` (bảng `ai.document`, `ai.node`, `ai.edge`, `ai.trace`, dịch vụ tự tạo). Không có biến này thì giữ trong bộ nhớ và mất khi tắt dịch vụ.
-- **Chỉ mục là bản sao, không phải bản gốc.** `POST /v1/answers` nhận thêm `companyId` và `tenderId` (tùy chọn). Câu trả lời chỉ dùng chỉ mục khi nó được dựng từ đúng các trang gửi kèm câu hỏi, so bằng mã băm nội dung. Khác thì cắt lại từ các trang đó và lưu đè. Nhờ vậy một lệnh nạp cũ về muộn không làm câu trả lời đọc bản cũ.
-- **Database lỗi** thì câu trả lời vẫn chạy bằng cách cắt trong bộ nhớ. Riêng lệnh nạp thì báo lỗi.
+- **Chỉ mục là bản sao, không phải bản gốc.** `POST /v1/answers` nhận thêm `companyId` và `tenderId` (tùy chọn). Câu trả lời chỉ dùng chỉ mục khi nó được dựng từ đúng các trang gửi kèm câu hỏi, so bằng mã băm nội dung. Khác thì cắt trong bộ nhớ từ các trang đó. Câu trả lời không bao giờ ghi chỉ mục, chỉ lệnh nạp mới ghi. Nhờ vậy một lệnh nạp cũ về muộn không làm câu trả lời đọc bản cũ, và một câu hỏi gửi kèm trang cũ không xóa mất vector của bản mới.
+- **Database lỗi** thì câu trả lời vẫn chạy bằng cách cắt trong bộ nhớ, mỗi lần đọc chỉ chờ kết nối tối đa 2 giây. Riêng lệnh nạp thì trả 503 kèm lời báo. Lưu vector lỗi, ví dụ tài khoản database không được tạo extension `vector`, thì chỉ mục vẫn được lưu và `vectors` là 0.
 - **Vết:** mỗi câu trả lời có `companyId` và `tenderId` ghi một dòng vào `ai.trace`: mã điều khoản đã gửi, mã điều khoản được dẫn, các cờ, thời gian tìm. Không ghi câu hỏi hay nội dung hồ sơ.
 - **Chế độ `mock`:** câu trả lời vẫn là mẫu, nhưng `explanation` là thật vì khâu tìm không cần mô hình.
 - **Đã đo trên HSMT mẫu 171 trang, PostgreSQL chạy trên máy:** nạp lần đầu 53 ms (317 điều khoản, 116 quan hệ), nạp lại cùng nội dung 14 ms, sau khi khởi động lại dịch vụ một câu hỏi đọc từ chỉ mục mất 37 ms ở chế độ `mock`.
+
+### Nạp văn bản luật
+
+`PUT /v1/knowledge-items/{id}` thêm hoặc thay một văn bản luật, `DELETE /v1/knowledge-items/{id}` gỡ nó. Gọi lại nhiều lần vẫn ra một kết quả. Văn bản luật dùng chung cho mọi công ty.
+
+| Trường | Ví dụ |
+|---|---|
+| `kind` | `LAW`, hiện chỉ nhận giá trị này |
+| `code` | Cách HSMT gọi văn bản: `24/2024/NĐ-CP`, hoặc `Luật Đấu thầu` khi HSMT không ghi số |
+| `title` | Tên văn bản |
+| `validFrom`, `validTo` | Ngày có và hết hiệu lực. `validTo` để trống khi còn hiệu lực |
+
+Chỉ lưu ngày hiệu lực, không lưu và không diễn giải nội dung. Backend chưa có bảng luật nên chưa nơi nào gọi API này.
 
 ### Giải thích cho cảnh báo rủi ro
 

@@ -108,7 +108,9 @@ class PostgresIndex:
             connection.execute(TABLES, prepare=False)  # several statements at once
 
     def load(self, company_id: UUID, tender_id: UUID, digest: str) -> Graph | None:
-        with self._pool.connection() as connection:
+        # One snapshot for the three reads. Without it a save between them would give a tender with no clauses.
+        with self._pool.connection() as connection, connection.transaction():
+            connection.execute("set transaction isolation level repeatable read")
             document = connection.execute(
                 "select id from ai.document where company_id = %s and tender_id = %s"
                 " and content_hash = %s and splitter = %s",

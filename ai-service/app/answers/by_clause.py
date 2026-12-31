@@ -20,11 +20,14 @@ from app.errors import AiError, ModelError
 from app.etl.evidence import normalize
 from app.etl.grounding import as_pages, require_grounded
 from app.llm.client import Llm
+from app.llm.fallback import with_fallback
 from app.shared import Citation
 
 LOG = logging.getLogger(__name__)
 # A second question to the model only when the first one left this much of the 60 seconds the backend waits.
 ASK_AGAIN_WITHIN = 20.0
+# Search, first answer and second answer together end by this, so the backend never gives up on a good answer.
+ANSWER_SECONDS = 50.0
 
 
 def answer_by_clause(request: AnswerRequest, llm: Llm, rewriter: Llm | None, search: ClauseSearch) -> AnswerResult:
@@ -71,6 +74,9 @@ def _ask(
     output = llm.ask(instructions, sent, ClauseAnswerOutput)
     if not output.found:
         return output.model_copy(update={"citations": [], "case_ids": []})
+    if not cases:
+        # No case was sent, so whatever the model wrote there is not a source and is not held against the answer.
+        output = output.model_copy(update={"case_ids": []})
     known = {picked.case.id for picked in cases or []}
     if any(case_id not in known for case_id in output.case_ids):
         raise ModelError("AI dẫn một ca trượt không có trong danh sách. Vui lòng hỏi lại.")
@@ -84,24 +90,27 @@ def _ask_again(
     llm: Llm, instructions: str, sent: AnswerRequest, found: Retrieval, cases: Sequence[PickedCase] | None,
     first: ClauseAnswerOutput, elapsed: float,
 ) -> ClauseAnswerOutput | None:
-    """A second answer when the first quoted an instruction and passed over its data sheet row.
+    """A second answer when the first quoted an instruction and passed over its data sheet row, which it was sent.
 
-    None when there was no need or no time, or when the second answer is no better: the first one then stands.
+    None when there was no need or no time, or when the second answer does not quote one of those rows: the first
+    one then stands. The second call gets only the time that is left, and a late answer is dropped.
     """
-    skipped = skipped_rows(found, first.citations)
+    was_sent = {hit.clause.id for hit in found.hits}
+    skipped = [(rule, row) for rule, row in skipped_rows(found, first.citations) if row.id in was_sent]
     if not skipped or elapsed > ASK_AGAIN_WITHIN:
         return None
-    rows = ", ".join(f"dòng {row} cho Mục {number}" for number, row in skipped)
+    rows = ", ".join(f"dòng {row.number} cho Mục {rule.number}" for rule, row in skipped)
     note = (
         f" Câu trả lời trước dẫn Mục của Chương I mà bỏ qua giá trị riêng của gói thầu ở {rows}."
         " Đọc lại các dòng đó, trả lời theo giá trị của gói thầu này và dẫn cả dòng đó."
     )
     try:
-        second = _ask(llm, instructions + note, sent, found, cases)
+        second = _ask(with_fallback([llm], ANSWER_SECONDS - elapsed), instructions + note, sent, found, cases)
     except AiError as error:
         LOG.warning("The second answer failed, the first one stands: %s", type(error).__name__)
         return None
-    return second if second.found and not skipped_rows(found, second.citations) else None
+    quoted = set(cited_ids(found, second.citations))
+    return second if second.found and any(row.id in quoted for _, row in skipped) else None
 
 
 def _explain(
@@ -109,7 +118,9 @@ def _explain(
     asked_again: bool,
 ) -> Explanation:
     """Without a quote the explanation still says how much was searched, so "not found" is not read as "not there"."""
-    texts = [f"{picked.case.reason} {picked.case.lesson}" for picked in cases or []]
+    # Only the cases the answer names: a number from a case it did not use is still a number without a source.
+    used = [picked.case for picked in cases or [] if picked.case.id in output.case_ids]
+    texts = [f"{case.reason} {case.lesson}" for case in used]
     explanation = explain(found, output.citations, output.answer if output.found else "", texts)
     flags = [*explanation.flags, *(["ASKED_AGAIN"] if asked_again else [])]
     experience = None

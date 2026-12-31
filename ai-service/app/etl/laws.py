@@ -3,14 +3,15 @@
 import re
 from dataclasses import dataclass
 
+_KINDS = "Nghị định|Thông tư|Luật"
 # "khoản 1 Điều 18 của Nghị định số 24/2024/NĐ-CP": the article is optional, the number of the document is not.
 _ARTICLE = r"(?P<article>(?:khoản \d+ )?Điều \d+)(?: của)? "
-_NUMBERED = re.compile(
-    rf"(?:{_ARTICLE})?(?P<kind>Nghị định|Thông tư|Quyết định|Luật)(?: [^\d\n]{{0,40}}?)? số (?P<code>\d+/\d{{4}}/[A-ZĐ0-9-]+)"
-)
-# The one law nearly every tender names without a number.
-_BIDDING_LAW = re.compile(rf"(?:{_ARTICLE})?(?P<name>Luật Đấu thầu)(?! số)")
-BIDDING_LAW = "Luật Đấu thầu"
+# The name between the kind and the number must not run into the next document: in "Luật Đấu thầu và
+# Nghị định số 24/2024/NĐ-CP" the number belongs to the decree. A decision that approves a tender is not listed.
+_NAME = rf"(?:(?! (?:{_KINDS})\b)[^\d\n]){{0,40}}?"
+_NUMBERED = re.compile(rf"(?:{_ARTICLE})?(?P<kind>{_KINDS})(?:{_NAME})?(?: số)? (?P<code>\d+/\d{{4}}/[A-ZĐ0-9-]+)")
+# The one law nearly every tender names without a number. A year names an older law, which is another document.
+_BIDDING_LAW = re.compile(rf"(?:{_ARTICLE})?(?P<name>Luật Đấu thầu(?: năm \d{{4}})?)(?!(?: số)? \d+/)")
 
 
 @dataclass(frozen=True)
@@ -32,5 +33,5 @@ def find_law_citations(text: str) -> list[LawCitation]:
         found.setdefault((match["code"], article), LawCitation(match["code"], document, article, match[0]))
     for match in _BIDDING_LAW.finditer(text):
         article = match["article"] or ""
-        found.setdefault((BIDDING_LAW, article), LawCitation(BIDDING_LAW, BIDDING_LAW, article, match[0]))
+        found.setdefault((match["name"], article), LawCitation(match["name"], match["name"], article, match[0]))
     return list(found.values())

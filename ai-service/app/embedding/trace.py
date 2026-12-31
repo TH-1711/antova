@@ -163,17 +163,17 @@ def _paths(shown: Sequence[Hit], names: dict[str, str]) -> list[PathStep]:
     return list(steps.values())
 
 
-def skipped_rows(found: Retrieval, citations: Sequence[Citation]) -> list[tuple[str, str]]:
+def skipped_rows(found: Retrieval, citations: Sequence[Citation]) -> list[tuple[Clause, Clause]]:
     """Instructions that are quoted while the data sheet row with their value for this tender is not.
 
-    Each as the number of the instruction and the number of its row, for example ("12.1", "E-CDNT 12.1").
+    Each as the instruction and its row. The row may not have been sent, when it did not fit.
     """
     quoted = set(cited_ids(found, citations))
     skipped = []
     for clause_id in sorted(quoted, key=found.graph.position):
         rows = found.graph.rows_of(clause_id)
         if rows and not quoted & set(rows):
-            skipped.append((found.graph.clause(clause_id).number, found.graph.clause(rows[0]).number))
+            skipped.append((found.graph.clause(clause_id), found.graph.clause(rows[0])))
     return skipped
 
 

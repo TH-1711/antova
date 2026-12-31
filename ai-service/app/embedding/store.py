@@ -23,6 +23,7 @@ from app.shared import Mode, Page
 
 LOG = logging.getLogger(__name__)
 Vectors = dict[str, list[float]]
+POOL_SECONDS = 2
 # Changed whenever etl/clauses.py or etl/links.py cut or link differently, so older indexes are built again.
 SPLITTER = "1"
 
@@ -69,9 +70,9 @@ class IndexStore(Protocol):
 
 
 def clean(pages: list[Page]) -> list[Page]:
-    """Tidy text, with the scan mark kept: the explanation needs it."""
+    """Tidy text, with the scan mark kept: the explanation needs it. A NUL from a broken PDF cannot be stored."""
     return [
-        Page(page=page.page, text=tidy.text, scanned=page.scanned)
+        Page(page=page.page, text=tidy.text.replace("\x00", ""), scanned=page.scanned)
         for page, tidy in zip(pages, tidy_pages(pages), strict=True)
     ]
 
@@ -95,14 +96,18 @@ def indexed(store: IndexStore, company_id: UUID, tender_id: UUID, pages: list[Pa
 
 
 def graph_for_answer(store: IndexStore, company_id: UUID | None, tender_id: UUID | None, pages: list[Page]) -> Graph:
-    """Like indexed, but an answer never waits on the store: no ids or a database error means built in memory."""
-    if company_id is None or tender_id is None:
-        return build_graph(clean(pages))
-    try:
-        return indexed(store, company_id, tender_id, pages)
-    except psycopg.Error as error:
-        LOG.warning("The index could not be read or written, the tender was split in memory: %s", type(error).__name__)
-        return build_graph(clean(pages))
+    """The stored graph when it was built from exactly these pages, else one built in memory.
+
+    An answer only reads. Storing is for the index command alone: a question that comes with older pages must
+    not replace the stored tender, whose vectors would go with it.
+    """
+    if company_id is not None and tender_id is not None:
+        try:
+            if stored := store.load(company_id, tender_id, digest_of(pages)):
+                return stored
+        except psycopg.Error as error:
+            LOG.warning("The index could not be read, the tender was split in memory: %s", type(error).__name__)
+    return build_graph(clean(pages))
 
 
 def record(store: IndexStore, trace: Trace) -> None:
@@ -193,5 +198,6 @@ def open_index(url: str | None) -> Iterator[IndexStore]:
     from app.core.db import open_pool
     from app.embedding.postgres_store import MAX_CONNECTIONS, PostgresIndex
 
-    with open_pool(url, MAX_CONNECTIONS) as pool:
+    # An answer makes up to four reads. Each waits this long at most for a connection when the database is down.
+    with open_pool(url, MAX_CONNECTIONS, timeout=POOL_SECONDS) as pool:
         yield PostgresIndex(pool)
