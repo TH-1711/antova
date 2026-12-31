@@ -1,9 +1,9 @@
 from pydantic import Field
 
-from app.shared import ApiModel, BidContext, Citation, Mode, Page
+from app.shared import AiRequest, ApiModel, BidContext, Citation, Mode, Page
 
 
-class AnswerRequest(ApiModel):
+class AnswerRequest(AiRequest):
     question: str = Field(min_length=1, max_length=1000)
     context: BidContext
     pages: list[Page] = []

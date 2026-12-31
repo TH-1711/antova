@@ -19,6 +19,7 @@ public class AppUser {
     private String fullName;
     private String email;
     private String passwordHash;
+    private int tokenVersion;
 
     protected AppUser() {}
 
@@ -47,5 +48,9 @@ public class AppUser {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
     }
 }

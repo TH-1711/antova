@@ -2,6 +2,7 @@ from app.answers import mock
 from app.answers.schemas import AnswerOutput, AnswerRequest, AnswerResult
 from app.errors import ModelError
 from app.etl.grounding import as_pages, require_grounded
+from app.llm.access import require_real_ai
 from app.llm.client import Llm
 
 INSTRUCTIONS = (
@@ -14,6 +15,7 @@ INSTRUCTIONS = (
 def answer(request: AnswerRequest, llm: Llm | None) -> AnswerResult:
     if llm is None:
         return mock.answer(request)
+    require_real_ai(request)
     output = llm.ask(INSTRUCTIONS, request, AnswerOutput)
     if not output.found:
         return AnswerResult(mode="API", found=False, answer=output.answer, citations=[])

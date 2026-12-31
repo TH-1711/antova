@@ -29,7 +29,7 @@ public class DraftJob {
     @TransactionalEventListener
     public void run(DraftRequested event) {
         try {
-            var result = aiClient.writeDraft(event.kind(), event.context());
+            var result = aiClient.writeDraft(event.kind(), event.context(), event.realAiAllowed());
             var citations = result.citations().stream().map(c -> new CitationData(c.page(), c.quote())).toList();
             draftService.complete(event.draftId(), result.mode(), result.content(), citations);
         } catch (AiException e) {

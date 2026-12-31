@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.shared import ApiModel, BidContext, Mode
+from app.shared import AiRequest, ApiModel, BidContext, Mode
 
 
 class LossCase(ApiModel):
@@ -18,7 +18,7 @@ class DraftText(ApiModel):
     content: str
 
 
-class RiskRequest(ApiModel):
+class RiskRequest(AiRequest):
     context: BidContext
     drafts: list[DraftText] = []
     loss_cases: list[LossCase] = Field(min_length=1)

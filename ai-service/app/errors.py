@@ -17,6 +17,12 @@ class ModelTimeout(AiError):
     status = 504
 
 
+class RealAiNotAllowed(AiError):
+    """Chế độ api nhưng backend không cho công ty này dùng AI thật."""
+
+    status = 403
+
+
 class MissingDocument(AiError):
     """Chế độ api cần HSMT mà backend chưa gửi trang nào."""
 

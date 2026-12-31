@@ -12,7 +12,7 @@ def extraction(page: int, quote: str) -> dict:
 
 
 def extract(client: TestClient, pages: list) -> object:
-    return client.post("/v1/requirement-extractions", json={"tenderCode": "IB1", "pages": pages})
+    return client.post("/v1/requirement-extractions", json={"tenderCode": "IB1", "pages": pages, "realAiAllowed": True})
 
 
 def test_quote_on_the_right_page_is_accepted(client: TestClient, use_llm) -> None:
@@ -43,7 +43,7 @@ def test_missing_document_is_reported(client: TestClient, use_llm) -> None:
 
 
 def test_answer_without_source_is_rejected(client: TestClient, use_llm, context: dict) -> None:
-    body = {"question": "Cần gì?", "context": context, "pages": PAGES}
+    body = {"question": "Cần gì?", "context": context, "pages": PAGES, "realAiAllowed": True}
     use_llm({"found": True, "answer": "Có", "citations": []})
     assert client.post("/v1/answers", json=body).status_code == 502
     use_llm({"found": False, "answer": "Không thấy", "citations": []})
@@ -51,7 +51,7 @@ def test_answer_without_source_is_rejected(client: TestClient, use_llm, context:
 
 
 def test_draft_must_cite_given_requirements(client: TestClient, use_llm, context: dict) -> None:
-    body = {"kind": "CAPABILITY", "context": context}
+    body = {"kind": "CAPABILITY", "context": context, "realAiAllowed": True}
     use_llm({"content": "Nội dung", "citations": [{"page": 51, "quote": "quy mô tối thiểu"}]})
     assert client.post("/v1/drafts", json=body).json()["mode"] == "API"
     use_llm({"content": "Nội dung", "citations": [{"page": 9, "quote": "quy mô tối thiểu"}]})
@@ -61,7 +61,7 @@ def test_draft_must_cite_given_requirements(client: TestClient, use_llm, context
 def test_risk_must_reference_known_case(client: TestClient, use_llm, context: dict) -> None:
     case = {"id": "l1", "title": "Ca A", "category": "Phần mềm", "reason": "Thiếu", "lesson": "Đủ"}
     warning = {"title": "a", "detail": "b", "severity": "HIGH", "page": 51, "quote": "quy mô tối thiểu"}
-    body = {"context": context, "lossCases": [case]}
+    body = {"context": context, "lossCases": [case], "realAiAllowed": True}
     use_llm({"warnings": [warning | {"lossCaseId": "l1"}]})
     assert client.post("/v1/risk-scans", json=body).status_code == 200
     use_llm({"warnings": [warning | {"lossCaseId": "khác"}]})

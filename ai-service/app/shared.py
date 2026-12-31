@@ -15,6 +15,16 @@ class ApiModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
+class ServiceMode(ApiModel):
+    mode: Mode
+
+
+class AiRequest(ApiModel):
+    """Phần chung của mọi lệnh AI. Cờ do backend đặt theo công ty, chỉ để chặn nên không gửi cho mô hình."""
+
+    real_ai_allowed: bool = Field(default=False, exclude=True)
+
+
 class Page(ApiModel):
     """Một trang HSMT dạng chữ."""
 

@@ -13,15 +13,24 @@ type Props = {
   drafts: Draft[];
   /** AI đang soạn một mục bất kỳ của gói. Mỗi gói chỉ soạn một mục một lúc. */
   locked: boolean;
+  /** Lỗi của lần bấm gần nhất ở mục này, rỗng khi không có. */
+  error: string;
   onWrite: () => void;
   onReviewed: () => void;
 };
 
-export function DraftSection({ title, drafts, locked, onWrite, onReviewed }: Props) {
+/** Câu lỗi của mục: lần bấm vừa rồi bị từ chối, hoặc lần chạy gần nhất thất bại. */
+function problemOf(error: string, latest?: Draft) {
+  if (error || latest?.status !== 'FAILED') return error;
+  return latest.failureReason ?? 'AI chưa soạn được mục này. Kiểm tra dịch vụ AI rồi chạy lại.';
+}
+
+export function DraftSection({ title, drafts, locked, error, onWrite, onReviewed }: Props) {
   const latest = drafts[0];
   // Lần soạn lại bị lỗi thì vẫn giữ bản dùng được gần nhất trên màn hình.
   const ready = drafts.find((d) => d.status === 'DONE');
   const writing = latest?.status === 'PENDING';
+  const problem = problemOf(error, latest);
 
   return (
     <Panel
@@ -33,10 +42,8 @@ export function DraftSection({ title, drafts, locked, onWrite, onReviewed }: Pro
       }
     >
       <div aria-live="polite" className="grid gap-4">
-        {latest?.status === 'FAILED' && (
-          <Alert>{latest.failureReason ?? 'AI chưa soạn được mục này. Kiểm tra dịch vụ AI rồi chạy lại.'}</Alert>
-        )}
-        {!latest && <EmptyState title="Chưa có bản nháp" />}
+        {problem && <Alert>{problem}</Alert>}
+        {!latest && !problem && <EmptyState title="Chưa có bản nháp" />}
         {ready && (
           <>
             <AiModeTag mode={ready.aiMode} />

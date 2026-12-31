@@ -2,6 +2,7 @@ package vn.antova;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -95,7 +96,7 @@ class ApiTest extends ApiTestSupport {
 
     @Test
     void trichYeuCauChiCongTyMinhXemDuoc() throws Exception {
-        when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(result(
+        when(aiClient.extractRequirements(anyString(), anyList(), anyBoolean())).thenReturn(result(
                 new ExtractedRequirement("Hợp đồng tương tự", ">= 900.000.000 VND", 51, "Có quy mô tối thiểu", "Gây loại")));
         var owner = register(newEmail());
         var stranger = register(newEmail());
@@ -116,7 +117,7 @@ class ApiTest extends ApiTestSupport {
 
     @Test
     void aiTraThieuTrichDanThiBaoLoi() throws Exception {
-        when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(result(
+        when(aiClient.extractRequirements(anyString(), anyList(), anyBoolean())).thenReturn(result(
                 new ExtractedRequirement("Hợp đồng tương tự", ">= 900.000.000 VND", 51, " ", "Gây loại")));
         var token = register(newEmail());
         var location = mvc.perform(post(TENDER + "/extractions").header("Authorization", token))

@@ -57,7 +57,16 @@ public class AccountLogic {
         return appUserRepo.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy tài khoản."));
     }
 
-    private static String normalize(String email) {
+    public boolean isTokenCurrent(UUID id, int tokenVersion) {
+        return appUserRepo.existsByIdAndTokenVersion(id, tokenVersion);
+    }
+
+    /** Mọi token đã cấp cho tài khoản này hết dùng được. */
+    public void revokeTokens(UUID id) {
+        appUserRepo.increaseTokenVersion(id);
+    }
+
+    static String normalize(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }
 }

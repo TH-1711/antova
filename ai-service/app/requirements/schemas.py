@@ -1,9 +1,9 @@
 from pydantic import Field
 
-from app.shared import ApiModel, Mode, Page
+from app.shared import AiRequest, ApiModel, Mode, Page
 
 
-class ExtractionRequest(ApiModel):
+class ExtractionRequest(AiRequest):
     tender_code: str = Field(min_length=1, max_length=30)
     pages: list[Page] = []
 

@@ -10,8 +10,14 @@ spring:
     contexts: demo
 
 antova:
+  behind-vercel: false
   jwt:
     secret: chi-dung-cho-test-khong-phai-khoa-that-0123456789
+  ai:
+    # Hai công ty được duyệt, dùng qua AiFeatureTestSupport.
+    approved-companies: 00000000-0000-4000-8000-0000000000a1,00000000-0000-4000-8000-0000000000a2
+    # Test tự đặt chế độ, nên không để job hỏi AiClient giả rồi ghi đè.
+    first-mode-check: 1d
 
 logging:
   level:

@@ -1,5 +1,6 @@
 from app.errors import MissingDocument, ModelError
 from app.etl.grounding import require_grounded
+from app.llm.access import require_real_ai
 from app.llm.client import Llm
 from app.requirements import mock
 from app.requirements.schemas import ExtractionOutput, ExtractionRequest, ExtractionResult
@@ -16,6 +17,7 @@ INSTRUCTIONS = (
 def extract(request: ExtractionRequest, llm: Llm | None) -> ExtractionResult:
     if llm is None:
         return ExtractionResult(mode="MOCK", requirements=mock.requirements(request.tender_code))
+    require_real_ai(request)
     if not request.pages:
         raise MissingDocument("Chưa có nội dung HSMT. Nạp HSMT cho gói thầu rồi trích lại.")
     output = llm.ask(INSTRUCTIONS, request, ExtractionOutput)

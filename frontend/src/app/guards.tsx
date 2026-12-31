@@ -1,6 +1,8 @@
 import { Navigate, Outlet } from 'react-router';
 import { AppShell } from '@/components/AppShell';
-import { signOut, useSession } from '@/lib/session';
+import { api } from '@/lib/api';
+import { signOut, signOutHereOnly, useSession } from '@/lib/session';
+import { useAction } from '@/lib/useAction';
 
 const NAV = [
   { to: '/tovabot', label: 'TovaBot', icon: 'bot' },
@@ -17,13 +19,22 @@ export function GuestOnly() {
 
 export function SignedInLayout() {
   const session = useSession();
+  const { pending, run } = useAction();
   if (!session) return <Navigate to="/login" replace />;
+
+  const { token } = session;
+  async function logout() {
+    if (await run(api.logout)) signOut();
+    else signOutHereOnly(token);
+  }
+
   return (
     <AppShell
       nav={NAV}
       userName={session.user.fullName}
       companyName={session.user.companyName}
-      onSignOut={signOut}
+      signingOut={pending}
+      onSignOut={logout}
     >
       <Outlet />
     </AppShell>

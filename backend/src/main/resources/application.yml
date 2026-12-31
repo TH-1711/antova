@@ -22,7 +22,15 @@ server:
   port: 8085
 
 antova:
+  # Bật khi mọi request đi qua Vercel, để lấy địa chỉ người dùng từ header của Vercel. Nơi khác phải tắt.
+  behind-vercel: ${ANTOVA_BEHIND_VERCEL:false}
   jwt:
     secret: ${ANTOVA_JWT_SECRET}
   ai:
     base-url: ${ANTOVA_AI_URL:http://127.0.0.1:8000}
+    # Gửi kèm mọi lệnh sang FastAPI, phải giống giá trị bên đó. Trống thì chỉ gọi được FastAPI chạy mock không khóa.
+    internal-key: ${ANTOVA_AI_INTERNAL_KEY:}
+    # ID các công ty được dùng AI thật, cách nhau bằng dấu phẩy. Trống là chưa công ty nào.
+    approved-companies: ${ANTOVA_AI_APPROVED_COMPANIES:}
+    # Số lượt AI thật mỗi công ty được dùng trong một ngày, tính lại từ 0 giờ Việt Nam.
+    daily-limit: ${ANTOVA_AI_DAILY_LIMIT:50}

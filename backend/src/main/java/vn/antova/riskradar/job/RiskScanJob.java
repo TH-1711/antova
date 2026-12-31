@@ -29,7 +29,8 @@ public class RiskScanJob {
     @TransactionalEventListener
     public void run(RiskScanRequested event) {
         try {
-            var result = aiClient.scanRisks(event.context(), event.drafts(), event.lossCases());
+            var result = aiClient.scanRisks(
+                    event.context(), event.drafts(), event.lossCases(), event.realAiAllowed());
             var items = result.warnings().stream()
                     .map(w -> new WarningData(
                             w.title(), w.detail(), w.severity(), w.lossCaseId(), w.page(), w.quote()))

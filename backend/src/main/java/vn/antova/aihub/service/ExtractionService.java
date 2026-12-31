@@ -13,6 +13,7 @@ import vn.antova.aihub.entity.Extraction;
 import vn.antova.aihub.entity.Requirement;
 import vn.antova.aihub.logic.ExtractionLogic;
 import vn.antova.common.persistence.AiMode;
+import vn.antova.common.security.AiAccess;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.forecast.service.TenderService;
 
@@ -23,28 +24,36 @@ public class ExtractionService {
     private final ExtractionLogic extractionLogic;
     private final TenderService tenderService;
     private final DocumentService documentService;
+    private final AiAccess aiAccess;
+    private final AiQuotaService aiQuotaService;
     private final ApplicationEventPublisher events;
 
     public ExtractionService(
             ExtractionLogic extractionLogic,
             TenderService tenderService,
             DocumentService documentService,
+            AiAccess aiAccess,
+            AiQuotaService aiQuotaService,
             ApplicationEventPublisher events) {
         this.extractionLogic = extractionLogic;
         this.tenderService = tenderService;
         this.documentService = documentService;
+        this.aiAccess = aiAccess;
+        this.aiQuotaService = aiQuotaService;
         this.events = events;
     }
 
     public ExtractionResponse request(CurrentUser user, UUID tenderId) {
         var tender = tenderService.get(tenderId);
+        var realAiAllowed = aiAccess.check(user.companyId());
         var running = extractionLogic.findRunning(user.companyId(), tenderId);
         if (running.isPresent()) {
             return toResponse(running.get());
         }
         var extraction = extractionLogic.start(user.companyId(), tenderId);
+        aiQuotaService.takeOne(user.companyId(), realAiAllowed);
         var pages = documentService.pages(user, tenderId);
-        events.publishEvent(new ExtractionRequested(extraction.getId(), tender.code(), pages));
+        events.publishEvent(new ExtractionRequested(extraction.getId(), tender.code(), pages, realAiAllowed));
         return toResponse(extraction);
     }
 

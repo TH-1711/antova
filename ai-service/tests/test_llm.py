@@ -79,7 +79,8 @@ def test_mask_leaves_money_and_tender_code() -> None:
 
 def test_settings_default_to_mock_and_reject_bad_values() -> None:
     assert load_settings({}).mode == "mock"
-    assert "bi-mat" not in repr(load_settings({"ANTOVA_AI_MODE": "api", "ANTOVA_LLM_API_KEY": "bi-mat"}))
+    assert "bi-mat" not in repr(load_settings(
+        {"ANTOVA_AI_MODE": "api", "ANTOVA_LLM_API_KEY": "bi-mat", "ANTOVA_AI_INTERNAL_KEY": "bi-mat-2"}))
     for env in ({"ANTOVA_AI_MODE": "api"}, {"ANTOVA_AI_MODE": "that"}):
         with pytest.raises(RuntimeError):
             load_settings(env)

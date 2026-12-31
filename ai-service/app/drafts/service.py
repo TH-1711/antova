@@ -1,6 +1,7 @@
 from app.drafts import mock
 from app.drafts.schemas import DraftOutput, DraftRequest, DraftResult
 from app.etl.grounding import as_pages, require_grounded
+from app.llm.access import require_real_ai
 from app.llm.client import Llm
 
 SECTIONS = {
@@ -18,6 +19,7 @@ INSTRUCTIONS = (
 def write(request: DraftRequest, llm: Llm | None) -> DraftResult:
     if llm is None:
         return mock.draft(request)
+    require_real_ai(request)
     output = llm.ask(INSTRUCTIONS.format(section=SECTIONS[request.kind]), request, DraftOutput)
     require_grounded(output.citations, as_pages(request.context.requirements))
     return DraftResult(mode="API", content=output.content, citations=output.citations)

@@ -4,4 +4,5 @@ import java.util.List;
 import java.util.UUID;
 
 /** Sự kiện service phát ra; job nhận sau khi transaction đã commit. */
-public record QuestionAsked(UUID questionId, String text, BidContext context, List<PageData> pages) {}
+public record QuestionAsked(
+        UUID questionId, String text, BidContext context, List<PageData> pages, boolean realAiAllowed) {}

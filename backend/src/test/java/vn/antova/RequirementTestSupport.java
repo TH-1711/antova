@@ -1,6 +1,7 @@
 package vn.antova;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -26,7 +27,7 @@ abstract class RequirementTestSupport extends ApiTestSupport {
 
     /** Trích xong hai yêu cầu (trang 1 và trang 3), trả Location của lần trích. */
     String extract(String token) throws Exception {
-        when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(new ExtractResult(AiMode.MOCK, List.of(
+        when(aiClient.extractRequirements(anyString(), anyList(), anyBoolean())).thenReturn(new ExtractResult(AiMode.MOCK, List.of(
                 new ExtractedRequirement(NAME, CONDITION, 1, QUOTE, SEVERITY),
                 new ExtractedRequirement("Bảo lãnh dự thầu", ">= 150 ngày", 3, "Hiệu lực 150 ngày", SEVERITY))));
         var location = mvc.perform(post(TENDER + "/extractions").header("Authorization", token))

@@ -1,5 +1,6 @@
 package vn.antova.account.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,8 +15,10 @@ import vn.antova.account.dto.AuthResponse;
 import vn.antova.account.dto.LoginRequest;
 import vn.antova.account.dto.RegisterRequest;
 import vn.antova.account.dto.UserResponse;
+import vn.antova.account.service.AuthAttemptService;
 import vn.antova.account.service.AuthService;
 import vn.antova.common.security.CurrentUser;
+import vn.antova.common.web.ClientAddress;
 import vn.antova.common.web.DataResponse;
 
 @RestController
@@ -23,20 +26,34 @@ import vn.antova.common.web.DataResponse;
 public class AuthController {
 
     private final AuthService authService;
+    private final AuthAttemptService attemptService;
+    private final ClientAddress clientAddress;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AuthAttemptService attemptService, ClientAddress clientAddress) {
         this.authService = authService;
+        this.attemptService = attemptService;
+        this.clientAddress = clientAddress;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public DataResponse<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public DataResponse<AuthResponse> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+        attemptService.takeRegister(clientAddress.of(http));
         return new DataResponse<>(authService.register(request));
     }
 
     @PostMapping("/login")
-    public DataResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        return new DataResponse<>(authService.login(request));
+    public DataResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        var address = clientAddress.of(http);
+        attemptService.takeLogin(request.email(), address);
+        return new DataResponse<>(authService.login(request, address));
+    }
+
+    /** Đăng xuất trên mọi thiết bị của tài khoản. */
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@AuthenticationPrincipal Jwt jwt) {
+        authService.logout(CurrentUser.from(jwt));
     }
 
     @GetMapping("/me")

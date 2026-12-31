@@ -1,4 +1,4 @@
-import { getSession, signOut, type Session } from '@/lib/session';
+import { expireSession, getSession, type Session } from '@/lib/session';
 
 export type Page<T> = {
   data: T[];
@@ -108,7 +108,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   if (response.ok) return (await response.json()) as T;
 
   const error = await toApiError(response);
-  if (response.status === 401 && token) signOut();
+  if (response.status === 401 && token) expireSession(token);
   throw error;
 }
 
@@ -118,11 +118,16 @@ type Data<T> = { data: T };
 export const requestData = <T>(path: string, options?: Options) =>
   request<Data<T>>(path, options).then((r) => r.data);
 
+const LOGOUT_TIMEOUT_MS = 10_000;
+
 export const api = {
   login: (body: { email: string; password: string }) =>
     request<Data<Session>>('/auth/login', { method: 'POST', body }).then((r) => r.data),
   register: (body: { fullName: string; email: string; password: string; companyName: string }) =>
     request<Data<Session>>('/auth/register', { method: 'POST', body }).then((r) => r.data),
+  /** Đăng xuất trên mọi thiết bị. Có giới hạn chờ để máy chủ treo thì người dùng vẫn thoát được máy này. */
+  logout: () =>
+    request<void>('/auth/logout', { method: 'POST', signal: AbortSignal.timeout(LOGOUT_TIMEOUT_MS) }),
   tenders: (query: { q: string; category: string; page: number }, signal: AbortSignal) =>
     request<Page<Tender>>(
       '/tenders?' + new URLSearchParams({ ...query, page: String(query.page) }).toString(),

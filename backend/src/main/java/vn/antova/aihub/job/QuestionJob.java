@@ -29,7 +29,7 @@ public class QuestionJob {
     @TransactionalEventListener
     public void run(QuestionAsked event) {
         try {
-            var result = aiClient.answer(event.text(), event.context(), event.pages());
+            var result = aiClient.answer(event.text(), event.context(), event.pages(), event.realAiAllowed());
             var citations = result.citations().stream().map(c -> new CitationData(c.page(), c.quote())).toList();
             questionService.complete(event.questionId(), result.mode(), result.found(), result.answer(), citations);
         } catch (AiException e) {

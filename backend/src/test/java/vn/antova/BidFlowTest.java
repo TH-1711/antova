@@ -2,6 +2,7 @@ package vn.antova;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -105,7 +106,7 @@ class BidFlowTest extends ApiTestSupport {
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<?>> pages = ArgumentCaptor.forClass(List.class);
-        Mockito.verify(aiClient).extractRequirements(anyString(), pages.capture());
+        Mockito.verify(aiClient).extractRequirements(anyString(), pages.capture(), anyBoolean());
         assertThat(pages.getValue()).isEqualTo(List.of(new PageData(1, "Trang một"), new PageData(3, "Trang ba")));
     }
 
@@ -119,7 +120,7 @@ class BidFlowTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.error.code").value("no_requirements"));
 
         extractRequirements(token);
-        when(aiClient.writeDraft(anyString(), any()))
+        when(aiClient.writeDraft(anyString(), any(), anyBoolean()))
                 .thenReturn(new DraftResult(AiMode.API, "Nội dung", List.of(SOURCE)));
         var draft = start(bid + "/drafts", request, token);
         assertThat(waitForStatus(draft, token)).isEqualTo("DONE");
@@ -138,7 +139,7 @@ class BidFlowTest extends ApiTestSupport {
     void aiLoiThiNguoiDungThayLyDo() throws Exception {
         var token = register(newEmail());
         var bid = saveBid(token);
-        when(aiClient.answer(anyString(), any(), anyList())).thenThrow(new AiException("Khóa API không hợp lệ.", null));
+        when(aiClient.answer(anyString(), any(), anyList(), anyBoolean())).thenThrow(new AiException("Khóa API không hợp lệ.", null));
         var question = start(bid + "/questions", "{\"text\":\"Cần gì?\"}", token);
         assertThat(waitForStatus(question, token)).isEqualTo("FAILED");
         mvc.perform(get(question).header("Authorization", token))
@@ -150,7 +151,7 @@ class BidFlowTest extends ApiTestSupport {
         var token = register(newEmail());
         var questions = saveBid(token) + "/questions";
         var body = "{\"text\":\"Cần gì?\"}";
-        when(aiClient.answer(anyString(), any(), anyList())).thenReturn(
+        when(aiClient.answer(anyString(), any(), anyList(), anyBoolean())).thenReturn(
                 new AnswerResult(AiMode.MOCK, true, "Có", List.of()),
                 new AnswerResult(AiMode.MOCK, false, "Không thấy", List.of()),
                 new AnswerResult(AiMode.MOCK, true, "Có", List.of(SOURCE)));
@@ -164,7 +165,7 @@ class BidFlowTest extends ApiTestSupport {
         var token = register(newEmail());
         var bid = saveBid(token);
         extractRequirements(token);
-        when(aiClient.scanRisks(any(), anyList(), anyList())).thenReturn(
+        when(aiClient.scanRisks(any(), anyList(), anyList(), anyBoolean())).thenReturn(
                 new RiskResult(AiMode.MOCK, List.of(warning("LOW", SHARED_CASE), warning("HIGH", SHARED_CASE))),
                 new RiskResult(AiMode.MOCK, List.of(warning("LOW", java.util.UUID.randomUUID().toString()))));
 
@@ -208,7 +209,7 @@ class BidFlowTest extends ApiTestSupport {
     }
 
     private void extractRequirements(String token) throws Exception {
-        when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(new ExtractResult(AiMode.MOCK, List.of(
+        when(aiClient.extractRequirements(anyString(), anyList(), anyBoolean())).thenReturn(new ExtractResult(AiMode.MOCK, List.of(
                 new ExtractedRequirement("Hợp đồng", ">= 900 triệu", 51, "Có quy mô tối thiểu", "Gây loại"))));
         assertThat(waitForStatus(start(TENDER + "/extractions", "", token), token)).isEqualTo("DONE");
     }

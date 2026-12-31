@@ -8,11 +8,12 @@ type Props = {
   nav: readonly { to: string; label: string; icon: IconName }[];
   userName: string;
   companyName: string;
+  signingOut: boolean;
   onSignOut: () => void;
   children: ReactNode;
 };
 
-export function AppShell({ nav, userName, companyName, onSignOut, children }: Props) {
+export function AppShell({ nav, userName, companyName, signingOut, onSignOut, children }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
@@ -52,7 +53,7 @@ export function AppShell({ nav, userName, companyName, onSignOut, children }: Pr
               <p className="truncate font-semibold">{userName}</p>
               <p className="text-muted truncate text-sm">{companyName}</p>
             </div>
-            <Button onClick={onSignOut}>
+            <Button busy={signingOut} busyLabel="Đang đăng xuất…" onClick={onSignOut}>
               <Icon name="logout" />
               Đăng xuất
             </Button>

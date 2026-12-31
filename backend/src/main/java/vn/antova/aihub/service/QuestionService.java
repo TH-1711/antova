@@ -12,6 +12,7 @@ import vn.antova.aihub.entity.Citation;
 import vn.antova.aihub.entity.Question;
 import vn.antova.aihub.logic.QuestionLogic;
 import vn.antova.common.persistence.AiMode;
+import vn.antova.common.security.AiAccess;
 import vn.antova.common.security.CurrentUser;
 
 @Service
@@ -21,30 +22,39 @@ public class QuestionService {
     private final QuestionLogic questionLogic;
     private final BidContextService bidContextService;
     private final DocumentService documentService;
+    private final AiAccess aiAccess;
+    private final AiQuotaService aiQuotaService;
     private final ApplicationEventPublisher events;
 
     public QuestionService(
             QuestionLogic questionLogic,
             BidContextService bidContextService,
             DocumentService documentService,
+            AiAccess aiAccess,
+            AiQuotaService aiQuotaService,
             ApplicationEventPublisher events) {
         this.questionLogic = questionLogic;
         this.bidContextService = bidContextService;
         this.documentService = documentService;
+        this.aiAccess = aiAccess;
+        this.aiQuotaService = aiQuotaService;
         this.events = events;
     }
 
     /** Đang trả lời đúng câu này thì trả lại lần đó. Đang trả lời câu khác thì logic báo 409. */
     public QuestionResponse ask(CurrentUser user, UUID bidId, String text) {
         var context = bidContextService.get(user, bidId);
+        var realAiAllowed = aiAccess.check(user.companyId());
         var running = questionLogic.findRunning(user.companyId(), bidId)
                 .filter(q -> q.getText().equals(text.strip()));
         if (running.isPresent()) {
             return toResponse(running.get());
         }
         var question = questionLogic.start(user.companyId(), bidId, text);
+        aiQuotaService.takeOne(user.companyId(), realAiAllowed);
         var pages = documentService.pages(user, context.tender().id());
-        events.publishEvent(new QuestionAsked(question.getId(), question.getText(), context, pages));
+        events.publishEvent(
+                new QuestionAsked(question.getId(), question.getText(), context, pages, realAiAllowed));
         return toResponse(question);
     }
 

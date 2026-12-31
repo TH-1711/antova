@@ -4,10 +4,17 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { api } from '@/lib/api';
-import { signIn } from '@/lib/session';
+import { signIn, useSessionNotice, type SessionNotice } from '@/lib/session';
 import { useSubmit } from '@/lib/useSubmit';
 
+const NOTICES: Record<SessionNotice, string> = {
+  expired: 'Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.',
+  otherDevicesActive:
+    'Đã đăng xuất trên máy này, nhưng chưa đăng xuất được các thiết bị khác. Đăng nhập rồi đăng xuất lại để thử lần nữa.',
+};
+
 export function LoginScreen() {
+  const notice = useSessionNotice();
   const { pending, error, fields, onSubmit } = useSubmit(async (form) => {
     signIn(await api.login({ email: String(form.get('email')), password: String(form.get('password')) }));
   });
@@ -24,7 +31,11 @@ export function LoginScreen() {
       }
     >
       <form onSubmit={onSubmit} className="grid gap-4">
-        {error && <Alert>{error}</Alert>}
+        {error ? (
+          <Alert>{error}</Alert>
+        ) : (
+          notice && <Alert>{NOTICES[notice]}</Alert>
+        )}
         <TextField label="Email" name="email" type="email" autoComplete="email" required error={fields.email} />
         <TextField
           label="Mật khẩu"

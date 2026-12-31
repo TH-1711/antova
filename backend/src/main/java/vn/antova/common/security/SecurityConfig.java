@@ -2,8 +2,11 @@ package vn.antova.common.security;
 
 import jakarta.servlet.DispatcherType;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,10 +18,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 class SecurityConfig {
@@ -27,7 +34,9 @@ class SecurityConfig {
             "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Bạn cần đăng nhập.\",\"details\":[]}}";
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
+    SecurityFilterChain apiSecurity(
+            HttpSecurity http, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors)
+            throws Exception {
         AuthenticationEntryPoint unauthorized = (request, response, e) -> {
             response.setStatus(401);
             response.setContentType("application/json");
@@ -44,6 +53,7 @@ class SecurityConfig {
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(jwt -> {}).authenticationEntryPoint(unauthorized))
                 .exceptionHandling(e -> e.authenticationEntryPoint(unauthorized))
+                .addFilterBefore(new FilterErrorHandler(errors), BearerTokenAuthenticationFilter.class)
                 .build();
     }
 
@@ -57,8 +67,20 @@ class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtKey) {
-        return NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    JwtDecoder jwtDecoder(SecretKey jwtKey, Clock clock, TokenVersions tokenVersions) {
+        // Backend vừa cấp vừa kiểm token nên không cần bù lệch giờ. Token không ghi hạn bị từ chối.
+        var expiry = new JwtTimestampValidator(Duration.ZERO);
+        expiry.setClock(clock);
+        expiry.setAllowEmptyExpiryClaim(false);
+        var decoder = NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
+        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
+                expiry, new TokenVersionValidator(tokenVersions)));
+        return decoder;
     }
 
     @Bean

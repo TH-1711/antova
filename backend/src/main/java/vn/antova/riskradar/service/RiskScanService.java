@@ -6,9 +6,11 @@ import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.antova.aihub.service.AiQuotaService;
 import vn.antova.aihub.service.BidContextService;
 import vn.antova.aihub.service.DraftService;
 import vn.antova.common.persistence.AiMode;
+import vn.antova.common.security.AiAccess;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.riskradar.dto.DraftText;
 import vn.antova.riskradar.dto.RiskScanRequested;
@@ -27,6 +29,8 @@ public class RiskScanService {
     private final LossCaseService lossCaseService;
     private final BidContextService bidContextService;
     private final DraftService draftService;
+    private final AiAccess aiAccess;
+    private final AiQuotaService aiQuotaService;
     private final ApplicationEventPublisher events;
 
     public RiskScanService(
@@ -34,16 +38,21 @@ public class RiskScanService {
             LossCaseService lossCaseService,
             BidContextService bidContextService,
             DraftService draftService,
+            AiAccess aiAccess,
+            AiQuotaService aiQuotaService,
             ApplicationEventPublisher events) {
         this.riskScanLogic = riskScanLogic;
         this.lossCaseService = lossCaseService;
         this.bidContextService = bidContextService;
         this.draftService = draftService;
+        this.aiAccess = aiAccess;
+        this.aiQuotaService = aiQuotaService;
         this.events = events;
     }
 
     public RiskScanResponse request(CurrentUser user, UUID bidId) {
         var context = bidContextService.get(user, bidId);
+        var realAiAllowed = aiAccess.check(user.companyId());
         var running = riskScanLogic.findRunning(user.companyId(), bidId);
         if (running.isPresent()) {
             return toResponse(running.get());
@@ -51,8 +60,9 @@ public class RiskScanService {
         var lossCases = lossCaseService.relevant(user, context.tender().category());
         var scan = riskScanLogic.start(
                 user.companyId(), bidId, !context.requirements().isEmpty(), !lossCases.isEmpty());
+        aiQuotaService.takeOne(user.companyId(), realAiAllowed);
         events.publishEvent(new RiskScanRequested(
-                scan.getId(), user.companyId(), context, latestDrafts(user, bidId), lossCases));
+                scan.getId(), user.companyId(), context, latestDrafts(user, bidId), lossCases, realAiAllowed));
         return toResponse(scan);
     }
 

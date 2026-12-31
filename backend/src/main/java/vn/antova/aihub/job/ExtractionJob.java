@@ -32,7 +32,7 @@ public class ExtractionJob {
     @TransactionalEventListener
     public void run(ExtractionRequested event) {
         try {
-            var result = aiClient.extractRequirements(event.tenderCode(), event.pages());
+            var result = aiClient.extractRequirements(event.tenderCode(), event.pages(), event.realAiAllowed());
             var items = result.requirements().stream()
                     .map(r -> new RequirementData(r.name(), r.condition(), r.page(), r.quote(), r.severity()))
                     .toList();

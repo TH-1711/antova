@@ -13,6 +13,7 @@ import vn.antova.aihub.entity.Citation;
 import vn.antova.aihub.entity.Draft;
 import vn.antova.aihub.logic.DraftLogic;
 import vn.antova.common.persistence.AiMode;
+import vn.antova.common.security.AiAccess;
 import vn.antova.common.security.CurrentUser;
 
 @Service
@@ -21,24 +22,34 @@ public class DraftService {
 
     private final DraftLogic draftLogic;
     private final BidContextService bidContextService;
+    private final AiAccess aiAccess;
+    private final AiQuotaService aiQuotaService;
     private final ApplicationEventPublisher events;
 
     public DraftService(
-            DraftLogic draftLogic, BidContextService bidContextService, ApplicationEventPublisher events) {
+            DraftLogic draftLogic,
+            BidContextService bidContextService,
+            AiAccess aiAccess,
+            AiQuotaService aiQuotaService,
+            ApplicationEventPublisher events) {
         this.draftLogic = draftLogic;
         this.bidContextService = bidContextService;
+        this.aiAccess = aiAccess;
+        this.aiQuotaService = aiQuotaService;
         this.events = events;
     }
 
     /** Đang soạn đúng mục này thì trả lại lần đó. Đang soạn mục khác thì logic báo 409. */
     public DraftResponse request(CurrentUser user, UUID bidId, String kind) {
         var context = bidContextService.get(user, bidId);
+        var realAiAllowed = aiAccess.check(user.companyId());
         var running = draftLogic.findRunning(user.companyId(), bidId).filter(d -> d.getKind().name().equals(kind));
         if (running.isPresent()) {
             return toResponse(running.get());
         }
         var draft = draftLogic.start(user.companyId(), bidId, kind, context);
-        events.publishEvent(new DraftRequested(draft.getId(), kind, context));
+        aiQuotaService.takeOne(user.companyId(), realAiAllowed);
+        events.publishEvent(new DraftRequested(draft.getId(), kind, context, realAiAllowed));
         return toResponse(draft);
     }
 

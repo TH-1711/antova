@@ -2,12 +2,12 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.shared import ApiModel, BidContext, Citation, Mode
+from app.shared import AiRequest, ApiModel, BidContext, Citation, Mode
 
 DraftKind = Literal["COVER_LETTER", "CAPABILITY", "TECHNICAL"]
 
 
-class DraftRequest(ApiModel):
+class DraftRequest(AiRequest):
     kind: DraftKind
     context: BidContext
 
