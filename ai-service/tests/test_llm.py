@@ -37,6 +37,7 @@ def test_request_is_masked_and_structured() -> None:
     body = json.loads(seen[0].content)
     assert seen[0].headers["x-api-key"] == "khoa-gia"
     assert "0912" not in body["messages"][0]["content"]
+    assert body["model"] == "claude-sonnet-5-6"
     assert body["output_config"]["format"]["type"] == "json_schema"
 
 

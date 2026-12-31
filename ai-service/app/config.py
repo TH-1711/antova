@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-DEFAULT_MODEL = "claude-opus-5-6"
+DEFAULT_MODEL = "claude-sonnet-5-6"
 DEFAULT_REWRITE_MODEL = "claude-haiku-5-5"
 # Holds a password: never log the value.
 DATABASE_URL = "ANTOVA_AI_DATABASE_URL"

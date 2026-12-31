@@ -14,7 +14,8 @@ import org.springframework.web.client.RestClientResponseException;
 import vn.antova.common.persistence.AiMode;
 
 /**
- * Cửa duy nhất gọi sang FastAPI. Chỉ lớp job được dùng, vì lệnh gọi có thể mất hàng chục giây.
+ * Cửa duy nhất gọi sang FastAPI. Lệnh gọi có thể mất hàng chục giây, nên chỉ controller và job được dùng:
+ * hai lớp này không mở transaction. Service, logic và repo không được dùng.
  * Tham số kiểu Object là DTO của module, vì common không được biết module nào. JSON của chúng phải khớp
  * ai-service/app/shared.py, và được kiểm tra bằng test hợp đồng trong ai-service/tests.
  */

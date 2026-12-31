@@ -50,8 +50,8 @@ const isOpen = (port) => new Promise((resolve) => {
 });
 
 async function ensureDatabase(env) {
-  // Tự khai ANTOVA_DB_URL nghĩa là dùng database khác, không đụng tới Docker.
-  if (env.ANTOVA_DB_URL || (await isOpen(5434))) return;
+  // Tự khai ANTOVA_NEON_DB_URL nghĩa là dùng database khác, không đụng tới Docker.
+  if (env.ANTOVA_NEON_DB_URL || (await isOpen(5434))) return;
   if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
     fail('Database chưa chạy. Mở Docker Desktop, chờ báo sẵn sàng rồi chạy lại.');
   }

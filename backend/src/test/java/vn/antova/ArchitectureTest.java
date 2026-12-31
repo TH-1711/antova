@@ -117,9 +117,9 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule chiJobGoiAi = noClasses()
-            .that().resideOutsideOfPackages("..job..", "vn.antova.common.ai..")
+            .that().resideOutsideOfPackages("..job..", "..controller..", "vn.antova.common.ai..")
             .should().dependOnClassesThat().resideInAPackage("vn.antova.common.ai..")
-            .because("FastAPI chỉ được gọi từ job, ngoài transaction");
+            .because("FastAPI chỉ được gọi từ controller hoặc job, là hai lớp không mở transaction");
 
     @ArchTest
     static final ArchRule chiAiClientGoiHttp = noClasses().that().resideOutsideOfPackage("vn.antova.common.ai..")
