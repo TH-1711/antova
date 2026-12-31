@@ -1,11 +1,15 @@
 package vn.antova;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -15,6 +19,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import vn.antova.common.ai.AiClient;
+import vn.antova.common.ai.AiClient.IndexResult;
 
 /**
  * Cấu hình chung của mọi test cần Spring. Các lớp con không khai thêm bean giả hay cấu hình riêng,
@@ -33,6 +38,12 @@ abstract class ApiTestSupport {
 
     @MockitoBean
     AiClient aiClient;
+
+    /** Nạp HSMT ở test nào cũng chạy job lập chỉ mục. Test cần kết quả khác thì tự khai lại. */
+    @BeforeEach
+    void indexingSucceeds() {
+        when(aiClient.indexDocument(any(), any(), anyList())).thenReturn(new IndexResult(0, 0));
+    }
 
     String waitForStatus(String location, String token) throws Exception {
         for (int i = 0; i < 100; i++) {

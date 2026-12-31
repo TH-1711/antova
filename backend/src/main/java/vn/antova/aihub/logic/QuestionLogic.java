@@ -16,6 +16,7 @@ import vn.antova.aihub.repo.CitationRepo;
 import vn.antova.aihub.repo.QuestionRepo;
 import vn.antova.common.persistence.AiMode;
 import vn.antova.common.persistence.BidRunLogic;
+import vn.antova.common.persistence.Explanations;
 
 @Component
 @Transactional(propagation = Propagation.MANDATORY)
@@ -33,7 +34,8 @@ public class QuestionLogic extends BidRunLogic<Question> {
     }
 
     /** Có câu trả lời thì phải có căn cứ. Không tìm thấy thì câu trả lời nói rõ điều đó và không có căn cứ. */
-    public void complete(UUID id, AiMode mode, boolean found, String answer, List<CitationData> citations) {
+    public void complete(
+            UUID id, AiMode mode, boolean found, String answer, List<CitationData> citations, String explanation) {
         var question = findPending(id).orElse(null);
         if (question == null) {
             return;
@@ -43,7 +45,7 @@ public class QuestionLogic extends BidRunLogic<Question> {
             return;
         }
         citationRepo.saveAll(citations.stream().map(c -> Citation.ofQuestion(id, c.page(), c.quote())).toList());
-        question.complete(mode, answer);
+        question.complete(mode, answer, Explanations.fit(explanation, id));
     }
 
     /** Lấy một lần cho nhiều câu hỏi, gom theo ID của câu hỏi. */

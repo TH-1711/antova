@@ -138,7 +138,8 @@ class BidFlowTest extends ApiTestSupport {
     void aiLoiThiNguoiDungThayLyDo() throws Exception {
         var token = register(newEmail());
         var bid = saveBid(token);
-        when(aiClient.answer(anyString(), any(), anyList())).thenThrow(new AiException("Khóa API không hợp lệ.", null));
+        when(aiClient.answer(any(), any(), anyString(), any(), anyList()))
+                .thenThrow(new AiException("Khóa API không hợp lệ.", null));
         var question = start(bid + "/questions", "{\"text\":\"Cần gì?\"}", token);
         assertThat(waitForStatus(question, token)).isEqualTo("FAILED");
         mvc.perform(get(question).header("Authorization", token))
@@ -150,10 +151,10 @@ class BidFlowTest extends ApiTestSupport {
         var token = register(newEmail());
         var questions = saveBid(token) + "/questions";
         var body = "{\"text\":\"Cần gì?\"}";
-        when(aiClient.answer(anyString(), any(), anyList())).thenReturn(
-                new AnswerResult(AiMode.MOCK, true, "Có", List.of()),
-                new AnswerResult(AiMode.MOCK, false, "Không thấy", List.of()),
-                new AnswerResult(AiMode.MOCK, true, "Có", List.of(SOURCE)));
+        when(aiClient.answer(any(), any(), anyString(), any(), anyList())).thenReturn(
+                new AnswerResult(AiMode.MOCK, true, "Có", List.of(), null),
+                new AnswerResult(AiMode.MOCK, false, "Không thấy", List.of(), null),
+                new AnswerResult(AiMode.MOCK, true, "Có", List.of(SOURCE), null));
         assertThat(waitForStatus(start(questions, body, token), token)).isEqualTo("FAILED");
         assertThat(waitForStatus(start(questions, body, token), token)).isEqualTo("DONE");
         assertThat(waitForStatus(start(questions, body, token), token)).isEqualTo("DONE");
@@ -197,7 +198,7 @@ class BidFlowTest extends ApiTestSupport {
     }
 
     private static FoundWarning warning(String severity, String lossCaseId) {
-        return new FoundWarning("Thiếu", "Chi tiết", severity, lossCaseId, 51, "Có quy mô tối thiểu");
+        return new FoundWarning("Thiếu", "Chi tiết", severity, lossCaseId, 51, "Có quy mô tối thiểu", null);
     }
 
     private String saveBid(String token) throws Exception {

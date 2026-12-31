@@ -44,7 +44,8 @@ public class QuestionService {
         }
         var question = questionLogic.start(user.companyId(), bidId, text);
         var pages = documentService.pages(user, context.tender().id());
-        events.publishEvent(new QuestionAsked(question.getId(), question.getText(), context, pages));
+        events.publishEvent(new QuestionAsked(
+                question.getId(), user.companyId(), question.getText(), context, pages));
         return toResponse(question);
     }
 
@@ -59,8 +60,9 @@ public class QuestionService {
     }
 
     /** Job gọi khi AI trả kết quả. */
-    public void complete(UUID id, AiMode mode, boolean found, String answer, List<CitationData> citations) {
-        questionLogic.complete(id, mode, found, answer, citations);
+    public void complete(
+            UUID id, AiMode mode, boolean found, String answer, List<CitationData> citations, String explanation) {
+        questionLogic.complete(id, mode, found, answer, citations, explanation);
     }
 
     /** Job gọi khi AI lỗi. reason trống khi không có lời giải thích cho người dùng. */
@@ -69,19 +71,23 @@ public class QuestionService {
     }
 
     private QuestionResponse toResponse(Question question) {
-        return toResponses(List.of(question)).getFirst();
+        var citations = questionLogic.citationsOf(List.of(question.getId()));
+        return toResponse(question, citations.getOrDefault(question.getId(), List.of()), question.getExplanation());
     }
 
     private List<QuestionResponse> toResponses(List<Question> questions) {
         var citations = questionLogic.citationsOf(questions.stream().map(Question::getId).toList());
-        return questions.stream().map(q -> toResponse(q, citations.getOrDefault(q.getId(), List.of()))).toList();
+        // Giao diện hỏi lại danh sách liên tục, phần giải thích lớn chỉ trả khi đọc từng bản ghi.
+        return questions.stream()
+                .map(q -> toResponse(q, citations.getOrDefault(q.getId(), List.of()), null))
+                .toList();
     }
 
-    private static QuestionResponse toResponse(Question q, List<Citation> citations) {
+    private static QuestionResponse toResponse(Question q, List<Citation> citations, String explanation) {
         return new QuestionResponse(
                 q.getId(), q.getBidId(), q.getText(), q.getStatus().name(),
                 q.getAiMode() == null ? null : q.getAiMode().name(), q.getFailureReason(), q.getAnswer(),
                 citations.stream().map(c -> new CitationData(c.getPageNumber(), c.getQuote())).toList(),
-                q.getCreatedAt());
+                q.getCreatedAt(), explanation);
     }
 }

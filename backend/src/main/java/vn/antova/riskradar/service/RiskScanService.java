@@ -86,24 +86,28 @@ public class RiskScanService {
     }
 
     private RiskScanResponse toResponse(RiskScan scan) {
-        return toResponses(List.of(scan)).getFirst();
+        var warnings = riskScanLogic.warningsOf(List.of(scan.getId()));
+        return toResponse(scan, warnings.getOrDefault(scan.getId(), List.of()), true);
     }
 
     private List<RiskScanResponse> toResponses(List<RiskScan> scans) {
         var warnings = riskScanLogic.warningsOf(scans.stream().map(RiskScan::getId).toList());
-        return scans.stream().map(s -> toResponse(s, warnings.getOrDefault(s.getId(), List.of()))).toList();
+        // Giao diện hỏi lại danh sách liên tục, phần giải thích lớn chỉ trả khi đọc từng lần quét.
+        return scans.stream()
+                .map(s -> toResponse(s, warnings.getOrDefault(s.getId(), List.of()), false))
+                .toList();
     }
 
-    private static RiskScanResponse toResponse(RiskScan s, List<RiskWarning> warnings) {
+    private static RiskScanResponse toResponse(RiskScan s, List<RiskWarning> warnings, boolean explained) {
         return new RiskScanResponse(
                 s.getId(), s.getBidId(), s.getStatus().name(),
                 s.getAiMode() == null ? null : s.getAiMode().name(), s.getFailureReason(),
-                warnings.stream().map(RiskScanService::toResponse).toList(), s.getCreatedAt());
+                warnings.stream().map(w -> toResponse(w, explained)).toList(), s.getCreatedAt());
     }
 
-    private static WarningResponse toResponse(RiskWarning w) {
+    private static WarningResponse toResponse(RiskWarning w, boolean explained) {
         return new WarningResponse(
                 w.getId(), w.getTitle(), w.getDetail(), w.getSeverity().name(), w.getLossCaseTitle(),
-                w.getPageNumber(), w.getQuote());
+                w.getPageNumber(), w.getQuote(), explained ? w.getExplanation() : null);
     }
 }

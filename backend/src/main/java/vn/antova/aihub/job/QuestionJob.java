@@ -29,9 +29,11 @@ public class QuestionJob {
     @TransactionalEventListener
     public void run(QuestionAsked event) {
         try {
-            var result = aiClient.answer(event.text(), event.context(), event.pages());
+            var result = aiClient.answer(
+                    event.companyId(), event.context().tender().id(), event.text(), event.context(), event.pages());
             var citations = result.citations().stream().map(c -> new CitationData(c.page(), c.quote())).toList();
-            questionService.complete(event.questionId(), result.mode(), result.found(), result.answer(), citations);
+            questionService.complete(event.questionId(), result.mode(), result.found(), result.answer(), citations,
+                    result.explanationJson());
         } catch (AiException e) {
             LOG.warn("Trả lời câu hỏi {} thất bại: {}", event.questionId(), e.getMessage());
             questionService.fail(event.questionId(), e.getMessage());

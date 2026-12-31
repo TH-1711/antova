@@ -1,0 +1,102 @@
+package vn.antova;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.jayway.jsonpath.JsonPath;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import vn.antova.aihub.dto.PageData;
+import vn.antova.common.ai.AiClient;
+import vn.antova.common.ai.AiException;
+
+/** JSON thật giữa AiClient và dịch vụ AI, kiểm với một server giả trên máy, không bật Spring. */
+class AiClientTest {
+
+    private static final UUID COMPANY = UUID.randomUUID();
+    private static final UUID TENDER = UUID.randomUUID();
+
+    private final AtomicReference<String> sent = new AtomicReference<>();
+    private final AtomicReference<String> reply = new AtomicReference<>();
+    private HttpServer server;
+    private AiClient client;
+
+    @BeforeEach
+    void start() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            sent.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            var found = reply.get() != null;
+            var body = (found ? reply.get() : "{\"detail\":\"Not Found\"}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(found ? 200 : 404, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        client = new AiClient("http://127.0.0.1:" + server.getAddress().getPort());
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop(0);
+    }
+
+    @Test
+    void hoiDapGuiCongTyVaGoiThauRoiNhanGiaiThich() {
+        reply.set("""
+                {"mode":"MOCK","found":true,"answer":"Có","citations":[],"explanation":{"read":[1,2]}}
+                """);
+
+        var result = client.answer(COMPANY, TENDER, "Cần gì?", Map.of(), List.of());
+
+        assertThat(JsonPath.<String>read(sent.get(), "$.companyId")).isEqualTo(COMPANY.toString());
+        assertThat(JsonPath.<String>read(sent.get(), "$.tenderId")).isEqualTo(TENDER.toString());
+        assertThat(result.explanationJson()).isEqualTo("{\"read\":[1,2]}");
+    }
+
+    @Test
+    void dichVuCuKhongTraGiaiThich() {
+        reply.set("{\"mode\":\"MOCK\",\"found\":false,\"answer\":\"Không\",\"citations\":[]}");
+        assertThat(client.answer(COMPANY, TENDER, "?", Map.of(), List.of()).explanationJson()).isNull();
+
+        reply.set("""
+                {"mode":"MOCK","warnings":[{"title":"a","detail":"b","severity":"LOW","lossCaseId":"c",
+                "page":1,"quote":"d","explanation":null}]}
+                """);
+        var warnings = client.scanRisks(Map.of(), List.of(), List.of()).warnings();
+        assertThat(warnings.getFirst().explanationJson()).isNull();
+    }
+
+    @Test
+    void lapChiMucGuiTungTrangVaDocSoDem() {
+        reply.set("""
+                {"clauses":317,"links":116,"unresolvedLinks":[{"page":47,"quote":"Mục 5"}],"emptyPages":[3]}
+                """);
+
+        var result = client.indexDocument(COMPANY, TENDER, List.of(new PageData(1, "Trang một")));
+
+        assertThat(result.clauses()).isEqualTo(317);
+        assertThat(result.links()).isEqualTo(116);
+        assertThat(JsonPath.<String>read(sent.get(), "$.companyId")).isEqualTo(COMPANY.toString());
+        assertThat(JsonPath.<String>read(sent.get(), "$.tenderId")).isEqualTo(TENDER.toString());
+        assertThat(JsonPath.<Integer>read(sent.get(), "$.pages[0].page")).isEqualTo(1);
+        assertThat(JsonPath.<String>read(sent.get(), "$.pages[0].text")).isEqualTo("Trang một");
+    }
+
+    @Test
+    void dichVuCuChuaCoDuongDanChiMucThiBaoLoiAi() {
+        assertThatThrownBy(() -> client.indexDocument(COMPANY, TENDER, List.of()))
+                .isInstanceOf(AiException.class)
+                .hasMessage("Dịch vụ AI chưa hỗ trợ lệnh này, cần cập nhật dịch vụ AI.");
+    }
+}
