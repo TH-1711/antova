@@ -17,7 +17,7 @@ const CONCLUSIONS: Record<Conclusion, { label: string; tone: StatTone; icon: Ico
 type Props = {
   tender?: Tender;
   /** null khi chưa có gì để chấm, đang chấm hoặc chấm lỗi. */
-  grade: { conclusion: Conclusion; sample: boolean } | null;
+  grade: { conclusion: Conclusion } | null;
   uploadTo: string;
 };
 
@@ -44,7 +44,6 @@ export function DossierHeader({ tender, grade, uploadTo }: Props) {
                   tone={result.tone}
                   label="Đánh giá thử"
                   value={result.label}
-                  note={grade.sample ? 'Kết quả mẫu, chỉ để tham khảo' : undefined}
                 />
               </div>
             )}

@@ -3,11 +3,12 @@
 The values of CheckStatus, Consequence and Conclusion are the ones frontend/src/lib/scores.ts already reads.
 """
 
+from datetime import date
 from enum import StrEnum
 
-from pydantic import Field
+from pydantic import BaseModel, Field
 
-from app.requirements.criteria import Op, Unit
+from app.requirements.criteria import Metric, Op, Unit
 from app.shared import ApiModel, Page
 
 
@@ -19,6 +20,7 @@ class CheckStatus(StrEnum):
 
 class Consequence(StrEnum):
     REJECTED = "gay_loai"
+    FIXABLE = "sua_duoc"
     ADD_LATER = "bo_sung_sau"
     READ_AGAIN = "can_doc_lai"
 
@@ -41,6 +43,11 @@ class Reason(StrEnum):
     OTHER_START = "OTHER_START"
     BLANK_IN_TENDER = "BLANK_IN_TENDER"
     REQUIREMENT_DOUBTFUL = "REQUIREMENT_DOUBTFUL"
+    NOT_COMPARABLE = "NOT_COMPARABLE"
+    NO_FACT = "NO_FACT"
+    FACT_EXPIRED = "FACT_EXPIRED"
+    FACTS_DISAGREE = "FACTS_DISAGREE"
+    MISSING_DOCS = "MISSING_DOCS"
 
 
 class Finding(StrEnum):
@@ -114,3 +121,65 @@ class DossierScore(ApiModel):
     results: list[CheckResult]
     # Company files that name another tender. They are never used as evidence.
     ignored_files: list[str] = []
+
+
+class Rule(ApiModel):
+    """One requirement as a comparison. Without field, op or value it cannot be decided by code."""
+
+    id: str
+    field: str | None = None
+    op: Op | None = None
+    value: float | None = None
+    unit: Unit | None = None
+    page: int = Field(gt=0)
+    consequence: Consequence
+
+
+class Fact(ApiModel):
+    """One capability figure the company has confirmed."""
+
+    field: str = Field(max_length=60)
+    value: float | None = None
+    unit: str | None = Field(default=None, max_length=20)
+    expires_on: date | None = None
+    missing_docs: list[str] = []
+
+
+class RuleResult(BaseModel):
+    """The names of the SCORE contract, so no camelCase here."""
+
+    requirement_id: str
+    status: CheckStatus
+    severity: Consequence | None
+    reason: str
+    page: int
+    missing_docs: list[str] = []
+
+
+class Evaluation(BaseModel):
+    conclusion: Conclusion
+    results: list[RuleResult]
+
+
+class ScoreRequirement(ApiModel):
+    """A confirmed requirement as Spring Boot stores it. severity is the label the user sees."""
+
+    id: str
+    metric: Metric | None = None
+    op: Op | None = None
+    value: float | None = None
+    unit: Unit | None = None
+    page: int = Field(gt=0)
+    severity: str
+
+
+class ScoreRequest(ApiModel):
+    dossier_id: str
+    requirements: list[ScoreRequirement] = Field(max_length=500)
+    facts: list[Fact] = Field(max_length=500)
+
+
+class ScoreResponse(BaseModel):
+    dossier_id: str
+    results: list[RuleResult]
+    conclusion: Conclusion
