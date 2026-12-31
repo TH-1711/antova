@@ -1,6 +1,7 @@
 package vn.antova.forecast.service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,12 @@ public class BidService {
         return bidLogic.findByTender(user.companyId(), tenderId).map(this::toResponse).stream().toList();
     }
 
+    /** Như listByTender, nhưng khóa dòng bid tới hết transaction của người gọi. */
+    public Optional<BidResponse> lockByTender(CurrentUser user, UUID tenderId) {
+        return bidLogic.findByTender(user.companyId(), tenderId)
+                .map(bid -> toResponse(bidLogic.lock(user.companyId(), bid.getId())));
+    }
+
     @Transactional(readOnly = true)
     public BidResponse get(CurrentUser user, UUID id) {
         return toResponse(bidLogic.get(user.companyId(), id));
@@ -60,6 +67,7 @@ public class BidService {
 
     private static BidResponse toResponse(Bid bid, TenderResponse tender) {
         var next = bid.getStatus().next().stream().map(Enum::name).toList();
-        return new BidResponse(bid.getId(), tender, bid.getStatus().name(), next, bid.getUpdatedAt());
+        return new BidResponse(bid.getId(), tender, bid.getStatus().name(), next,
+                bid.getStatus().locksDossier(), bid.getUpdatedAt());
     }
 }

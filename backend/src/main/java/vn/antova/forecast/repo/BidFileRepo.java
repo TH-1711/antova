@@ -1,0 +1,37 @@
+package vn.antova.forecast.repo;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import vn.antova.common.persistence.BaseRepo;
+import vn.antova.forecast.dto.BidFileResponse;
+import vn.antova.forecast.entity.BidFile;
+
+@Transactional(propagation = Propagation.MANDATORY)
+public interface BidFileRepo extends BaseRepo<BidFile, UUID> {
+
+    Optional<BidFile> findByIdAndCompanyIdAndBidId(UUID id, UUID companyId, UUID bidId);
+
+    Optional<BidFile> findByCompanyIdAndBidIdAndFileName(UUID companyId, UUID bidId, String fileName);
+
+    long countByCompanyIdAndBidId(UUID companyId, UUID bidId);
+
+    /** Không lấy cột content. Số dòng đã bị chặn bởi BidFileLogic.MAX_FILES. */
+    @Query("""
+            select new vn.antova.forecast.dto.BidFileResponse(
+                f.id, f.fileName, f.contentType, f.sizeBytes, f.uploadedAt)
+            from BidFile f
+            where f.companyId = :companyId and f.bidId = :bidId
+            order by f.fileName, f.id
+            """)
+    List<BidFileResponse> listInfo(UUID companyId, UUID bidId);
+
+    /** Xóa thẳng, không nạp nội dung file lên trước. Trả số dòng đã xóa. */
+    @Modifying
+    @Query("delete from BidFile f where f.id = :id and f.companyId = :companyId and f.bidId = :bidId")
+    int deleteOwned(UUID id, UUID companyId, UUID bidId);
+}
