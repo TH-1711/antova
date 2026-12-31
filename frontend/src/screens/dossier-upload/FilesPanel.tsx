@@ -27,7 +27,7 @@ export function FilesPanel({ tenderId }: { tenderId: string }) {
           action={<LinkButton to={`/tenders/${tenderId}`}>Về trang chi tiết gói thầu</LinkButton>}
         />
       )}
-      {data && data.length > 0 && <BidFiles bid={data[0]} tenderId={tenderId} />}
+      {data?.[0] && <BidFiles bid={data[0]} tenderId={tenderId} />}
     </Panel>
   );
 }

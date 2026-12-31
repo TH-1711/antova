@@ -14,7 +14,7 @@ const STYLES = {
 
 function stateOf(at: number, current: number): keyof typeof STYLES {
   if (at === current) return 'current';
-  if (STAGES[at].unbuilt) return 'unbuilt';
+  if (STAGES[at]?.unbuilt) return 'unbuilt';
   return at < current ? 'done' : 'next';
 }
 
