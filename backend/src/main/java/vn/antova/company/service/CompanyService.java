@@ -22,6 +22,17 @@ public class CompanyService {
     }
 
     @Transactional(readOnly = true)
+    public CompanyResponse findByInviteCode(String inviteCode) {
+        return toResponse(companyLogic.findByInviteCode(inviteCode));
+    }
+
+    /** Ai được xem mã là việc của bên gọi, nên mã không nằm trong CompanyResponse. */
+    @Transactional(readOnly = true)
+    public String inviteCode(UUID id) {
+        return companyLogic.get(id).getInviteCode();
+    }
+
+    @Transactional(readOnly = true)
     public CompanyResponse get(UUID id) {
         return toResponse(companyLogic.get(id));
     }

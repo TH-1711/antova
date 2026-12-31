@@ -1,6 +1,8 @@
 package vn.antova.company.logic;
 
+import java.util.Locale;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,15 @@ public class CompanyLogic {
 
     public Company create(String name) {
         return companyRepo.save(new Company(name.strip()));
+    }
+
+    /** Mã sai kiểu gì cũng báo một lời, để không dò được mã gần đúng. */
+    public Company findByInviteCode(String inviteCode) {
+        // Người dùng hay dán kèm dấu cách, gạch nối hoặc gõ chữ thường.
+        var code = inviteCode.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
+        return companyRepo.findByInviteCode(code)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "invalid_invite_code",
+                        "Mã mời không đúng. Kiểm tra lại với quản trị viên của công ty."));
     }
 
     public Company get(UUID id) {

@@ -1,6 +1,8 @@
 package vn.antova.account.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -20,9 +22,13 @@ public class AppUser {
     private String email;
     private String passwordHash;
 
+    @Enumerated(EnumType.STRING)
+    private Role role;
+
     protected AppUser() {}
 
-    public AppUser(UUID companyId, String fullName, String email, String passwordHash) {
+    public AppUser(UUID companyId, Role role, String fullName, String email, String passwordHash) {
+        this.role = role;
         this.companyId = companyId;
         this.fullName = fullName;
         this.email = email;
@@ -47,5 +53,9 @@ public class AppUser {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    public Role getRole() {
+        return role;
     }
 }

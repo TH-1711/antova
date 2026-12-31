@@ -6,7 +6,7 @@ const NAV = [
   { to: '/tovabot', label: 'TovaBot', icon: 'bot' },
   { to: '/tenders', label: 'Thông tin thầu', icon: 'file' },
   { to: '/bids', label: 'Quản lý dự thầu', icon: 'clipboard' },
-  { to: '/company', label: 'Năng lực công ty', icon: 'building' },
+  { to: '/company', label: 'Năng lực công ty', icon: 'building', adminOnly: true },
   { to: '/risk-radar', label: 'Radar Rủi Ro', icon: 'radar' },
   { to: '/ai-hub', label: 'AI Hub', icon: 'network' },
 ] as const;
@@ -15,12 +15,18 @@ export function GuestOnly() {
   return useSession() ? <Navigate to="/tenders" replace /> : <Outlet />;
 }
 
+/** Chỉ để giao diện không mời vào chỗ máy chủ sẽ trả 403. Quyền thật kiểm ở backend. */
+export function AdminOnly() {
+  return useSession()?.user.role === 'ADMIN' ? <Outlet /> : <Navigate to="/tenders" replace />;
+}
+
 export function SignedInLayout() {
   const session = useSession();
   if (!session) return <Navigate to="/login" replace />;
+  const nav = NAV.filter((item) => !('adminOnly' in item) || session.user.role === 'ADMIN');
   return (
     <AppShell
-      nav={NAV}
+      nav={nav}
       userName={session.user.fullName}
       companyName={session.user.companyName}
       onSignOut={signOut}
