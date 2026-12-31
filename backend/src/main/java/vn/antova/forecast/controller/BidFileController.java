@@ -26,6 +26,7 @@ import vn.antova.forecast.dto.BidFileResponse;
 import vn.antova.forecast.service.BidFileService;
 
 /** File hồ sơ dự thầu. ADMIN và STAFF đều dùng được. */
+// TODO: file mới chỉ được lưu, bước chấm chưa đọc nội dung. Giao diện đang ghi rõ điều này.
 @RestController
 @RequestMapping("/api/v1/bids/{bidId}/files")
 public class BidFileController {
