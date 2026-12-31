@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from app.etl.smart_reader import SmartReader
+from app.clients.smart_reader import SmartReaderClient
 from app.model.document import DocumentError, DocumentPages
 from app.service.document_service import MAX_BYTES, read_pdf
 
@@ -23,7 +23,7 @@ async def pdf_body(request: Request) -> bytes:
     return bytes(content)
 
 
-def get_smart_reader(request: Request) -> SmartReader | None:
+def get_smart_reader(request: Request) -> SmartReaderClient | None:
     """None when no VNPT keys are set."""
     return request.app.state.smart_reader
 
@@ -31,7 +31,7 @@ def get_smart_reader(request: Request) -> SmartReader | None:
 @router.post("/pages", response_model=DocumentPages, openapi_extra=PDF_BODY)
 def create_pages(
     content: Annotated[bytes, Depends(pdf_body)],
-    smart_reader: Annotated[SmartReader | None, Depends(get_smart_reader)],
+    smart_reader: Annotated[SmartReaderClient | None, Depends(get_smart_reader)],
 ) -> DocumentPages | JSONResponse:
     try:
         return read_pdf(content, smart_reader)

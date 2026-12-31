@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Mọi lỗi trả về cùng một dạng {"error": {code, message, details}}, không lộ chi tiết bên trong. */
@@ -31,6 +33,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(ErrorResponse.of("conflict", "Dữ liệu bị trùng hoặc không còn hợp lệ."));
     }
 
+    /** Gọi endpoint tải file mà không gửi multipart, hoặc phần bao bị hỏng. */
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<ErrorResponse> handleMultipart(MultipartException e) {
+        return ResponseEntity.badRequest()
+                .body(ErrorResponse.of("bad_request", "Yêu cầu tải file không hợp lệ."));
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
         LOG.error("Lỗi chưa xử lý", e);
@@ -46,6 +55,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .toList();
         return ResponseEntity.badRequest()
                 .body(ErrorResponse.of("validation_error", "Thông tin nhập chưa hợp lệ.", details));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        var error = ApiException.fileTooLarge();
+        return ResponseEntity.status(error.status())
+                .body(ErrorResponse.of(error.code(), error.getMessage()));
     }
 
     @Override

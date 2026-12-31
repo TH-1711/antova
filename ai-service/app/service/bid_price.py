@@ -3,7 +3,7 @@
 import re
 import unicodedata
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.core.words import fold, words
 from app.service.numbers import find_numbers
@@ -52,4 +52,15 @@ def find_bid_prices(text: str, public: Iterable[str] = ()) -> list[BidPrice]:
                 continue
             lead = re.sub(r"\d[\d.,]*", "…", text[slice(*match.span("lead"))])
             found.setdefault((start, end), BidPrice(start, end, " ".join(lead.split())))
-    return sorted(found.values(), key=lambda price: price.start)
+    return _without_overlap(found.values())
+
+
+def _without_overlap(prices: Iterable[BidPrice]) -> list[BidPrice]:
+    """Two patterns may find parts of the same amount. Joined, so a caller can cut every span out of the text."""
+    joined: list[BidPrice] = []
+    for price in sorted(prices, key=lambda price: (price.start, -price.end)):
+        if joined and price.start < joined[-1].end:
+            joined[-1] = replace(joined[-1], end=max(joined[-1].end, price.end))
+        else:
+            joined.append(price)
+    return joined

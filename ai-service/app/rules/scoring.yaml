@@ -1,0 +1,8 @@
+# Từ vựng khi đọc giấy tờ công ty để chấm hồ sơ. Cách viết như app/rules/guardrail.yaml.
+
+company_reading:
+  words:
+    WORDS_FOREIGN_MONEY: 'usd|eur|jpy|cny|đô la|đô la mỹ|euro|yên|nhân dân tệ'
+    WORDS_COUNTED_FROM: 'kể từ'
+    WORDS_CLOSING: 'đóng thầu'
+    WORDS_TENDER_CODE: 'ib\d{10}'

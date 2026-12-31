@@ -109,8 +109,8 @@ def _plain_numbers(text: str) -> list[Number]:
         kind, factor = _unit(unit)
         after = text[match.end():].lstrip(" ")[:1]
         found.append(Number(
-            text=" ".join(match[0].split()), key=(kind, _plain(value * factor)),
-            bare=("alone", _plain(value)) if unit else None, alone=not unit and not after.isalpha(),
+            text=" ".join(match[0].split()), key=(kind, plain(value * factor)),
+            bare=("alone", plain(value)) if unit else None, alone=not unit and not after.isalpha(),
         ))
         right = match
     return found[::-1]
@@ -153,7 +153,8 @@ def _unit(text: str | None) -> tuple[str, int]:
     return next(matches, ("", 1))
 
 
-def _plain(value: Decimal) -> str:
+def plain(value: Decimal) -> str:
+    """Without exponent or trailing zeros, so equal amounts give equal text."""
     return f"{value.normalize():f}"
 
 

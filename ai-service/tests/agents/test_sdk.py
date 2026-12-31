@@ -16,7 +16,7 @@ from app.drafts.agent import OWNED
 from app.model.problem import Problem, ProblemCode
 from app.model.run import FailureCode, RunError, RunErrorCode, TaskView, UserReply
 from app.requirements.criteria import Group
-from app.service import worker
+from app.agents import worker
 from tests.agents.helpers import RecordingLlm, StubbornLlm, sample, work
 
 NO_CONTRACTS = [fact for fact in sample()["facts"] if fact["kind"] not in ("FINANCE", "CONTRACT")]

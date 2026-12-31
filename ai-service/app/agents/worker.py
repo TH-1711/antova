@@ -14,14 +14,12 @@ from langgraph.types import interrupt
 from pydantic import JsonValue, TypeAdapter
 
 from app.agents.agent import Agent, Ask, Task
-from app.drafts.agent import allowed_questions
+from app.drafts.agent import allowed_questions, citations, numbered
 from app.drafts.schemas import (
     AgentOutput,
     AgentTask,
     AskingOutput,
     Brief,
-    NumberedContext,
-    NumberedRequirement,
     PreviousDraft,
     PreviousIssue,
 )
@@ -114,7 +112,7 @@ def write(kit: Kit, state: TaskState) -> Update:
     can_ask = not state.asked and state.writes == 0
     data = WriteTask(
         kind=agent.section,
-        context=_numbered(state.context),
+        context=numbered(state.context),
         brief=Brief(preferences=state.notes, can_ask=can_ask, previous=_previous(state)),
         tool_results=state.tool_results,
         answers=state.answers,
@@ -123,7 +121,7 @@ def write(kit: Kit, state: TaskState) -> Update:
     asked = output.missing if isinstance(output, AskingOutput) else []
     return {
         "content": output.content,
-        "citations": _citations(output.used_requirements, state.context),
+        "citations": citations(output.used_requirements, state.context),
         "questions": allowed_questions(agent.section, asked, state.context),
         "writes": state.writes + 1,
         "calls": state.calls + 1,
@@ -193,20 +191,3 @@ def _previous(state: TaskState) -> PreviousDraft | None:
         return None
     issues = [PreviousIssue(level=problem.level, text=problem_text(problem)) for problem in state.problems]
     return PreviousDraft(content=state.content, issues=issues, note=state.note)
-
-
-def _numbered(context: BidContext) -> NumberedContext:
-    requirements = [
-        NumberedRequirement(number=number, **requirement.model_dump())
-        for number, requirement in enumerate(context.requirements, 1)
-    ]
-    return NumberedContext(tender=context.tender, requirements=requirements, capabilities=context.capabilities)
-
-
-def _citations(used: list[int], context: BidContext) -> list[Citation]:
-    """Pages and quotes come from the requirements, so the model has no room to invent them."""
-    return [
-        Citation(page=requirement.page, quote=requirement.quote)
-        for number, requirement in enumerate(context.requirements, 1)
-        if number in used
-    ]

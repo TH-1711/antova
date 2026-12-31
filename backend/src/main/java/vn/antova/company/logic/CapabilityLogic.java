@@ -34,14 +34,18 @@ public class CapabilityLogic {
     }
 
     public Capability create(UUID companyId, String kindName, CapabilityRequest request) {
-        var kind = parseKind(kindName);
+        var capability = newItem(companyId, parseKind(kindName));
+        describe(capability, request);
+        return capabilityRepo.save(capability);
+    }
+
+    /** Mục mới chưa lưu. Chỉ số và mục thường dùng chung giới hạn của nhóm. */
+    Capability newItem(UUID companyId, CapabilityKind kind) {
         if (capabilityRepo.countByCompanyIdAndKind(companyId, kind) >= MAX_PER_KIND) {
             throw new ApiException(HttpStatus.CONFLICT, "capability_limit",
                     "Mỗi nhóm năng lực có tối đa 100 mục. Xóa bớt mục cũ rồi thêm lại.");
         }
-        var capability = new Capability(companyId, kind);
-        describe(capability, request);
-        return capabilityRepo.save(capability);
+        return new Capability(companyId, kind);
     }
 
     public Capability update(UUID companyId, UUID id, CapabilityRequest request) {
@@ -54,7 +58,7 @@ public class CapabilityLogic {
         capabilityRepo.delete(get(companyId, id));
     }
 
-    private Capability get(UUID companyId, UUID id) {
+    Capability get(UUID companyId, UUID id) {
         return capabilityRepo.findByIdAndCompanyId(id, companyId)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy mục năng lực."));
     }
@@ -64,7 +68,7 @@ public class CapabilityLogic {
         capability.describe(r.name().strip(), detail, r.amount(), r.expiresOn());
     }
 
-    private static CapabilityKind parseKind(String kind) {
+    static CapabilityKind parseKind(String kind) {
         try {
             return CapabilityKind.valueOf(kind);
         } catch (IllegalArgumentException e) {

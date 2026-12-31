@@ -8,8 +8,8 @@ from pdfminer.pdfdocument import PDFPasswordIncorrect
 from pdfplumber.utils.exceptions import PdfminerException
 
 from app.core.text import text
-from app.etl.reader import read_document
-from app.etl.smart_reader import SmartReader
+from app.clients.smart_reader import SmartReaderClient
+from app.etl.reader import DamagedPdf, read_document
 from app.model.document import DocumentError, DocumentErrorCode, DocumentPages, UnreadReason
 
 LOG = logging.getLogger(__name__)
@@ -23,7 +23,7 @@ ANSWER_SECONDS = 55
 HEADER_BYTES = 1024
 
 
-def read_pdf(content: bytes, smart_reader: SmartReader | None = None) -> DocumentPages:
+def read_pdf(content: bytes, smart_reader: SmartReaderClient | None = None) -> DocumentPages:
     if len(content) > MAX_BYTES:
         raise DocumentError(DocumentErrorCode.FILE_TOO_LARGE, limit=MAX_MEGABYTES)
     if b"%PDF-" not in content[:HEADER_BYTES]:
@@ -40,6 +40,8 @@ def read_pdf(content: bytes, smart_reader: SmartReader | None = None) -> Documen
         locked = bool(error.args) and isinstance(error.args[0], PDFPasswordIncorrect)
         code = DocumentErrorCode.PASSWORD_REQUIRED if locked else DocumentErrorCode.NOT_A_PDF
         raise DocumentError(code) from error
+    except DamagedPdf as error:
+        raise DocumentError(DocumentErrorCode.NOT_A_PDF) from error
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
     _require_text(result)

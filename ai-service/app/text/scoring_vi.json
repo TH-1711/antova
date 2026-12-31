@@ -13,8 +13,5 @@
   "reading.UNKNOWN_FILE": "Không có file {file} trong hồ sơ.",
   "reading.VALUE_NOT_IN_QUOTE": "Con số {value} không có trong câu trích.",
   "reading.VALUE_MISSING": "Không đọc được con số.",
-  "WORDS_FOREIGN_MONEY": "usd|eur|jpy|cny|đô la|đô la mỹ|euro|yên|nhân dân tệ",
-  "WORDS_COUNTED_FROM": "kể từ",
-  "WORDS_CLOSING": "đóng thầu",
-  "WORDS_TENDER_CODE": "ib\\d{10}"
+  "reading.VERDICT_MISSING": "Không đọc được giấy tờ đã đáp ứng hay chưa."
 }

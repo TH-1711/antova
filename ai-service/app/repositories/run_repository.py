@@ -49,7 +49,7 @@ class RunRepository(Protocol):
     def save_closing(self, run_id: UUID, company_id: UUID, closing_at: datetime) -> None: ...
 
     def claim_task(
-        self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus = TaskStatus.WAITING_USER,
+        self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus,
     ) -> bool:
         """To RUNNING in one step, if the task still has the status that was seen. Only one of two equal replies gets True."""
 
@@ -128,7 +128,7 @@ class PostgresRuns:
             )
 
     def claim_task(
-        self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus = TaskStatus.WAITING_USER,
+        self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus,
     ) -> bool:
         try:
             with self._pool.connection() as connection:
@@ -190,7 +190,7 @@ class MemoryRuns:
                 self._runs[run_id] = replace(run, closing_at=closing_at)
 
     def claim_task(
-        self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus = TaskStatus.WAITING_USER,
+        self, run_id: UUID, company_id: UUID, agent: str, version: int, seen: TaskStatus,
     ) -> bool:
         with self._lock:
             task = self._tasks.get((run_id, agent))

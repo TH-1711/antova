@@ -29,13 +29,13 @@ MAX_QUESTIONS = 10
 
 def write_with_brief(request: DraftRequest, brief: Brief, llm: Llm) -> DraftResult:
     context = request.context
-    task = AgentTask(kind=request.kind, context=_numbered(context), brief=brief)
+    task = AgentTask(kind=request.kind, context=numbered(context), brief=brief)
     output = llm.ask(_instructions(request.kind, brief), task, AskingOutput if brief.can_ask else AgentOutput)
     asked = output.missing if isinstance(output, AskingOutput) else []
     return DraftResult(
         mode="API",
         content=output.content,
-        citations=_citations(output.used_requirements, context),
+        citations=citations(output.used_requirements, context),
         missing=allowed_questions(request.kind, asked, context),
     )
 
@@ -59,7 +59,8 @@ def _instructions(kind: DraftKind, brief: Brief) -> str:
     return "".join(parts).strip()
 
 
-def _numbered(context: BidContext) -> NumberedContext:
+def numbered(context: BidContext) -> NumberedContext:
+    """Mô hình chỉ vào yêu cầu bằng số thứ tự, không chép lại trang và câu trích."""
     return NumberedContext(
         tender=context.tender,
         requirements=[
@@ -70,7 +71,7 @@ def _numbered(context: BidContext) -> NumberedContext:
     )
 
 
-def _citations(used: list[int], context: BidContext) -> list[Citation]:
+def citations(used: list[int], context: BidContext) -> list[Citation]:
     """Trang và câu trích lấy từ yêu cầu gốc, mô hình không có chỗ để bịa. Số ngoài danh sách thì bỏ."""
     numbers = set(used)
     return [
