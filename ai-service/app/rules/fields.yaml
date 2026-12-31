@@ -1,0 +1,9 @@
+# Chỉ số của yêu cầu trong HSMT ứng với mã field trong kho năng lực. Chỉ số không có ở đây thì "chưa rõ".
+# TODO: mã field chưa được thống nhất với màn nhập năng lực (M2-27). Chỉ contract.similar_value đã được nêu.
+# Bảo đảm dự thầu và hiệu lực E-HSDT thuộc về từng gói, kho năng lực chưa ghi được gói nào, nên không có ở đây.
+metrics:
+  avg_revenue: finance.avg_revenue
+  net_worth: finance.net_worth
+  similar_contract_value: contract.similar_value
+  similar_contract_count: contract.similar_count
+  key_personnel_count: personnel.key_count

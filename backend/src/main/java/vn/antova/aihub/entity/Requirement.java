@@ -1,5 +1,6 @@
 package vn.antova.aihub.entity;
 
+import java.math.BigDecimal;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -31,6 +32,10 @@ public class Requirement {
     private boolean edited;
     private String originalName;
     private String originalCondition;
+    private String metric;
+    private String op;
+    private BigDecimal thresholdValue;
+    private String thresholdUnit;
 
     protected Requirement() {}
 
@@ -41,6 +46,19 @@ public class Requirement {
         this.pageNumber = pageNumber;
         this.quote = quote;
         this.severity = severity;
+    }
+
+    /** Ngưỡng AI đọc cùng điều kiện. */
+    public void measure(String metric, String op, BigDecimal value, String unit) {
+        this.metric = metric;
+        this.op = op;
+        this.thresholdValue = value;
+        this.thresholdUnit = unit;
+    }
+
+    /** Người dùng sửa điều kiện thì ngưỡng AI đọc không còn đúng với nội dung đang hiện. */
+    public boolean isThresholdCurrent() {
+        return !edited || Texts.clean(originalCondition).equals(Texts.clean(condition));
     }
 
     /** Ô null giữ nguyên. Đã sửa một lần thì giữ dấu đã sửa, kể cả khi bỏ xác nhận. */
@@ -71,6 +89,22 @@ public class Requirement {
             originalCondition = condition;
             edited = true;
         }
+    }
+
+    public String getMetric() {
+        return metric;
+    }
+
+    public String getOp() {
+        return op;
+    }
+
+    public BigDecimal getThresholdValue() {
+        return thresholdValue;
+    }
+
+    public String getThresholdUnit() {
+        return thresholdUnit;
     }
 
     public UUID getId() {
