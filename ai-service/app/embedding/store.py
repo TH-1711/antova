@@ -1,0 +1,163 @@
+"""Keeps the clauses and references of a tender between requests, and a trace of each answer.
+
+The stored index is a copy, never the source. An answer uses it only when it was built from exactly the pages
+that came with the question, by the splitter that runs now. Anything else is built again from those pages.
+"""
+
+import hashlib
+import logging
+import math
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from threading import Lock
+from typing import Protocol
+from uuid import UUID
+
+import psycopg
+
+from app.embedding.graph import Graph, build_graph
+from app.etl.tidy import tidy_pages
+from app.shared import Mode, Page
+
+LOG = logging.getLogger(__name__)
+Vectors = dict[str, list[float]]
+# Changed whenever etl/clauses.py or etl/links.py cut or link differently, so older indexes are built again.
+SPLITTER = "1"
+
+
+@dataclass(frozen=True)
+class Trace:
+    """What one answer read and quoted, as clause keys and flags. Never the question or text of the tender."""
+
+    company_id: UUID
+    tender_id: UUID
+    feature: str
+    mode: Mode
+    clauses_searched: int
+    sent: tuple[str, ...]
+    cited: tuple[str, ...]
+    flags: tuple[str, ...]
+    seconds: float
+
+
+class IndexStore(Protocol):
+    def load(self, company_id: UUID, tender_id: UUID, digest: str) -> Graph | None:
+        """The stored graph of a tender, or None when none was stored from pages with this digest."""
+
+    def save(self, company_id: UUID, tender_id: UUID, digest: str, graph: Graph) -> None:
+        """Replaces what was stored for this tender of this company."""
+
+    def save_trace(self, trace: Trace) -> None: ...
+
+    def save_vectors(self, company_id: UUID, tender_id: UUID, digest: str, model: str, vectors: Vectors) -> None:
+        """The vector of each clause of a stored tender, by clause id. Nothing happens when the tender is not stored."""
+
+    def nearest(
+        self, company_id: UUID, tender_id: UUID, digest: str, model: str, query: list[float], limit: int,
+    ) -> list[str]:
+        """Clause ids of a stored tender, nearest to the query first. Empty when it has no vectors of this model."""
+
+
+def clean(pages: list[Page]) -> list[Page]:
+    """Tidy text, with the scan mark kept: the explanation needs it."""
+    return [
+        Page(page=page.page, text=tidy.text, scanned=page.scanned)
+        for page, tidy in zip(pages, tidy_pages(pages), strict=True)
+    ]
+
+
+def digest_of(pages: list[Page]) -> str:
+    """The same pages give the same digest, whatever order the fields of the request came in."""
+    digest = hashlib.sha256(SPLITTER.encode())
+    for page in pages:
+        digest.update(f"\x00{page.page}\x00{int(page.scanned)}\x00{page.text}".encode())
+    return digest.hexdigest()
+
+
+def indexed(store: IndexStore, company_id: UUID, tender_id: UUID, pages: list[Page]) -> Graph:
+    """The graph of these pages: the stored one when it was built from exactly them, else built and stored now."""
+    digest = digest_of(pages)
+    graph = store.load(company_id, tender_id, digest)
+    if graph is None:
+        graph = build_graph(clean(pages))
+        store.save(company_id, tender_id, digest, graph)
+    return graph
+
+
+def graph_for_answer(store: IndexStore, company_id: UUID | None, tender_id: UUID | None, pages: list[Page]) -> Graph:
+    """Like indexed, but an answer never waits on the store: no ids or a database error means built in memory."""
+    if company_id is None or tender_id is None:
+        return build_graph(clean(pages))
+    try:
+        return indexed(store, company_id, tender_id, pages)
+    except psycopg.Error as error:
+        LOG.warning("The index could not be read or written, the tender was split in memory: %s", type(error).__name__)
+        return build_graph(clean(pages))
+
+
+def record(store: IndexStore, trace: Trace) -> None:
+    """A lost trace must not cost the user the answer."""
+    try:
+        store.save_trace(trace)
+    except psycopg.Error as error:
+        LOG.warning("The trace of an answer could not be saved: %s", type(error).__name__)
+
+
+class MemoryIndex:
+    """Same behavior without a database. Everything is lost when the process stops."""
+
+    def __init__(self) -> None:
+        self._graphs: dict[tuple[UUID, UUID], tuple[str, Graph]] = {}
+        self._vectors: dict[tuple[UUID, UUID, str, str], Vectors] = {}
+        self.traces: list[Trace] = []
+        self._lock = Lock()
+
+    def load(self, company_id: UUID, tender_id: UUID, digest: str) -> Graph | None:
+        with self._lock:
+            stored = self._graphs.get((company_id, tender_id))
+        return stored[1] if stored and stored[0] == digest else None
+
+    def save(self, company_id: UUID, tender_id: UUID, digest: str, graph: Graph) -> None:
+        with self._lock:
+            self._graphs[company_id, tender_id] = (digest, graph)
+            # Vectors belong to the pages they were made from, as the rows in Postgres go with their document.
+            for key in [key for key in self._vectors if key[:2] == (company_id, tender_id) and key[2] != digest]:
+                del self._vectors[key]
+
+    def save_trace(self, trace: Trace) -> None:
+        with self._lock:
+            self.traces.append(trace)
+
+    def save_vectors(self, company_id: UUID, tender_id: UUID, digest: str, model: str, vectors: Vectors) -> None:
+        if self.load(company_id, tender_id, digest) is not None:
+            with self._lock:
+                self._vectors[company_id, tender_id, digest, model] = vectors
+
+    def nearest(
+        self, company_id: UUID, tender_id: UUID, digest: str, model: str, query: list[float], limit: int,
+    ) -> list[str]:
+        with self._lock:
+            vectors = self._vectors.get((company_id, tender_id, digest, model), {})
+        ranked = sorted(vectors, key=lambda key: -_cosine(vectors[key], query))
+        return ranked[:limit]
+
+
+def _cosine(left: list[float], right: list[float]) -> float:
+    dot = sum(a * b for a, b in zip(left, right, strict=True))
+    size = math.sqrt(sum(a * a for a in left)) * math.sqrt(sum(b * b for b in right))
+    return dot / size if size else 0.0
+
+
+@contextmanager
+def open_index(url: str | None) -> Iterator[IndexStore]:
+    """Without a database the index lives in memory, so a tender is split again after a restart."""
+    if not url:
+        yield MemoryIndex()
+        return
+    # Imported here because postgres_store imports this module.
+    from app.core.db import open_pool
+    from app.embedding.postgres_store import MAX_CONNECTIONS, PostgresIndex
+
+    with open_pool(url, MAX_CONNECTIONS) as pool:
+        yield PostgresIndex(pool)

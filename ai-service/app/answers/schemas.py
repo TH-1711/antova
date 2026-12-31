@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import Field
 
 from app.embedding.trace import Explanation
@@ -8,6 +10,9 @@ class AnswerRequest(ApiModel):
     question: str = Field(min_length=1, max_length=1000)
     context: BidContext
     pages: list[Page] = []
+    # Sent by a backend that knows the index. With both, the clauses of the tender are kept between questions.
+    company_id: UUID | None = None
+    tender_id: UUID | None = None
 
 
 class AnswerOutput(ApiModel):

@@ -94,6 +94,11 @@ def explain(found: Retrieval, citations: Sequence[Citation], answer: str = "") -
     )
 
 
+def cited_ids(found: Retrieval, citations: Sequence[Citation]) -> list[str]:
+    """The clauses a citation quotes, by their id in the tender."""
+    return [hit.clause.id for hit in found.hits if _quoted_parts(hit, citations)]
+
+
 def _quoted_parts(hit: Hit, citations: Sequence[Citation]) -> list[Page]:
     """The pages of this clause that a citation quotes, on the page the citation names."""
     return [

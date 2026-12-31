@@ -10,6 +10,7 @@ DEFAULT_MODEL = "claude-opus-5-6"
 DEFAULT_REWRITE_MODEL = "claude-haiku-5-5"
 TOVABOT_MODELS = ("claude", "smartbot")
 TOVABOT_SEARCHES = ("pages", "clauses")
+DEFAULT_EMBEDDER_MODEL = "BAAI/bge-m3"
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,9 @@ class Settings:
     smartbot: SmartBotKeys | None = None
     # TovaBot searches clause by clause, follows the references between them and explains what it read.
     clause_search: bool = False
+    # Where the embedding model answers, in our own network. Empty: the search uses words and references only.
+    embedder_url: str = ""
+    embedder_model: str = DEFAULT_EMBEDDER_MODEL
 
 
 def load_smart_reader_keys(env: Mapping[str, str] = os.environ) -> SmartReaderKeys | None:
@@ -72,6 +76,8 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         rewrite_model=env.get("ANTOVA_LLM_REWRITE_MODEL", "").strip() or DEFAULT_REWRITE_MODEL,
         smartbot=_load_smartbot(env),
         clause_search=_load_search(env),
+        embedder_url=env.get("ANTOVA_EMBEDDER_URL", "").strip(),
+        embedder_model=env.get("ANTOVA_EMBEDDER_MODEL", "").strip() or DEFAULT_EMBEDDER_MODEL,
     )
     if settings.mode not in ("mock", "api"):
         raise RuntimeError("ANTOVA_AI_MODE chỉ nhận mock hoặc api.")

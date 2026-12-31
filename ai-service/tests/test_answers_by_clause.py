@@ -134,10 +134,20 @@ def test_a_quote_from_an_earlier_requirement_is_still_accepted(by_clause: TestCl
     assert not any(passage["cited"] for passage in answer["explanation"]["evidence"])
 
 
-def test_sample_data_and_an_answer_without_a_source_behave_as_before(
-    by_clause: TestClient, use_llm, context: dict,
+def test_the_sample_answer_carries_a_real_explanation_because_the_search_needs_no_model(
+    by_clause: TestClient, context: dict,
 ) -> None:
-    assert set(by_clause.post("/v1/answers", json=body(context)).json()) == {"mode", "found", "answer", "citations"}
+    answer = by_clause.post("/v1/answers", json=body(context)).json()
+
+    assert (answer["mode"], answer["answer"][:5]) == ("MOCK", "[Mẫu]")
+    assert answer["explanation"]["scope"]["clausesSearched"] > 11
+    assert {17, 18, 20, 40} <= {page for passage in answer["explanation"]["evidence"] for page in passage["pages"]}
+    # The sample quotes an earlier requirement, not a clause that was searched.
+    assert not any(passage["cited"] for passage in answer["explanation"]["evidence"])
+    assert "explanation" not in by_clause.post("/v1/answers", json=body(context) | {"pages": []}).json()
+
+
+def test_an_answer_without_a_source_is_refused_as_before(by_clause: TestClient, use_llm, context: dict) -> None:
     use_llm({"found": True, "answer": ANSWER, "citations": []})
     assert by_clause.post("/v1/answers", json=body(context)).status_code == 502
 

@@ -119,6 +119,28 @@ So chữ không hiểu lời nói thường, nên HSMT dài hơn mức đó thì
 - **Đã đo:** HSMT mẫu 171 trang ra 317 điều khoản và 116 quan hệ. Với bốn câu hỏi về bảo đảm dự thầu, cách này lấy đủ bốn điều khoản liên quan ở cả bốn câu, còn tìm theo trang lần nào cũng thiếu trang 40. Phép đo đó không có bước viết lại câu hỏi.
 - **Đã thử với SmartBot thật (31/12/2026):** 10 câu tự đặt trên HSMT mẫu (`seed/tovabot/cau_hoi.json`, chưa được người soát), mỗi câu hai lượt, có bước viết lại câu hỏi. Tìm theo trang đúng 7 câu ở cả ba lần đo. Tìm theo điều khoản đúng 8 câu lúc đầu, và 9 tới 10 câu sau khi xếp dòng E-CDNT ngay sau mục của nó và dặn mô hình đọc dòng đó. Câu còn chập chờn là câu mà giá trị nằm ở E-TBMT, khi đó cờ `VALUE_LEFT_BLANK` được gắn. Mười câu là quá ít để nói cách nào chính xác hơn, và chưa đo trên bộ 19 câu của TovaBot. Đo lại bằng `.venv/bin/python -m app.pipeline.tovabot <hsmt.pdf> ../seed/tovabot/cau_hoi.json --runs 2`.
 
+### Chỉ mục HSMT
+
+`POST /v1/document-indexes` nhận `companyId`, `tenderId`, `pages`, cắt và nối HSMT rồi lưu lại. Lệnh không gọi mô hình, nên chạy giống nhau ở `mock` và `api`.
+
+- **Lưu ở đâu:** schema `ai` của PostgreSQL khi có `ANTOVA_AI_DATABASE_URL` (bảng `ai.document`, `ai.node`, `ai.edge`, `ai.trace`, dịch vụ tự tạo). Không có biến này thì giữ trong bộ nhớ và mất khi tắt dịch vụ.
+- **Chỉ mục là bản sao, không phải bản gốc.** `POST /v1/answers` nhận thêm `companyId` và `tenderId` (tùy chọn). Câu trả lời chỉ dùng chỉ mục khi nó được dựng từ đúng các trang gửi kèm câu hỏi, so bằng mã băm nội dung. Khác thì cắt lại từ các trang đó và lưu đè. Nhờ vậy một lệnh nạp cũ về muộn không làm câu trả lời đọc bản cũ.
+- **Database lỗi** thì câu trả lời vẫn chạy bằng cách cắt trong bộ nhớ. Riêng lệnh nạp thì báo lỗi.
+- **Vết:** mỗi câu trả lời có `companyId` và `tenderId` ghi một dòng vào `ai.trace`: mã điều khoản đã gửi, mã điều khoản được dẫn, các cờ, thời gian tìm. Không ghi câu hỏi hay nội dung hồ sơ.
+- **Chế độ `mock`:** câu trả lời vẫn là mẫu, nhưng `explanation` là thật vì khâu tìm không cần mô hình.
+- **Đã đo trên HSMT mẫu 171 trang, PostgreSQL chạy trên máy:** nạp lần đầu 53 ms (317 điều khoản, 116 quan hệ), nạp lại cùng nội dung 14 ms, sau khi khởi động lại dịch vụ một câu hỏi đọc từ chỉ mục mất 37 ms ở chế độ `mock`.
+
+### Giải thích cho cảnh báo rủi ro
+
+`POST /v1/risk-scans` trả thêm `explanation` cho từng cảnh báo, do code dựng từ chính request:
+
+| Trường | Cho biết |
+|---|---|
+| `lossCase` | Ca trượt mà cảnh báo dựa vào, nguyên văn như backend gửi |
+| `requirement` | Yêu cầu có câu trích mà cảnh báo dẫn. Trống khi hai yêu cầu có cùng câu trích nên không phân biệt được |
+| `sameCategory` | Ca cũ có cùng lĩnh vực với gói thầu này không |
+| `checks` | Phần code đã kiểm: `LOSS_CASE_EXISTS`, `QUOTE_IN_REQUIREMENT`. Phần còn lại của cảnh báo là nhận định của mô hình |
+
 ### Trả lời bằng VNPT SmartBot
 
 Đặt `ANTOVA_LLM_TOVABOT=smartbot` và đủ bốn biến `ANTOVA_VNPT_SMARTBOT_*`. Thiếu biến nào thì dịch vụ không khởi động. Mã nằm ở `app/llm/smartbot.py`.

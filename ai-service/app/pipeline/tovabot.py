@@ -15,19 +15,24 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Lock
 from typing import Any
+from uuid import uuid4
 
 from pydantic import BaseModel
 
 from app.answers.schemas import AnswerRequest
 from app.answers.service import answer
 from app.config import Settings, load_settings, read_env
+from app.embedding.embedder import HttpEmbedder
+from app.embedding.search import ClauseSearch, Owner, index_clauses
+from app.embedding.store import MemoryIndex
 from app.errors import AiError
 from app.etl import reader
 from app.llm.client import Llm
 from app.llm.fallback import answering_model, claude_models, rewriting_model
 from app.shared import BidContext, Page, Tender
 
-SEARCHES = ("pages", "clauses")
+# How to search, and whose stored tender to read when the vectors vote.
+Way = tuple[ClauseSearch | None, Owner | None]
 TENDER = Tender(code="DO-THU", name="Gói thầu dùng để đo", investor="Chủ đầu tư", category="Hàng hóa")
 
 
@@ -80,23 +85,38 @@ def measure(pages: list[Page], questions: Sequence[Question], settings: Settings
         raise RuntimeError("Cần ANTOVA_LLM_TOVABOT=smartbot hoặc ANTOVA_AI_MODE=api để hỏi mô hình thật.")
     inner = rewriting_model(settings)
     rewriter = _SameRewrite(inner) if inner else None
+    searches = _searches(settings, pages)
     context = BidContext(tender=TENDER, requirements=[], capabilities=[])
     rows = []
     for run in range(1, runs + 1):
         for number, question in enumerate(questions, 1):
             request = AnswerRequest(question=question.question, context=context, pages=pages)
-            with ThreadPoolExecutor(len(SEARCHES)) as pool:
-                jobs = {name: pool.submit(_ask, model, rewriter, request, name == "clauses") for name in SEARCHES}
+            with ThreadPoolExecutor(len(searches)) as pool:
+                jobs = {name: pool.submit(_ask, model, rewriter, request, way) for name, way in searches.items()}
             for name, job in jobs.items():
                 rows.append({"run": run, "number": number, "search": name} | _grade(question, job.result()))
     return rows
 
 
-def _ask(model: Llm, rewriter: Llm | None, request: AnswerRequest, by_clause: bool) -> dict:
+def _searches(settings: Settings, pages: list[Page]) -> dict[str, Way]:
+    """Whole pages, clauses by words and references, and clauses with vectors when an embedder is configured."""
+    index = MemoryIndex()
+    ways: dict[str, Way] = {"pages": (None, None), "clauses": (ClauseSearch(index), None)}
+    if settings.embedder_url:
+        search, owner = ClauseSearch(index, HttpEmbedder(settings.embedder_url, settings.embedder_model)), (uuid4(), uuid4())
+        if index_clauses(search, owner, pages)[1]:
+            ways["vectors"] = (search, owner)
+    return ways
+
+
+def _ask(model: Llm, rewriter: Llm | None, request: AnswerRequest, way: Way) -> dict:
+    search, owner = way
+    if owner:
+        request = request.model_copy(update={"company_id": owner[0], "tender_id": owner[1]})
     recorder = _Recorder(model)
     started = time.monotonic()
     try:
-        row = answer(request, recorder, rewriter, by_clause).model_dump(mode="json")
+        row = answer(request, recorder, rewriter, search).model_dump(mode="json")
     except AiError as error:
         row = {"error": type(error).__name__, "message": error.message}
     return row | {"seconds": round(time.monotonic() - started, 1), "sent_pages": recorder.pages}
@@ -121,7 +141,8 @@ def _has_word(text: str, word: str) -> bool:
 
 def summary(rows: Sequence[dict]) -> str:
     """Counts per search. A question counts as right only when every run of it is right."""
-    return "\n".join(_line(name, [row for row in rows if row["search"] == name]) for name in SEARCHES)
+    names = dict.fromkeys(row["search"] for row in rows)
+    return "\n".join(_line(name, [row for row in rows if row["search"] == name]) for name in names)
 
 
 def _line(name: str, rows: Sequence[dict]) -> str:

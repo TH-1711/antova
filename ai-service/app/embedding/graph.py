@@ -38,6 +38,9 @@ class Graph:
     def clause(self, clause_id: str) -> Clause:
         return self.clauses[self._order[clause_id]]
 
+    def has(self, clause_id: str) -> bool:
+        return clause_id in self._order
+
     def position(self, clause_id: str) -> int:
         """Reading order, so a list of clauses can be shown the way the tender has them."""
         return self._order[clause_id]

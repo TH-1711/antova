@@ -28,7 +28,8 @@ _NAMED = re.compile(r"(?:m[ụu]c|e-\s?cdnt)\s+(\d+(?:\.\d+)*)(?:\s+ch[ưu][ơo]
 _NUMBERED_CHAPTERS = (INSTRUCTIONS_CHAPTER, DATA_SHEET_CHAPTER)
 
 # ALL: the tender is short and was sent whole. NUMBER: the question names the clause.
-FoundBy = Literal["ALL", "NUMBER", "TEXT", "LINK"]
+# MEANING: no word of the question is in the clause, its vector is near the vector of the question.
+FoundBy = Literal["ALL", "NUMBER", "TEXT", "MEANING", "LINK"]
 
 
 @dataclass(frozen=True)
@@ -50,12 +51,18 @@ class Retrieval:
     skipped: tuple[Hit, ...] = ()
 
 
-def retrieve(question: str, graph: Graph, max_chars: int, terms: str = "") -> Retrieval:
-    """The clauses to send for one question, at most max_chars of them. terms is the question in tender words."""
+def retrieve(
+    question: str, graph: Graph, max_chars: int, terms: str = "", nearest: Sequence[str] = (),
+) -> Retrieval:
+    """The clauses to send for one question, at most max_chars of them.
+
+    terms is the question in tender words. nearest are clause ids by their vectors, nearest first.
+    """
     if sends_whole(graph, max_chars):
         return Retrieval(tuple(Hit(clause, "ALL") for clause in graph.clauses), graph)
     named = _named(question, graph)
-    ranking = _ranking(question, terms, graph)
+    worded = _votes(question, terms, graph)
+    ranking = _ranking(worded, nearest, graph)
     reached = graph.spread(dict(ranking[:SEEDS]) | dict.fromkeys(named, 1.0), MAX_HOPS, HOP_DECAY)
     by_score = sorted(reached, key=lambda clause_id: -reached[clause_id].score)
     # Text matches below the seeds fill what room is left, after everything the references led to.
@@ -63,8 +70,10 @@ def retrieve(question: str, graph: Graph, max_chars: int, terms: str = "") -> Re
 
     def hit(clause_id: str) -> Hit:
         trail = reached[clause_id].trail if clause_id in reached else ()
-        found_by: FoundBy = "NUMBER" if clause_id in named else "LINK" if trail else "TEXT"
-        return Hit(graph.clause(clause_id), found_by, trail)
+        if clause_id in named:
+            return Hit(graph.clause(clause_id), "NUMBER", trail)
+        by_seed: FoundBy = "TEXT" if graph.position(clause_id) in worded else "MEANING"
+        return Hit(graph.clause(clause_id), "LINK" if trail else by_seed, trail)
 
     sent = _fill([*by_score, *rest], graph, max_chars)
     hits = [hit(clause_id) for clause_id in sent]
@@ -134,13 +143,22 @@ def _named(question: str, graph: Graph) -> list[str]:
     return named
 
 
-def _ranking(question: str, terms: str, graph: Graph) -> list[tuple[str, float]]:
-    """Clause ids with a score from 0 to 1, best first. The question and its rewording each cast a ranked vote."""
+def _votes(question: str, terms: str, graph: Graph) -> dict[int, float]:
+    """Points by position of the clause. The question and its rewording each cast a ranked vote."""
     texts = [f"{clause.path}\n{clause.text}" for clause in graph.clauses]
     points: dict[int, float] = defaultdict(float)
     for words in filter(None, (question, terms)):
         for rank, index in enumerate(rank_texts(words, texts)):
             points[index] += 1 / (RANK_SMOOTHING + rank)
+    return dict(points)
+
+
+def _ranking(worded: dict[int, float], nearest: Sequence[str], graph: Graph) -> list[tuple[str, float]]:
+    """Clause ids with a score from 0 to 1, best first. The vectors cast one more ranked vote, like the words."""
+    points = defaultdict(float, worded)
+    for rank, clause_id in enumerate(nearest):
+        if graph.has(clause_id):
+            points[graph.position(clause_id)] += 1 / (RANK_SMOOTHING + rank)
     top = max(points.values(), default=0.0)
     ordered = sorted(points, key=lambda index: (-points[index], index))
     return [(graph.clauses[index].id, points[index] / top) for index in ordered]
