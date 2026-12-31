@@ -1,17 +1,18 @@
 import { Link } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
-import { bidApi } from '@/lib/bids';
 import { dossiersApi } from '@/lib/dossiersApi';
 import { useQuery } from '@/lib/useQuery';
 import { StageBar } from './StageBar';
+import type { useTenderBid } from './useTenderBid';
+
+type Props = { tenderId: string; scored: boolean; tenderBid: ReturnType<typeof useTenderBid> };
 
 /** Phần gắn với lượt dự thầu: giai đoạn, file đã tải lên, hồ sơ đã khóa. Đổi scored thì hỏi lại giai đoạn. */
-export function BidSection({ tenderId, scored }: { tenderId: string; scored: boolean }) {
-  const { data, error, reload } = useQuery(tenderId, (signal) => bidApi.ofTender(tenderId, signal));
+export function BidSection({ tenderId, scored, tenderBid }: Props) {
+  const { bid, loaded, error, reload } = tenderBid;
   if (error) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
-  if (!data) return null;
-  const bid = data[0];
+  if (!loaded) return null;
   if (!bid) {
     return (
       <p>

@@ -1,11 +1,33 @@
 import { AiModeTag } from '@/components/AiModeTag';
 import { Alert } from '@/components/Alert';
+import { EmptyState } from '@/components/EmptyState';
 import { SourceList } from '@/components/SourceList';
 import { Tag } from '@/components/Tag';
 import type { Question } from '@/lib/aiHub';
 import { formatDateTime } from '@/lib/format';
 
-export function Answer({ question: q }: { question: Question }) {
+type Props = { questions: readonly Question[]; loaded: boolean; error: string };
+
+/** Câu hỏi và câu trả lời của TovaBot, mới nhất ở trên. Lỗi tải do AskForm báo. */
+export function QuestionList({ questions, loaded, error }: Props) {
+  return (
+    <>
+      {!loaded && !error && (
+        <p role="status" className="text-muted py-12 text-center">
+          Đang tải câu hỏi…
+        </p>
+      )}
+      {loaded && questions.length === 0 && <EmptyState title="Chưa có câu hỏi nào cho gói này" />}
+      <ol aria-live="polite" className="divide-line grid divide-y">
+        {questions.map((question) => (
+          <Answer key={question.id} question={question} />
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function Answer({ question: q }: { question: Question }) {
   return (
     <li className="grid gap-3 py-4 first:pt-0 last:pb-0">
       <div className="min-w-0">
