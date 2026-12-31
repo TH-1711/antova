@@ -78,10 +78,11 @@ public class AiClient {
         return post("/v1/drafts", Map.of("kind", kind, "context", context), DraftResult.class);
     }
 
-    public AnswerResult answer(UUID companyId, UUID tenderId, String question, Object context, List<?> pages) {
+    public AnswerResult answer(
+            UUID companyId, UUID tenderId, String question, Object context, List<?> pages, List<?> lossCases) {
         return post("/v1/answers",
                 Map.of("companyId", companyId, "tenderId", tenderId,
-                        "question", question, "context", context, "pages", pages),
+                        "question", question, "context", context, "pages", pages, "lossCases", lossCases),
                 AnswerResult.class);
     }
 

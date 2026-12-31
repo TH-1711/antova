@@ -30,7 +30,8 @@ public class QuestionJob {
     public void run(QuestionAsked event) {
         try {
             var result = aiClient.answer(
-                    event.companyId(), event.context().tender().id(), event.text(), event.context(), event.pages());
+                    event.companyId(), event.context().tender().id(), event.text(), event.context(), event.pages(),
+                    event.lossCases());
             var citations = result.citations().stream().map(c -> new CitationData(c.page(), c.quote())).toList();
             questionService.complete(event.questionId(), result.mode(), result.found(), result.answer(), citations,
                     result.explanationJson());

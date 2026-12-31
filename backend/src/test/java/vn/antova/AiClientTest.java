@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import vn.antova.aihub.dto.PageData;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiException;
+import vn.antova.riskradar.dto.LossCaseResponse;
 
 /** JSON thật giữa AiClient và dịch vụ AI, kiểm với một server giả trên máy, không bật Spring. */
 class AiClientTest {
@@ -57,17 +58,30 @@ class AiClientTest {
                 {"mode":"MOCK","found":true,"answer":"Có","citations":[],"explanation":{"read":[1,2]}}
                 """);
 
-        var result = client.answer(COMPANY, TENDER, "Cần gì?", Map.of(), List.of());
+        var result = client.answer(COMPANY, TENDER, "Cần gì?", Map.of(), List.of(), List.of());
 
         assertThat(JsonPath.<String>read(sent.get(), "$.companyId")).isEqualTo(COMPANY.toString());
         assertThat(JsonPath.<String>read(sent.get(), "$.tenderId")).isEqualTo(TENDER.toString());
         assertThat(result.explanationJson()).isEqualTo("{\"read\":[1,2]}");
+        assertThat(JsonPath.<List<?>>read(sent.get(), "$.lossCases")).isEmpty();
+    }
+
+    @Test
+    void hoiDapGuiCaTruotCungDangVoiQuetRuiRo() {
+        reply.set("{\"mode\":\"MOCK\",\"found\":false,\"answer\":\"Không\",\"citations\":[]}");
+        var lossCase = new LossCaseResponse(UUID.randomUUID(), "Ca A", "Phần mềm", "Thiếu", "Đủ", false);
+
+        client.answer(COMPANY, TENDER, "?", Map.of(), List.of(), List.of(lossCase));
+
+        assertThat(JsonPath.<Map<String, Object>>read(sent.get(), "$.lossCases[0]")).isEqualTo(Map.of(
+                "id", lossCase.id().toString(), "title", "Ca A", "category", "Phần mềm",
+                "reason", "Thiếu", "lesson", "Đủ", "shared", false));
     }
 
     @Test
     void dichVuCuKhongTraGiaiThich() {
         reply.set("{\"mode\":\"MOCK\",\"found\":false,\"answer\":\"Không\",\"citations\":[]}");
-        assertThat(client.answer(COMPANY, TENDER, "?", Map.of(), List.of()).explanationJson()).isNull();
+        assertThat(client.answer(COMPANY, TENDER, "?", Map.of(), List.of(), List.of()).explanationJson()).isNull();
 
         reply.set("""
                 {"mode":"MOCK","warnings":[{"title":"a","detail":"b","severity":"LOW","lossCaseId":"c",

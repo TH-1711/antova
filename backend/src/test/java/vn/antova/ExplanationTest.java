@@ -51,7 +51,7 @@ class ExplanationTest extends ApiTestSupport {
         assertThat(JsonPath.<Object>read(body(questions, token), "$.data[0].explanation")).isNull();
         assertThat(body(questions, token)).contains("\"explanation\":null");
         verify(aiClient).answer(
-                eq(companyOf(token)), eq(TENDER_ID), eq("Cần gì?"), any(), anyList());
+                eq(companyOf(token)), eq(TENDER_ID), eq("Cần gì?"), any(), anyList(), anyList());
     }
 
     @Test
@@ -106,7 +106,7 @@ class ExplanationTest extends ApiTestSupport {
     }
 
     private void stubAnswer(JsonNode explanation) {
-        when(aiClient.answer(any(), any(), anyString(), any(), anyList())).thenReturn(new AnswerResult(
+        when(aiClient.answer(any(), any(), anyString(), any(), anyList(), anyList())).thenReturn(new AnswerResult(
                 AiMode.MOCK, true, "Có", List.of(new Source(51, "Có quy mô")), explanation));
     }
 

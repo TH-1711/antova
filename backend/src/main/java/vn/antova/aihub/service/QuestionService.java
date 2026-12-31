@@ -6,6 +6,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.aihub.dto.CitationData;
+import vn.antova.aihub.dto.LossCasesNeeded;
 import vn.antova.aihub.dto.QuestionAsked;
 import vn.antova.aihub.dto.QuestionResponse;
 import vn.antova.aihub.entity.Citation;
@@ -44,8 +45,10 @@ public class QuestionService {
         }
         var question = questionLogic.start(user.companyId(), bidId, text);
         var pages = documentService.pages(user, context.tender().id());
+        var lessons = new LossCasesNeeded(user, context.tender().category());
+        events.publishEvent(lessons);
         events.publishEvent(new QuestionAsked(
-                question.getId(), user.companyId(), question.getText(), context, pages));
+                question.getId(), user.companyId(), question.getText(), context, pages, lessons.cases()));
         return toResponse(question);
     }
 

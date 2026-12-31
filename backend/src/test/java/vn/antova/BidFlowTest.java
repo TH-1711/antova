@@ -138,7 +138,7 @@ class BidFlowTest extends ApiTestSupport {
     void aiLoiThiNguoiDungThayLyDo() throws Exception {
         var token = register(newEmail());
         var bid = saveBid(token);
-        when(aiClient.answer(any(), any(), anyString(), any(), anyList()))
+        when(aiClient.answer(any(), any(), anyString(), any(), anyList(), anyList()))
                 .thenThrow(new AiException("Khóa API không hợp lệ.", null));
         var question = start(bid + "/questions", "{\"text\":\"Cần gì?\"}", token);
         assertThat(waitForStatus(question, token)).isEqualTo("FAILED");
@@ -151,7 +151,7 @@ class BidFlowTest extends ApiTestSupport {
         var token = register(newEmail());
         var questions = saveBid(token) + "/questions";
         var body = "{\"text\":\"Cần gì?\"}";
-        when(aiClient.answer(any(), any(), anyString(), any(), anyList())).thenReturn(
+        when(aiClient.answer(any(), any(), anyString(), any(), anyList(), anyList())).thenReturn(
                 new AnswerResult(AiMode.MOCK, true, "Có", List.of(), null),
                 new AnswerResult(AiMode.MOCK, false, "Không thấy", List.of(), null),
                 new AnswerResult(AiMode.MOCK, true, "Có", List.of(SOURCE), null));
