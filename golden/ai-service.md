@@ -30,7 +30,7 @@ Cách đọc và thứ tự ưu tiên: [README.md](README.md). Hợp đồng v�
 |---|---|
 | Module có endpoint | [requirements](../ai-service/app/requirements/) |
 
-`embedding` và `pipeline` chưa có mã, `etl` mới có phần đối chiếu căn cứ, chưa có phần thu và đọc tài liệu. Module thật đầu tiên của mỗi loại thì đề xuất làm mẫu.
+`embedding` và `pipeline` chưa có mã, `etl` có phần đối chiếu căn cứ và đọc PDF, chưa có phần thu tài liệu. Module thật đầu tiên của mỗi loại thì đề xuất làm mẫu.
 
 ## Cấp 4: Module
 

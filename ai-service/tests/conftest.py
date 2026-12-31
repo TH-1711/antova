@@ -25,6 +25,9 @@ class FakeLlm:
 @pytest.fixture
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("ANTOVA_AI_MODE", "mock")
+    for name in ("ACCESS_TOKEN", "TOKEN_ID", "TOKEN_KEY"):
+        # Keys on this machine must never send a test page to VNPT.
+        monkeypatch.delenv(f"ANTOVA_SMARTREADER_{name}", raising=False)
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
