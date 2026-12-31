@@ -15,9 +15,18 @@ for file in sorted(FOLDER.glob("*_vi.json")):
     TEXT.update(words)
 
 
-def text(code: str, **values: object) -> str:
-    """Words shown to the user for a code."""
-    return TEXT[code].format(**values)
+def text(
+    code: str, *, page: int | str | None = None, pages: int | None = None, limit: int | None = None,
+    detail: str | None = None, reason: str | None = None, file: str | None = None, value: str | None = None,
+    found: str | None = None, wanted: str | None = None, start: str | None = None,
+) -> str:
+    """Words shown to the user for a code. Every gap a text file may have is a parameter here, so a misspelled
+    one fails where it is written. A new gap in a file needs a new parameter."""
+    given = {
+        "page": page, "pages": pages, "limit": limit, "detail": detail, "reason": reason, "file": file,
+        "value": value, "found": found, "wanted": wanted, "start": start,
+    }
+    return TEXT[code].format_map({name: value for name, value in given.items() if value is not None})
 
 
 def without_hidden(value: Any) -> Any:

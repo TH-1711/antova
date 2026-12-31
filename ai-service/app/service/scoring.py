@@ -130,13 +130,17 @@ def _wanted(condition: Condition) -> str:
     return f"{sign}{number_text(condition.value)} {UNITS[condition.unit or 'khac']}".strip()
 
 
-def _result(condition: Condition, status: CheckStatus, reason: Reason, used: Sequence[CheckedReading] = (),
-            confirm: bool = False, **values: object) -> CheckResult:
+def _result(
+    condition: Condition, status: CheckStatus, reason: Reason, used: Sequence[CheckedReading] = (),
+    confirm: bool = False, *, detail: str | None = None, found: str | None = None, wanted: str | None = None,
+    start: str | None = None,
+) -> CheckResult:
+    """detail, found, wanted and start fill the gaps of the reason shown to the user."""
     severity = {CheckStatus.PASSED: None, CheckStatus.UNCLEAR: Consequence.READ_AGAIN}.get(status, condition.consequence)
-    found = values.get("found")
+    words = text(f"score.{reason}", detail=detail, found=found, wanted=wanted, start=start)
     return CheckResult(
         requirement_id=condition.id, name=condition.name, status=status, severity=severity, reason_code=reason,
-        reason=text(f"score.{reason}", **values).strip(), page=condition.page,
-        company_value=str(found) if found and condition.measured else None,
+        reason=words.strip(), page=condition.page,
+        company_value=found if found and condition.measured else None,
         sources=[item.reading for item in used], confirm=confirm,
     )

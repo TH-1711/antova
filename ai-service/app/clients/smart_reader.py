@@ -1,5 +1,7 @@
 """HTTP calls to VNPT SmartReader. Which pages can be trusted is decided in app/etl/smart_reader.py."""
 
+from typing import Any
+
 import httpx
 from pydantic import BaseModel
 
@@ -51,17 +53,23 @@ class SmartReaderClient:
     def read_tables(self, pdf: bytes) -> list[PageReply]:
         """Uploads one PDF, then reads it. One reply per page as VNPT counts them, which the caller must check."""
         file = _Upload.model_validate(self._send(
-            UPLOAD, mac="EGOV-DIGDOC-WEB-API", files={"file": ("scan.pdf", pdf)},
-            data={"title": "scan.pdf", "description": "ANTOVA"},
+            UPLOAD, mac="EGOV-DIGDOC-WEB-API", form={"title": "scan.pdf", "description": "ANTOVA"},
+            files={"file": ("scan.pdf", pdf)},
         ))
         # Without details the text of every table is missing.
         body = {**TRACE, "file_hash": file.hash, "file_type": file.fileType, "details": True}
         return _Reading.model_validate(self._send(READ_TABLES, mac="mac-address", json=body)).paragraphs
 
-    def _send(self, path: str, mac: str, **body: object) -> object:
-        """Only the status and the VNPT code are kept, since the reply holds document text."""
+    def _send(
+        self, path: str, mac: str, *, json: dict[str, Any] | None = None, form: dict[str, str] | None = None,
+        files: dict[str, tuple[str, bytes]] | None = None,
+    ) -> object:
+        """A JSON body, or a form with files. Returns the "object" of the reply, which the caller validates.
+
+        Only the status and the VNPT code are kept in an error, since the reply holds document text.
+        """
         try:
-            response = self._http.post(path, headers={"mac-address": mac}, **body)
+            response = self._http.post(path, headers={"mac-address": mac}, json=json, data=form, files=files)
             reply = response.json()
         except httpx.HTTPError as error:
             raise SmartReaderError(type(error).__name__) from error
