@@ -8,14 +8,25 @@ import re
 from collections.abc import Sequence
 from typing import Literal
 
+from pydantic import Field
+
+from app.embedding.experience import CaseFoundBy
+from app.embedding.laws import LawCited
 from app.embedding.retrieve import FoundBy, Hit, Retrieval
+from app.etl.clauses import Clause
 from app.etl.evidence import is_quoted, normalize
 from app.etl.links import LinkKind
 from app.service.numbers import without_source
 from app.shared import ApiModel, Citation, Page
 
 # No likelihood is given. What is not certain is named, so a person knows what to check.
-Flag = Literal["FROM_SCAN", "VALUE_LEFT_BLANK", "UNRESOLVED_LINK", "PAIRED_ROW_NOT_CITED", "NUMBER_WITHOUT_QUOTE"]
+Flag = Literal[
+    "FROM_SCAN", "VALUE_LEFT_BLANK", "UNRESOLVED_LINK", "PAIRED_ROW_NOT_CITED", "NUMBER_WITHOUT_QUOTE",
+    # The first answer quoted an instruction without its data sheet row, so the model was asked once more.
+    "ASKED_AGAIN",
+    # A quoted clause names a legal document that the knowledge base says is not in force on the day of the answer.
+    "LAW_NOT_IN_FORCE",
+]
 # Every link is made by code for now. The field is here so a link a model proposes can be told apart later.
 Origin = Literal["CODE"]
 
@@ -61,15 +72,42 @@ class Scope(ApiModel):
     unresolved_links: int
 
 
+class CaseRead(ApiModel):
+    """An old lost bid that was given to the model. used is true when the answer names it."""
+
+    id: str
+    title: str
+    category: str
+    same_category: bool
+    found_by: CaseFoundBy
+    used: bool
+
+
+class Experience(ApiModel):
+    """Only for a question about experience. cases_searched says how many old cases there were to choose from."""
+
+    cases_searched: int
+    cases: list[CaseRead]
+
+
 class Explanation(ApiModel):
     evidence: list[Passage]
     paths: list[PathStep]
     scope: Scope
     flags: list[Flag]
+    # Left out of the JSON unless the question asked about experience.
+    experience: Experience | None = Field(default=None, exclude_if=lambda value: value is None)
+    # Legal documents the quoted clauses name. Left out when they name none.
+    laws: list[LawCited] = Field(default=[], exclude_if=lambda laws: not laws)
 
 
-def explain(found: Retrieval, citations: Sequence[Citation], answer: str = "") -> Explanation:
-    """What was read, why, and which of it the answer quotes. A tender sent whole lists only the quoted clauses."""
+def explain(
+    found: Retrieval, citations: Sequence[Citation], answer: str = "", other_sources: Sequence[str] = (),
+) -> Explanation:
+    """What was read, why, and which of it the answer quotes. A tender sent whole lists only the quoted clauses.
+
+    other_sources are texts the answer may also take a number from, such as the old cases it was given.
+    """
     cited = [hit for hit in found.hits if _quoted_parts(hit, citations)]
     graph = found.graph
     read = [hit for hit in found.hits if hit.found_by != "ALL" or hit in cited]
@@ -90,8 +128,13 @@ def explain(found: Retrieval, citations: Sequence[Citation], answer: str = "") -
             chapters=list(dict.fromkeys(clause.chapter for clause in graph.clauses if clause.chapter)),
             unresolved_links=graph.open_link_count,
         ),
-        flags=_flags(found, cited, citations, answer),
+        flags=_flags(found, cited, citations, answer, other_sources),
     )
+
+
+def cited_clauses(found: Retrieval, citations: Sequence[Citation]) -> list[Clause]:
+    """The clauses a citation quotes."""
+    return [hit.clause for hit in found.hits if _quoted_parts(hit, citations)]
 
 
 def cited_ids(found: Retrieval, citations: Sequence[Citation]) -> list[str]:
@@ -120,13 +163,23 @@ def _paths(shown: Sequence[Hit], names: dict[str, str]) -> list[PathStep]:
     return list(steps.values())
 
 
-def _skips_a_row(found: Retrieval, cited: Sequence[Hit]) -> bool:
-    """True when an instruction is quoted but the data sheet row with its value for this tender is not."""
-    quoted = {hit.clause.id for hit in cited}
-    return any(rows and not quoted & set(rows) for rows in (found.graph.rows_of(clause_id) for clause_id in quoted))
+def skipped_rows(found: Retrieval, citations: Sequence[Citation]) -> list[tuple[str, str]]:
+    """Instructions that are quoted while the data sheet row with their value for this tender is not.
+
+    Each as the number of the instruction and the number of its row, for example ("12.1", "E-CDNT 12.1").
+    """
+    quoted = set(cited_ids(found, citations))
+    skipped = []
+    for clause_id in sorted(quoted, key=found.graph.position):
+        rows = found.graph.rows_of(clause_id)
+        if rows and not quoted & set(rows):
+            skipped.append((found.graph.clause(clause_id).number, found.graph.clause(rows[0]).number))
+    return skipped
 
 
-def _flags(found: Retrieval, cited: Sequence[Hit], citations: Sequence[Citation], answer: str) -> list[Flag]:
+def _flags(
+    found: Retrieval, cited: Sequence[Hit], citations: Sequence[Citation], answer: str, other_sources: Sequence[str],
+) -> list[Flag]:
     flags: list[Flag] = []
     # Only the quoted page counts: a clause may run on from a typed page to a scanned one.
     if any(part.scanned for hit in cited for part in _quoted_parts(hit, citations)):
@@ -136,8 +189,9 @@ def _flags(found: Retrieval, cited: Sequence[Hit], citations: Sequence[Citation]
         flags.append("VALUE_LEFT_BLANK")
     if any(found.graph.open_links(hit.clause.id) for hit in cited):
         flags.append("UNRESOLVED_LINK")
-    if _skips_a_row(found, cited):
+    if skipped_rows(found, citations):
         flags.append("PAIRED_ROW_NOT_CITED")
-    if citations and without_source(_NAMES.sub(" ", answer), [citation.quote for citation in citations]):
+    sources = [*(citation.quote for citation in citations), *other_sources]
+    if sources and without_source(_NAMES.sub(" ", answer), sources):
         flags.append("NUMBER_WITHOUT_QUOTE")
     return flags

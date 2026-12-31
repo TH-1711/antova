@@ -17,6 +17,7 @@ from uuid import UUID
 import psycopg
 
 from app.embedding.graph import Graph, build_graph
+from app.embedding.laws import Law
 from app.etl.tidy import tidy_pages
 from app.shared import Mode, Page
 
@@ -57,6 +58,14 @@ class IndexStore(Protocol):
         self, company_id: UUID, tender_id: UUID, digest: str, model: str, query: list[float], limit: int,
     ) -> list[str]:
         """Clause ids of a stored tender, nearest to the query first. Empty when it has no vectors of this model."""
+
+    def save_law(self, law: Law) -> None:
+        """Adds a legal document or replaces the one with the same id. Laws are shared by every company."""
+
+    def delete_law(self, law_id: str) -> None: ...
+
+    def laws(self, codes: set[str]) -> dict[str, Law]:
+        """The known documents among these codes, by code."""
 
 
 def clean(pages: list[Page]) -> list[Page]:
@@ -110,6 +119,7 @@ class MemoryIndex:
     def __init__(self) -> None:
         self._graphs: dict[tuple[UUID, UUID], tuple[str, Graph]] = {}
         self._vectors: dict[tuple[UUID, UUID, str, str], Vectors] = {}
+        self._laws: dict[str, Law] = {}
         self.traces: list[Trace] = []
         self._lock = Lock()
 
@@ -141,6 +151,30 @@ class MemoryIndex:
             vectors = self._vectors.get((company_id, tender_id, digest, model), {})
         ranked = sorted(vectors, key=lambda key: -_cosine(vectors[key], query))
         return ranked[:limit]
+
+
+    def save_law(self, law: Law) -> None:
+        with self._lock:
+            self._laws[law.id] = law
+
+    def delete_law(self, law_id: str) -> None:
+        with self._lock:
+            self._laws.pop(law_id, None)
+
+    def laws(self, codes: set[str]) -> dict[str, Law]:
+        with self._lock:
+            return {law.code: law for law in self._laws.values() if law.code in codes}
+
+
+def known_laws(store: IndexStore, codes: set[str]) -> dict[str, Law]:
+    """Empty when the store cannot be read: the documents are then shown as not loaded, and the answer goes on."""
+    if not codes:
+        return {}
+    try:
+        return store.laws(codes)
+    except psycopg.Error as error:
+        LOG.warning("The legal documents could not be read: %s", type(error).__name__)
+        return {}
 
 
 def _cosine(left: list[float], right: list[float]) -> float:

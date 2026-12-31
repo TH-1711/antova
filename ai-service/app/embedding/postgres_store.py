@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 
 from app.core.db import Pool
 from app.embedding.graph import Graph
+from app.embedding.laws import Law
 from app.embedding.postgres_vectors import PostgresVectors
 from app.embedding.store import SPLITTER, Trace, Vectors
 from app.etl.clauses import Clause
@@ -15,6 +16,7 @@ from app.shared import Page
 
 MAX_CONNECTIONS = 4
 CLAUSE = "CLAUSE"
+LAW = "LAW"
 # Every link is read from the wording of the tender by code. A link a model proposes would say so here.
 ORIGIN = "CODE"
 
@@ -183,3 +185,27 @@ class PostgresIndex:
         self, company_id: UUID, tender_id: UUID, digest: str, model: str, query: list[float], limit: int,
     ) -> list[str]:
         return self._vectors.nearest(company_id, tender_id, digest, model, query, limit)
+
+    def save_law(self, law: Law) -> None:
+        """number holds the code a tender names the document by, path its title."""
+        with self._pool.connection() as connection, connection.transaction():
+            connection.execute("delete from ai.node where kind = %s and shared and key = %s", [LAW, law.id])
+            connection.execute(
+                "insert into ai.node (id, kind, shared, key, number, path, text, valid_from, valid_to)"
+                " values (%s, %s, true, %s, %s, %s, %s, %s, %s)",
+                [uuid4(), LAW, law.id, law.code, law.title, law.title, law.valid_from, law.valid_to],
+            )
+
+    def delete_law(self, law_id: str) -> None:
+        with self._pool.connection() as connection:
+            connection.execute("delete from ai.node where kind = %s and shared and key = %s", [LAW, law_id])
+
+    def laws(self, codes: set[str]) -> dict[str, Law]:
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                "select key, number, path, valid_from, valid_to from ai.node"
+                " where kind = %s and shared and number = any(%s)",
+                [LAW, list(codes)],
+            ).fetchall()
+        return {row["number"]: Law(row["key"], row["number"], row["path"], row["valid_from"], row["valid_to"])
+                for row in rows}

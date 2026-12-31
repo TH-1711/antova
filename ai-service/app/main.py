@@ -14,6 +14,7 @@ from app.embedding.store import open_index
 from app.errors import AiError
 from app.etl.smart_reader import SmartReader
 from app.indexes.router import router as indexes_router
+from app.knowledge.router import router as knowledge_router
 from app.llm.fallback import answering_model, claude_models, rewriting_model
 from app.requirements.router import router as requirements_router
 from app.reviews.router import router as reviews_router
@@ -44,7 +45,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
 ROUTERS = (
     requirements_router, drafts_router, reviews_router, answers_router, risks_router, run_router, document_router,
-    indexes_router,
+    indexes_router, knowledge_router,
 )
 for router in ROUTERS:
     app.include_router(router)

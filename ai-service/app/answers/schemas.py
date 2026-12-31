@@ -3,7 +3,7 @@ from uuid import UUID
 from pydantic import Field
 
 from app.embedding.trace import Explanation
-from app.shared import ApiModel, BidContext, Citation, Mode, Page
+from app.shared import ApiModel, BidContext, Citation, LossCase, Mode, Page
 
 
 class AnswerRequest(ApiModel):
@@ -11,8 +11,11 @@ class AnswerRequest(ApiModel):
     context: BidContext
     pages: list[Page] = []
     # Sent by a backend that knows the index. With both, the clauses of the tender are kept between questions.
-    company_id: UUID | None = None
-    tender_id: UUID | None = None
+    # Never part of what a model reads.
+    company_id: UUID | None = Field(default=None, exclude=True)
+    tender_id: UUID | None = Field(default=None, exclude=True)
+    # Old lost bids the company may see. Read only for a question about experience, by the clause search.
+    loss_cases: list[LossCase] = Field(default=[], exclude_if=lambda cases: not cases)
 
 
 class AnswerOutput(ApiModel):
@@ -21,6 +24,12 @@ class AnswerOutput(ApiModel):
     found: bool
     answer: str = Field(min_length=1, max_length=8000)
     citations: list[Citation]
+
+
+class ClauseAnswerOutput(AnswerOutput):
+    """What the model fills in for the clause search. case_ids are the old cases its answer rests on."""
+
+    case_ids: list[str] = []
 
 
 class AnswerResult(AnswerOutput):

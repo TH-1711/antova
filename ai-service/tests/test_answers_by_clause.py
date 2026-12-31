@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.answers.service import CLAUSE_NOTE, MAX_PAGES_CHARS
+from app.answers.instructions import CLAUSE_NOTE, MAX_PAGES_CHARS
 from app.config import load_settings
 from app.embedding.deps import uses_clause_search
 from app.embedding.retrieve import LABEL

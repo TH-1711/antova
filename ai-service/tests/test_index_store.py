@@ -9,6 +9,7 @@ Tests only add rows under random ids, they never delete rows of another test.
 
 import os
 from collections.abc import Iterator
+from datetime import date
 from uuid import UUID, uuid4
 
 import psycopg
@@ -16,6 +17,7 @@ import pytest
 
 from app.core.db import open_pool
 from app.embedding.graph import Graph, build_graph
+from app.embedding.laws import Law
 from app.embedding.postgres_store import PostgresIndex
 from app.embedding.retrieve import retrieve
 from app.embedding.store import IndexStore, MemoryIndex, Trace, clean, digest_of, indexed
@@ -164,3 +166,16 @@ def test_vectors_saved_again_replace_the_old_ones_and_vanish_with_the_tender(sto
     # Vectors for a tender that is not stored, or no longer stored in this form, are dropped.
     store.save_vectors(company, tender, digest, "m1", {"I/18.1": [1.0, 0.0]})
     assert store.nearest(company, tender, digest, "m1", [1.0, 0.0], 1) == []
+
+
+def test_a_legal_document_is_shared_replaced_by_its_id_and_found_by_its_code(store: IndexStore) -> None:
+    law_id, code = str(uuid4()), f"{uuid4().hex[:6]}/2099/NĐ-CP"
+    store.save_law(Law(law_id, code, "Nghị định minh họa", date(2000, 1, 1)))
+    store.save_law(Law(law_id, code, "Nghị định minh họa", date(2000, 1, 1), date(2001, 1, 1)))
+
+    found = store.laws({code, "không có"})
+
+    assert found == {code: Law(law_id, code, "Nghị định minh họa", date(2000, 1, 1), date(2001, 1, 1))}
+    store.delete_law(law_id)
+    store.delete_law(law_id)
+    assert store.laws({code}) == {}
