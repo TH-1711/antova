@@ -7,10 +7,12 @@ import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
 import { api, failureOf, latestDone, type Extraction } from '@/lib/api';
 import { useQuery } from '@/lib/useQuery';
+import { AskPanel } from './AskPanel';
 import { BidSection } from './BidSection';
 import { DossierHeader } from './DossierHeader';
 import { GradeResults } from './GradeResults';
 import { useScore } from './useScore';
+import { useTenderBid } from './useTenderBid';
 
 export function DossierBoardScreen() {
   const { tenderId = '' } = useParams();
@@ -43,6 +45,7 @@ function Board({ tenderId }: { tenderId: string }) {
   const { loaded, error, reload, newest, redoing, aiMode, requirements } = useDossier(tenderId);
   const scoring = useScore(tenderId, requirements);
   const hasRows = requirements.length > 0;
+  const tenderBid = useTenderBid(tenderId);
   // Để hiện mã gói và hạn đóng thầu. Tải lỗi thì bỏ các dòng đó, bảng vẫn hiện.
   const { data: tender } = useQuery(tenderId, (signal) => api.tender(tenderId, signal));
   const back = `/tenders/${tenderId}`;
@@ -56,7 +59,7 @@ function Board({ tenderId }: { tenderId: string }) {
         grade={hasRows ? scoring.grade : null}
         uploadTo={`${back}/dossier/upload`}
       />
-      <BidSection tenderId={tenderId} scored={hasRows && scoring.grade !== null} />
+      <BidSection tenderId={tenderId} scored={hasRows && scoring.grade !== null} tenderBid={tenderBid} />
       {error && (
         <Alert
           action={
@@ -81,6 +84,7 @@ function Board({ tenderId }: { tenderId: string }) {
           <GradeResults tenderId={tenderId} scoring={scoring} aiMode={aiMode} redoing={redoing} />
         </>
       )}
+      <AskPanel tenderId={tenderId} tenderBid={tenderBid} />
     </>
   );
 }
