@@ -45,17 +45,32 @@ export function FactsPanel() {
         <p className="text-muted mb-4 max-w-prose">
           Chấm hồ sơ chỉ dùng chỉ số đã xác nhận và còn hiệu lực. Muốn xác nhận thì phải gắn minh chứng.
         </p>
-        {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
-        {!data && !error && (
-          <p role="status" className="text-muted py-12 text-center">
-            Đang tải chỉ số…
-          </p>
-        )}
-        {data?.facts.length === 0 && (
-          <EmptyState title="Chưa có chỉ số nào" description="Thêm chỉ số đầu tiên để chấm hồ sơ có số liệu so sánh." />
-        )}
-        {data && data.facts.length > 0 && <FactTable rows={data.facts} onEdit={setEditing} onChanged={finish} />}
+        <FactList data={data} error={error} reload={reload} onEdit={setEditing} onChanged={finish} />
       </Panel>
     </>
   );
+}
+
+type ListProps = {
+  data?: Awaited<ReturnType<typeof load>>;
+  error?: string | null;
+  reload: () => void;
+  onEdit: (fact: Fact) => void;
+  onChanged: () => void;
+};
+
+/** Bảng chỉ số cùng trạng thái đang tải, lỗi và chưa có gì. */
+function FactList({ data, error, reload, onEdit, onChanged }: ListProps) {
+  if (error) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
+  if (!data) {
+    return (
+      <p role="status" className="text-muted py-12 text-center">
+        Đang tải chỉ số…
+      </p>
+    );
+  }
+  if (data.facts.length === 0) {
+    return <EmptyState title="Chưa có chỉ số nào" description="Thêm chỉ số đầu tiên để chấm hồ sơ có số liệu so sánh." />;
+  }
+  return <FactTable rows={data.facts} onEdit={onEdit} onChanged={onChanged} />;
 }
