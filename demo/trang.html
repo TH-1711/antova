@@ -112,7 +112,6 @@ summary{cursor:pointer}
 <body>
 <header>
   <div><h1 id="tender">ANTOVA</h1><p id="investor"></p></div>
-  <label class="fresh">Mô hình <select id="engine"><option value="smartbot">VNPT SmartBot</option><option value="claude">Claude</option></select></label>
   <label class="fresh" title="Tắt: dùng lại câu trả lời AI đã nhớ, chạy nhanh. Bật: hỏi AI lại từ đầu."><input type="checkbox" id="fresh"> Gọi AI mới</label>
 </header>
 <nav aria-label="Các bước">
@@ -183,9 +182,8 @@ const agents = {}
 
 function fail(text) { $('error').hidden = !text; $('error').textContent = text ? (ERRORS[text] || text) : '' }
 const fresh = () => $('fresh').checked
-const engine = () => $('engine').value
-const engineName = () => $('engine').selectedOptions[0].text
-const source = (live, seconds) => live ? `${engineName()} vừa trả lời, ${String(seconds).replace('.', ',')} giây` : `Câu trả lời ${engineName()} đã nhớ`
+const ENGINE = 'VNPT SmartBot'
+const source = (live, seconds) => live ? `${ENGINE} vừa trả lời, ${String(seconds).replace('.', ',')} giây` : `Câu trả lời ${ENGINE} đã nhớ`
 
 document.querySelectorAll('nav button').forEach(button => button.onclick = () => {
   document.querySelectorAll('nav button').forEach(b => b.removeAttribute('aria-current'))
@@ -228,7 +226,7 @@ $('read').onclick = () => guarded($('read'), async () => {
   const note = (name, text, width) => { box(name).querySelector('.src').textContent = text; if (width) box(name).querySelector('i').style.width = width }
   const total = {pages: 0, scanned: 0, blocked: [], live: false}, facts = {}, missing = []
   let parts = 0
-  await follow(`/api/read?fresh=${fresh()}&engine=${engine()}`, {}, e => {
+  await follow(`/api/read?fresh=${fresh()}`, {}, e => {
     if (e.kind === 'file') { parts = 0; note(e.name, 'Đang đọc trang', '15%') }
     if (e.kind === 'pages') {
       total.pages += e.pages; total.scanned += e.scanned
@@ -236,12 +234,12 @@ $('read').onclick = () => guarded($('read'), async () => {
       note(e.name, facts[e.name] + ', AI đang trích', '40%')
     }
     if (e.kind === 'part') { parts++; if (e.found === null) missing.push(`${files.find(f => f.name === e.name).label}, ${e.label}`); note(e.name, `${facts[e.name]}, xong ${parts} phần`, Math.min(90, 40 + parts * 5) + '%') }
-    if (e.kind === 'read') { total.blocked.push(...e.blocked); note(e.name, `${facts[e.name]}, ${e.found} yêu cầu. ${e.live ? `${engineName()} vừa đọc` : `Câu trả lời ${engineName()} đã nhớ`}`, '100%') }
+    if (e.kind === 'read') { total.blocked.push(...e.blocked); note(e.name, `${facts[e.name]}, ${e.found} yêu cầu. ${e.live ? `${ENGINE} vừa đọc` : `Câu trả lời ${ENGINE} đã nhớ`}`, '100%') }
     if (e.kind === 'done') {
       const label = name => files.find(f => f.name === name).label
       $('nums').innerHTML = [[total.pages, 'trang HSMT'], [total.scanned, 'trang scan, máy nhận chữ'], [e.rows.length, 'yêu cầu có câu trích'], [total.blocked.length, 'câu bị code chặn']].map(([n, t]) => `<div class="panel"><b>${n}</b><span>${t}</span></div>`).join('')
       $('blocked').hidden = !total.blocked.length && !missing.length
-      $('blocked').innerHTML = missing.map(m => `<div class="check"><strong>Chưa đọc được: ${esc(m)}</strong><span class="badge chua_ro">Cần người xem</span><p>${esc(engineName())} trả sai mẫu nhiều lần nên phần này bị bỏ qua.</p></div>`).join('') + (total.blocked.length ? '<h3>Code đã chặn câu trả lời đầu của AI</h3>' : '') + total.blocked.reverse().map(b => `<div class="check"><strong>${esc(b.name)}</strong><span class="badge ${b.fixed ? 'dat' : 'chua_ro'}">${b.fixed ? 'AI đã sửa' : 'Cần người xem'}</span><p>${esc(b.problem)}</p></div>`).join('')
+      $('blocked').innerHTML = missing.map(m => `<div class="check"><strong>Chưa đọc được: ${esc(m)}</strong><span class="badge chua_ro">Cần người xem</span><p>${esc(ENGINE)} trả sai mẫu nhiều lần nên phần này bị bỏ qua.</p></div>`).join('') + (total.blocked.length ? '<h3>Code đã chặn câu trả lời đầu của AI</h3>' : '') + total.blocked.reverse().map(b => `<div class="check"><strong>${esc(b.name)}</strong><span class="badge ${b.fixed ? 'dat' : 'chua_ro'}">${b.fixed ? 'AI đã sửa' : 'Cần người xem'}</span><p>${esc(b.problem)}</p></div>`).join('')
       $('rows').innerHTML = e.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.wanted)}</td><td style="white-space:nowrap">${esc(label(r.file))}, trang ${r.page}</td><td><q>${esc(r.quote)}</q></td></tr>`).join('')
       $('found').hidden = false
     }
@@ -262,7 +260,7 @@ $('plan').onclick = () => change('cam_ket', 'Chưa kèm bảng tiến độ cung
 $('score').onclick = () => guarded($('score'), async () => {
   $('score').textContent = 'Đang chấm'
   try {
-    const result = await (await post('/api/score', {papers: papers(), fresh: fresh(), engine: engine()})).json()
+    const result = await (await post('/api/score', {papers: papers(), fresh: fresh()})).json()
     const [title, tone] = VERDICT[result.conclusion], count = s => result.rows.filter(r => r.status === s).length
     const order = ['khong_dat', 'chua_ro', 'dat']
     $('result').innerHTML = `<div class="verdict ${tone}"><b>${title}</b>${count('khong_dat')} không đạt, ${count('chua_ro')} chưa rõ, ${count('dat')} đạt</div>
@@ -386,7 +384,7 @@ function onMeeting(e) {
 }
 async function talk(url, body) {
   meeting.busy = true; drawMeeting()
-  try { await follow(url, {...body, fresh: fresh(), engine: engine()}, onMeeting) }
+  try { await follow(url, {...body, fresh: fresh()}, onMeeting) }
   catch (error) { meeting = null; $('meet').hidden = true; for (const name in agents) agents[name].step = null; drawTeam(); drawDesk(); throw error }
   finally { if (meeting) meeting.busy = false; drawMeeting(); drawGather() }
 }
@@ -427,7 +425,7 @@ async function reply(name, action, text, accept) {
   const said = {who: 'Bạn', tone: 'you', html: esc(action === 'APPROVE' ? 'Duyệt.' : text)}
   a.talk.push(said)
   try {
-    await follow(`/api/agents/${runId}/${name}/reply`, {action, text: action === 'APPROVE' ? '' : text, version: a.view.version, accept_problems: accept, fresh: fresh(), engine: engine()}, onAgent)
+    await follow(`/api/agents/${runId}/${name}/reply`, {action, text: action === 'APPROVE' ? '' : text, version: a.view.version, accept_problems: accept, fresh: fresh()}, onAgent)
   } catch (error) { if (!a.step) a.talk.splice(a.talk.indexOf(said), 1); a.step = null; drawTeam(); drawDesk(); throw error }
 }
 $('work').onclick = () => guarded($('work'), async () => {
@@ -435,7 +433,7 @@ $('work').onclick = () => guarded($('work'), async () => {
   meeting = null; runId = null; drawMeeting()
   picked = 'technical'; drawTeam(); drawDesk()
   $('team').scrollIntoView({behavior: 'smooth'})
-  try { await follow('/api/agents', {papers: papers(), fresh: fresh(), engine: engine()}, onAgent) }
+  try { await follow('/api/agents', {papers: papers(), fresh: fresh()}, onAgent) }
   catch (error) { for (const name in agents) agents[name].step = null; drawTeam(); drawDesk(); throw error }
 })
 

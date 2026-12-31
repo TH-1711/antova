@@ -31,13 +31,13 @@ from pydantic import BaseModel, model_validator  # noqa: E402
 
 from app.agents import sdk  # noqa: E402
 from app.agents.teams.bid_team import AGENTS  # noqa: E402
+from app.agents.worker import to_json  # noqa: E402
 from app.errors import AiError  # noqa: E402
 from app.etl.evidence import Evidence  # noqa: E402
 from app.etl.tidy import tidy_pages  # noqa: E402
-from app.llm.claude_cli import ClaudeCliLlm  # noqa: E402
 from app.llm.client import LlmCall  # noqa: E402
 from app.llm import smartbot  # noqa: E402
-from app.config import SmartBotKeys, load_settings, read_env  # noqa: E402
+from app.config import SmartBotKeys, load_smartbot_keys, read_env  # noqa: E402
 from app.model.run import Answered, RunError, TaskState, TaskStatus, UserReply, Work  # noqa: E402
 from app.model.score import FilePage  # noqa: E402
 from app.pipeline import dossier  # noqa: E402
@@ -49,12 +49,10 @@ from app.requirements.extraction import RetryOutput, extract_section  # noqa: E4
 from app.requirements.merge import merge  # noqa: E402
 from app.requirements.render import OPS, UNITS, number_text  # noqa: E402
 from app.service.guardrail import check_draft, check_input  # noqa: E402
-from app.service.worker import to_json  # noqa: E402
 from app.shared import Capability  # noqa: E402
 
 import hop_doi  # noqa: E402
 
-CLAUDE = "claude-opus-5-6"
 # Bản nháp dài hơn câu trả lời của TovaBot, nên chờ mỗi lượt lâu hơn mức 20 giây của dịch vụ.
 smartbot.CALL_SECONDS = 90
 SMARTBOT_SECONDS = 200
@@ -65,7 +63,7 @@ FILE_LABELS = {"IB2600642489.txt": "Chương II", "IB2600642489_Chuong_III.pdf":
                "IB2600642489_Chuong_V.pdf": "Chương V"}
 COMPANY_FILES = ["bao_lanh_IB2600642489.txt", "cam_ket_IB2600642489.txt", "dang_ky_doanh_nghiep.txt",
                  "don_du_thau_IB2600642489.txt"]
-CACHE = HERE / "nho"
+CACHE = HERE / "nho" / "smartbot"
 # Đủ để người xem đọc kịp khi phát lại. Không áp dụng khi AI đang trả lời thật.
 REPLAY_PAUSE = 0.9
 
@@ -138,8 +136,8 @@ class SmartBotFixes(RetryOutput):
 SMARTBOT_OUTPUTS = {CriteriaOutput: SmartBotCriteria, RetryOutput: SmartBotFixes}
 # Mỗi phần HSMT được thử lại chừng này lần khi mô hình trả sai mẫu.
 PART_TRIES = 3
-# SmartBot trả lời dài thì JSON bị đứt, nên đọc từng phần ngắn hơn. Claude giữ mức của AI core.
-PART_CHARS = {"smartbot": 2_500, "claude": dossier.SECTION_CHARS}
+# SmartBot trả lời dài thì JSON bị đứt, nên đọc từng phần ngắn hơn mức của AI core.
+PART_CHARS = 2_500
 Emit = Callable[..., None]
 LOG = logging.getLogger("demo")
 
@@ -147,45 +145,33 @@ LOG = logging.getLogger("demo")
 @lru_cache
 def smartbot_keys() -> SmartBotKeys:
     """Khóa lấy từ các biến ANTOVA_VNPT_SMARTBOT_* trong .env ở thư mục gốc. Thiếu thì báo tên biến, không in giá trị."""
-    keys = load_settings(read_env() | {"ANTOVA_AI_MODE": "mock", "ANTOVA_LLM_TOVABOT": "smartbot"}).smartbot
-    assert keys is not None
-    return keys
+    return load_smartbot_keys(read_env())
 
 
 class LiveLlm:
     """Chỉ tìm khóa khi thật sự phải hỏi mô hình, nên phần đã nhớ phát lại được trên máy chưa có khóa."""
 
-    def __init__(self, engine: str, on_call: Callable[[LlmCall], None]) -> None:
-        self._engine = engine
+    def __init__(self, on_call: Callable[[LlmCall], None]) -> None:
         self._on_call = on_call
 
     def ask(self, instructions: str, data: BaseModel, output: type[Any]) -> Any:
-        if self._engine == "smartbot":
-            llm: Any = smartbot.SmartBotLlm(smartbot_keys(), SMARTBOT_SECONDS, on_call=self._on_call)
-        else:
-            llm = ClaudeCliLlm(CLAUDE, self._on_call)
+        llm = smartbot.SmartBotLlm(smartbot_keys(), SMARTBOT_SECONDS, on_call=self._on_call)
         return llm.ask(instructions, data, output)
 
 
 class TimedLlm:
-    """Nhớ câu trả lời, và báo câu này là phát lại hay vừa được trả lời. Mỗi mô hình có bộ nhớ riêng."""
+    """Nhớ câu trả lời, và báo câu này là phát lại hay vừa được trả lời."""
 
-    def __init__(self, engine: str, fresh: bool,
-                 report: Callable[[bool, float], None] = lambda live, seconds: None) -> None:
-        if engine not in ("smartbot", "claude"):
-            raise RuntimeError("Demo chỉ chạy bằng smartbot hoặc claude.")
-        self.engine = engine
-        folder = CACHE / engine
-        self._folder = folder / f"moi-{uuid.uuid4().hex[:8]}" if fresh else folder
+    def __init__(self, fresh: bool, report: Callable[[bool, float], None] = lambda live, seconds: None) -> None:
+        self._folder = CACHE / f"moi-{uuid.uuid4().hex[:8]}" if fresh else CACHE
         self._report = report
 
     def ask(self, instructions: str, data: BaseModel, output: type[Any]) -> Any:
-        if self.engine == "smartbot" and output in SMARTBOT_OUTPUTS:
+        if output in SMARTBOT_OUTPUTS:
             instructions, output = instructions + SMARTBOT_NOTES, SMARTBOT_OUTPUTS[output]
         calls: list[LlmCall] = []
         started = time.monotonic()
-        name = CLAUDE if self.engine == "claude" else "smartbot"
-        answer = CachedLlm(LiveLlm(self.engine, calls.append), name, self._folder).ask(instructions, data, output)
+        answer = CachedLlm(LiveLlm(calls.append), "smartbot", self._folder).ask(instructions, data, output)
         self._report(bool(calls), time.monotonic() - started)
         return answer
 
@@ -198,7 +184,6 @@ class Paper(BaseModel):
 class ScoreInput(BaseModel):
     papers: list[Paper]
     fresh: bool = False
-    engine: str = "smartbot"
 
 
 class ReplyInput(BaseModel):
@@ -207,7 +192,6 @@ class ReplyInput(BaseModel):
     text: str = ""
     accept_problems: bool = False
     fresh: bool = False
-    engine: str = "smartbot"
 
 
 @lru_cache
@@ -233,26 +217,26 @@ def read_tender(name: str, llm: "TimedLlm",
         return items or []
 
     with ThreadPoolExecutor(6) as pool:
-        return [item for part in pool.map(read, tender_parts(name, tidy, llm.engine)) for item in part]
+        return [item for part in pool.map(read, tender_parts(name, tidy)) for item in part]
 
 
-def tender_parts(name: str, pages: list[Any], engine: str) -> list[Any]:
+def tender_parts(name: str, pages: list[Any]) -> list[Any]:
     try:
-        return split_sections(pages, PART_CHARS[engine])
+        return split_sections(pages, PART_CHARS)
     except MissingDocument:
-        return split_plain(name, pages, PART_CHARS[engine])
+        return split_plain(name, pages, PART_CHARS)
 
 
 @lru_cache
-def requirements(name: str, engine: str) -> list[Any]:
-    return merge(read_tender(name, TimedLlm(engine, False)), Evidence(tidy_pages(list(tender_pages(name)))))
+def requirements(name: str) -> list[Any]:
+    return merge(read_tender(name, TimedLlm(False)), Evidence(tidy_pages(list(tender_pages(name)))))
 
 
 @lru_cache
-def conditions(engine: str) -> list[Any]:
+def conditions() -> list[Any]:
     """Bước chấm dùng Chương II, nơi có các điều kiện nộp hồ sơ."""
     name = TENDER_FILES[0]
-    return dossier._conditions(tender_pages(name), read_tender(name, TimedLlm(engine, False)), 0)
+    return dossier._conditions(tender_pages(name), read_tender(name, TimedLlm(False)), 0)
 
 
 def wanted(item: Any) -> str:
@@ -295,7 +279,7 @@ def start() -> dict[str, Any]:
 
 
 @app.post("/api/read")
-def read(fresh: bool = False, engine: str = "smartbot") -> StreamingResponse:
+def read(fresh: bool = False) -> StreamingResponse:
     def work(emit: Emit) -> None:
         rows: list[dict[str, Any]] = []
         for name in TENDER_FILES:
@@ -305,7 +289,7 @@ def read(fresh: bool = False, engine: str = "smartbot") -> StreamingResponse:
             emit("pages", name=name, pages=len(pages), scanned=sum(page.scanned for page in pages),
                  seconds=round(time.monotonic() - started, 1))
             replies: list[bool] = []
-            found = read_tender(name, TimedLlm(engine, fresh, lambda live, seconds: replies.append(live)),
+            found = read_tender(name, TimedLlm(fresh, lambda live, seconds: replies.append(live)),
                                 lambda label, items: emit("part", name=name, label=label.split("(")[-1].rstrip(")"),
                                                            found=None if items is None else len(items)))
             blocked = [{"name": item.criterion.name, "problem": item.first_problem, "fixed": item.problem is None}
@@ -324,18 +308,18 @@ def read(fresh: bool = False, engine: str = "smartbot") -> StreamingResponse:
 @app.post("/api/score")
 def score(body: ScoreInput) -> dict[str, Any]:
     replies: list[tuple[bool, float]] = []
-    llm = TimedLlm(body.engine, body.fresh, lambda live, seconds: replies.append((live, seconds)))
+    llm = TimedLlm(body.fresh, lambda live, seconds: replies.append((live, seconds)))
     company = [FilePage(file=paper.name, page=1, text=paper.text) for paper in body.papers if paper.text.strip()]
     public = [page.text for page in tender_pages(TENDER_FILES[0])]
     try:
-        result = dossier.score_files(TENDER["code"], conditions(body.engine), company, public, llm)
+        result = dossier.score_files(TENDER["code"], conditions(), company, public, llm)
     except AiError as error:
         raise HTTPException(error.status, error.message) from error
     except RuntimeError as error:
         raise HTTPException(503, str(error)) from error
-    quotes = {item.id: item.quote for item in conditions(body.engine)}
+    quotes = {item.id: item.quote for item in conditions()}
     rows = [{**row.model_dump(mode="json"), "quote": quotes[row.requirement_id],
-             "wanted": wanted(next(item for item in conditions(body.engine) if item.id == row.requirement_id))}
+             "wanted": wanted(next(item for item in conditions() if item.id == row.requirement_id))}
             for row in result.results]
     return {"conclusion": result.conclusion, "rows": rows, "ignored": result.ignored_files,
             "live": any(live for live, _ in replies), "seconds": round(sum(seconds for _, seconds in replies), 1)}
@@ -345,22 +329,22 @@ def score(body: ScoreInput) -> dict[str, Any]:
 SAVER = InMemorySaver()
 
 
-def team_for(report: Callable[[bool, float], None], engine: str, fresh: bool) -> sdk.Team:
-    llm = TimedLlm(engine, fresh, report)
+def team_for(report: Callable[[bool, float], None], fresh: bool) -> sdk.Team:
+    llm = TimedLlm(fresh, report)
     return sdk.make_team(AGENTS, lambda level, instructions, data, output: llm.ask(instructions, data, output),
                          SAVER, check_input, check_draft)
 
 
-def find_requirement(name: str, words: str, engine: str) -> Any | None:
+def find_requirement(name: str, words: str) -> Any | None:
     """Yêu cầu đã qua cổng kiểm mà câu trích có các chữ này. Mô hình có thể sót, khi đó đội agent không nhận yêu cầu ấy."""
-    return next((item for item in requirements(name, engine)
+    return next((item for item in requirements(name)
                  if item.check == "ok" and re.search(words, f"{item.name}: {item.sources[0].quote}", re.IGNORECASE)), None)
 
 
-def agent_input(papers: list[Paper], engine: str) -> Work:
+def agent_input(papers: list[Paper]) -> Work:
     chosen = []
     for name, begin in AGENT_WORK:
-        item = find_requirement(name, begin, engine)
+        item = find_requirement(name, begin)
         if item is None:
             continue
         source = item.sources[0]
@@ -371,10 +355,10 @@ def agent_input(papers: list[Paper], engine: str) -> Work:
     return Work.model_validate({"tender": TENDER, "requirements": chosen, "facts": documents + FACTS})
 
 
-def work_until_user(thread: str, agent: str, engine: str, fresh: bool, emit: Emit) -> None:
+def work_until_user(thread: str, agent: str, fresh: bool, emit: Emit) -> None:
     """Giống sdk.run_task, nhưng báo ra từng bước mà agent vừa đi qua."""
     replies: list[tuple[bool, float]] = []
-    team = team_for(lambda live, seconds: replies.append((live, seconds)), engine, fresh)
+    team = team_for(lambda live, seconds: replies.append((live, seconds)), fresh)
     config = sdk._config(thread)
 
     def begin() -> None:
@@ -400,14 +384,14 @@ def work_until_user(thread: str, agent: str, engine: str, fresh: bool, emit: Emi
 @app.post("/api/agents")
 def agents(body: ScoreInput) -> StreamingResponse:
     def work(emit: Emit) -> None:
-        task = agent_input(body.papers, body.engine)
-        team = team_for(lambda live, seconds: None, body.engine, False)
+        task = agent_input(body.papers)
+        team = team_for(lambda live, seconds: None, False)
         run = uuid.uuid4().hex[:12]
         for agent in AGENTS:
             sdk.start_task(team, f"{run}-{agent.name}", agent.name, task)
         emit("run", id=run)
         with ThreadPoolExecutor(len(AGENTS)) as pool:
-            for job in [pool.submit(work_until_user, f"{run}-{agent.name}", agent.name, body.engine, body.fresh, emit) for agent in AGENTS]:
+            for job in [pool.submit(work_until_user, f"{run}-{agent.name}", agent.name, body.fresh, emit) for agent in AGENTS]:
                 job.result()
 
     return stream(work)
@@ -416,10 +400,10 @@ def agents(body: ScoreInput) -> StreamingResponse:
 @app.post("/api/agents/{run}/{agent}/reply")
 def reply(run: str, agent: str, body: ReplyInput) -> StreamingResponse:
     def work(emit: Emit) -> None:
-        team, thread = team_for(lambda live, seconds: None, body.engine, False), f"{run}-{agent}"
+        team, thread = team_for(lambda live, seconds: None, False), f"{run}-{agent}"
         sdk.reply_task(team, thread, UserReply(action=body.action, version=body.version, text=body.text,
                                                accept_problems=body.accept_problems))
-        work_until_user(thread, agent, body.engine, body.fresh, emit)
+        work_until_user(thread, agent, body.fresh, emit)
 
     return stream(work)
 
@@ -427,7 +411,6 @@ def reply(run: str, agent: str, body: ReplyInput) -> StreamingResponse:
 # --- Họp đội: bốn agent so con số với nhau qua bảng chung, xem hop_doi.py ---
 class MeetingInput(BaseModel):
     fresh: bool = False
-    engine: str = "smartbot"
     choices: dict[str, int] = {}
 
 
@@ -437,7 +420,7 @@ MEETINGS: dict[str, list[dict[str, Any]]] = {}
 
 def team_states(run: str, ready: bool = True) -> dict[str, TaskState]:
     """Bản nháp của cả bốn agent. Chỉ họp khi agent nào cũng đã soạn xong và chưa bản nào được duyệt."""
-    team = team_for(lambda live, seconds: None, "smartbot", False)
+    team = team_for(lambda live, seconds: None, False)
     states = {}
     for agent in AGENTS:
         thread = f"{run}-{agent.name}"
@@ -451,7 +434,7 @@ def team_states(run: str, ready: bool = True) -> dict[str, TaskState]:
 def meeting_llm(body: MeetingInput, emit: Emit) -> tuple[Callable[[str], hop_doi.Ask], Emit]:
     """Hàm hỏi mô hình cho từng agent, và hàm báo sự kiện có kèm câu trả lời là mới hay phát lại."""
     replies: list[bool] = []
-    llm = TimedLlm(body.engine, body.fresh, lambda live, seconds: replies.append(live))
+    llm = TimedLlm(body.fresh, lambda live, seconds: replies.append(live))
 
     def report(kind: str, **data: Any) -> None:
         time.sleep(0 if any(replies) else REPLAY_PAUSE)
@@ -463,13 +446,13 @@ def meeting_llm(body: MeetingInput, emit: Emit) -> tuple[Callable[[str], hop_doi
 def apply_decisions(run: str, clashes: list[dict[str, Any]], body: MeetingInput, emit: Emit) -> None:
     """Agent giữ con số không được chốt tự sửa bản của mình, rồi cả đội so lại đúng một lần."""
     states = team_states(run)
-    team = team_for(lambda live, seconds: None, body.engine, False)
+    team = team_for(lambda live, seconds: None, False)
     todo = hop_doi.changes(clashes)
     for name, items in todo.items():
         emit("changes", agent=name, items=items)
         send_decisions(team, f"{run}-{name}", states[name], items)
     with ThreadPoolExecutor(len(AGENTS)) as pool:
-        for job in [pool.submit(work_until_user, f"{run}-{name}", name, body.engine, body.fresh, emit) for name in todo]:
+        for job in [pool.submit(work_until_user, f"{run}-{name}", name, body.fresh, emit) for name in todo]:
             job.result()
     drafts = {name: state.content for name, state in team_states(run, ready=False).items()}
     ask_for, report = meeting_llm(body, emit)
