@@ -121,9 +121,22 @@ So chữ không hiểu lời nói thường, nên HSMT dài hơn mức đó thì
 - **Hỏi lại:** câu trả lời dẫn một mục của Chương I mà bỏ dòng E-CDNT ghi giá trị của gói thầu, và dòng đó đã được gửi, thì mô hình được hỏi lại một lần nếu lần đầu xong trong 20 giây. Lần hai chỉ được nhận khi nó dẫn đúng dòng bị bỏ sót. Lần hai lỗi, không dẫn dòng đó, hoặc về sau mốc 50 giây tính từ lúc bắt đầu thì giữ lần đầu kèm cờ `PAIRED_ROW_NOT_CITED`.
 - **Câu hỏi về kinh nghiệm:** câu có cụm như "từng trượt", "bài học", "rút kinh nghiệm", "lần trước", viết có dấu hay không dấu (`app/embedding/experience.py`), thì các ca trượt backend gửi kèm (`lossCases`) được đưa cho mô hình, tối đa 5 ca. Mô hình ghi id ca đã dùng vào `caseIds`, code kiểm id đó có trong danh sách đã gửi. Câu trả lời dựa trên ca trượt được phép không có câu trích từ HSMT. Câu hỏi khác không nhận ca trượt.
 - **Văn bản luật:** code đọc chỗ điều khoản nhắc "Nghị định số 24/2024/NĐ-CP", "Điều 16 Luật Đấu thầu" (`app/etl/laws.py`). Văn bản đã nạp qua `PUT /v1/knowledge-items/{id}` thì có trạng thái `IN_FORCE` hoặc `NOT_IN_FORCE` tính tới ngày trả lời, chưa nạp thì `NOT_LOADED`. Hệ thống chỉ trích và báo hiệu lực, không diễn giải luật. Chưa có nguồn văn bản luật nào được nạp.
-- **Giới hạn:** dẫn chiếu tới biểu mẫu và E-ĐKC chưa được nối. Văn bản luật chỉ nhận Luật, Nghị định, Thông tư có số, và "Luật Đấu thầu" không số. Chương I chỉ tách được khoản khi chữ còn dấu ô bảng, hoặc khoản đầu nằm cùng dòng với tên mục. Trang scan không được đánh dấu khi đi qua backend, vì backend chưa gửi trường `scanned`, nên cờ `FROM_SCAN` chỉ bật khi gọi thẳng dịch vụ này.
+- **Giới hạn:** dẫn chiếu tới biểu mẫu và E-ĐKC chưa được nối. Một dòng dài hơn 24.000 ký tự thành một điều khoản không bao giờ được gửi. Văn bản luật chỉ nhận Luật, Nghị định, Thông tư có số, và "Luật Đấu thầu" không số. Chương I chỉ tách được khoản khi chữ còn dấu ô bảng, hoặc khoản đầu nằm cùng dòng với tên mục. Trang scan không được đánh dấu khi đi qua backend, vì backend chưa gửi trường `scanned`, nên cờ `FROM_SCAN` chỉ bật khi gọi thẳng dịch vụ này.
 - **Đã đo:** HSMT mẫu 171 trang ra 317 điều khoản và 116 quan hệ. Với bốn câu hỏi về bảo đảm dự thầu, cách này lấy đủ bốn điều khoản liên quan ở cả bốn câu, còn tìm theo trang lần nào cũng thiếu trang 40. Phép đo đó không có bước viết lại câu hỏi.
-- **Đã thử với SmartBot thật (31/12/2026):** 10 câu tự đặt trên HSMT mẫu (`seed/tovabot/cau_hoi.json`, chưa được người soát), mỗi câu hai lượt, có bước viết lại câu hỏi. Tìm theo trang đúng 7 câu ở cả ba lần đo. Tìm theo điều khoản đúng 8 câu lúc đầu, và 9 tới 10 câu sau khi xếp dòng E-CDNT ngay sau mục của nó và dặn mô hình đọc dòng đó. Câu còn chập chờn là câu mà giá trị nằm ở E-TBMT, khi đó cờ `VALUE_LEFT_BLANK` được gắn. Mười câu là quá ít để nói cách nào chính xác hơn, và chưa đo trên bộ 19 câu của TovaBot. Đo lại bằng `.venv/bin/python -m app.pipeline.tovabot <hsmt.pdf> ../seed/tovabot/cau_hoi.json --runs 2`.
+- **Đã thử với SmartBot thật (31/12/2026):** 18 câu tự đặt trên HSMT mẫu (`seed/tovabot/cau_hoi.json`, chưa được người soát), mỗi câu hai lượt, có bước viết lại câu hỏi. Một câu chỉ tính đúng khi đúng ở cả hai lượt.
+
+| Cách tìm | Đúng | 10 câu dùng chữ của HSMT | 8 câu lời thường | Gửi đủ trang có đáp án |
+|---|---|---|---|---|
+| Theo trang | 10 trên 18 | 7 | 3 | 13 trên 18 |
+| Theo điều khoản và dẫn chiếu | 12 trên 18 | 10 | 2 | 16 trên 18 |
+| Thêm vector BGE-M3 | 15 trên 18 | 10 | 5 | 18 trên 18 |
+
+- **Riêng khâu tìm, không gọi mô hình,** trên 8 câu lời thường: không viết lại câu hỏi thì số câu gửi đủ trang là 1, 2 và 8 theo thứ tự ba cách trên. Có SmartBot viết lại câu hỏi (trung bình 1,6 giây) thì là 4, 6 và 8.
+- **Thời gian:** phần lớn câu trả lời mất 3 tới 8 giây, lâu nhất 21 giây ở lượt có hỏi lại.
+- **Cờ không phải là bộ phát hiện câu sai.** Ở hai cách tìm theo điều khoản, 7 trên 13 câu trả lời sai có ít nhất một cờ, và 10 trên 55 câu trả lời đúng cũng có cờ.
+- **Còn sai:** câu 13 và 15 (mô hình trả lời theo luật chung của Chương I dù đã có dòng E-CDNT), câu 18 (mô hình đưa câu trích không có trong hồ sơ ở cả bốn lượt đo, chạy riêng lại thì đạt).
+- **Giới hạn của phép đo:** 18 câu do người viết mã tự đặt, một HSMT, hai lượt. Đủ để thấy hướng, chưa đủ để kết luận con số. Chưa đo trên bộ 19 câu của TovaBot vì bộ đó không có trong repo.
+- **Đo lại:** `.venv/bin/python -m app.pipeline.tovabot <hsmt.pdf> ../seed/tovabot/cau_hoi.json --runs 2`. Đặt `ANTOVA_EMBEDDER_URL` thì có thêm cấu hình vector.
 
 ### Vector
 
