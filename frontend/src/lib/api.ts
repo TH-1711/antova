@@ -74,7 +74,8 @@ type ErrorBody = {
 
 function headersFor(body: unknown, token?: string): Record<string, string> {
   return {
-    ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    // FormData để trình duyệt tự đặt Content-Type kèm boundary.
+    ...(body === undefined || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
@@ -85,7 +86,7 @@ async function send(path: string, { method = 'GET', body, signal }: Options, tok
       method,
       signal,
       headers: headersFor(body, token),
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch (e) {
     if (signal?.aborted) throw e;
