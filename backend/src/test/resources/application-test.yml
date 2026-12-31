@@ -10,6 +10,8 @@ spring:
     contexts: demo
 
 antova:
+  import:
+    key: khoa-nhap-chi-dung-trong-test-0123456789
   jwt:
     secret: chi-dung-cho-test-khong-phai-khoa-that-0123456789
 

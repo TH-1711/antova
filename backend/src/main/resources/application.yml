@@ -24,5 +24,8 @@ server:
 antova:
   jwt:
     secret: ${ANTOVA_JWT_SECRET}
+  import:
+    # Khóa cho cụm dữ liệu đẩy gói thầu. Để trống thì API nhập bị đóng.
+    key: ${ANTOVA_IMPORT_KEY:}
   ai:
     base-url: ${ANTOVA_AI_URL:http://127.0.0.1:8000}

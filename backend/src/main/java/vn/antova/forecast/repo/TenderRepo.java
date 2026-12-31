@@ -16,6 +16,8 @@ public interface TenderRepo extends BaseRepo<Tender, UUID> {
 
     List<Tender> findByIdIn(Collection<UUID> ids);
 
+    List<Tender> findByCodeIn(Collection<String> codes);
+
     @Query("""
             select t from Tender t
             where (:category = '' or t.category = :category)
