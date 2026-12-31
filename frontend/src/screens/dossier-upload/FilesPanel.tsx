@@ -2,72 +2,121 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
+import { ConfirmButton } from '@/components/ConfirmButton';
+import { EmptyState } from '@/components/EmptyState';
 import { FilePicker } from '@/components/FilePicker';
 import { Icon } from '@/components/Icon';
 import { IconBadge } from '@/components/IconBadge';
+import { LinkButton } from '@/components/LinkButton';
 import { Panel } from '@/components/Panel';
-import { countPages, type DossierFile } from '@/lib/dossierFiles';
+import { bidApi, type Bid } from '@/lib/bids';
+import { formatSize, type BidFile } from '@/lib/dossiersApi';
+import { useQuery } from '@/lib/useQuery';
 import { useDossierFiles } from './useDossierFiles';
 
 export function FilesPanel({ tenderId }: { tenderId: string }) {
-  const { files, error, add, remove } = useDossierFiles();
-  const [tried, setTried] = useState(false);
-  const navigate = useNavigate();
-
-  function grade() {
-    if (files.length === 0) return setTried(true);
-    // Chỉ chuyển tên file: máy chủ chưa nhận được nội dung.
-    void navigate(`/tenders/${tenderId}/dossier`, { state: { files: files.map((f) => f.name) } });
-  }
-
+  const { data, error, reload } = useQuery(tenderId, (signal) => bidApi.ofTender(tenderId, signal));
   return (
     <Panel title="Giấy tờ trong hồ sơ dự thầu" icon="upload">
-      <div className="grid grid-cols-1 gap-4">
-        <FilePicker
-          multiple
-          onPick={(picked) => {
-            // Đã chọn file thì lời nhắc cũ hết hiệu lực, bỏ file sau đó không tự hiện lại.
-            setTried(false);
-            void add(picked);
-          }}
+      {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
+      {!data && !error && <Loading />}
+      {data?.length === 0 && (
+        <EmptyState
+          title="Gói này chưa có trong Quản lý dự thầu"
+          description="Thêm gói vào dự thầu rồi quay lại đây tải file."
+          action={<LinkButton to={`/tenders/${tenderId}`}>Về trang chi tiết gói thầu</LinkButton>}
         />
-        {error && (
-          <Alert>
-            <span className="wrap-anywhere">{error}</span>
-          </Alert>
-        )}
-        <FileList files={files} onRemove={remove} />
-        {tried && files.length === 0 && <Alert>Chọn ít nhất một file trước khi chấm thử.</Alert>}
-        <div>
-          <Button variant="primary" onClick={grade}>
-            Chấm thử hồ sơ ({files.length} file)
-            <Icon name="next" />
-          </Button>
-        </div>
-        <p className="text-muted flex gap-2">
-          <Icon name="help" />
-          Đây là bước kiểm trước, không phải nộp thầu. Bạn vẫn nộp E-HSDT trên Hệ thống mạng đấu thầu quốc gia. Bản này
-          chưa đọc nội dung file.
-        </p>
-      </div>
+      )}
+      {data && data.length > 0 && <BidFiles bid={data[0]} tenderId={tenderId} />}
     </Panel>
   );
 }
 
-function FileList({ files, onRemove }: { files: DossierFile[]; onRemove: (name: string) => void }) {
+function Loading() {
   return (
-    <ul aria-label="File đã chọn" aria-live="polite" className="grid grid-cols-1 gap-3 empty:hidden">
+    <p role="status" className="text-muted">
+      Đang tải file hồ sơ…
+    </p>
+  );
+}
+
+function BidFiles({ bid, tenderId }: { bid: Bid; tenderId: string }) {
+  const { files, loadError, reload, error, uploading, removing, add, remove } = useDossierFiles(bid.id);
+  const [tried, setTried] = useState(false);
+  const navigate = useNavigate();
+  const count = files?.length ?? 0;
+
+  function grade() {
+    if (count === 0) return setTried(true);
+    void navigate(`/tenders/${tenderId}/dossier`);
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-4">
+      {bid.dossierLocked ? (
+        <p className="text-warning font-semibold">Hồ sơ đã khóa vì gói đã nộp, không thêm hay xóa file được.</p>
+      ) : (
+        <FilePicker
+          multiple
+          onPick={(picked) => {
+            // Đã chọn file thì lời nhắc cũ hết hiệu lực, xóa file sau đó không tự hiện lại.
+            setTried(false);
+            void add(picked);
+          }}
+        />
+      )}
+      <p role="status" className="text-muted empty:hidden">
+        {uploading && 'Đang tải file lên…'}
+      </p>
+      {error && (
+        <Alert>
+          <span className="wrap-anywhere">{error}</span>
+        </Alert>
+      )}
+      {loadError && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{loadError}</Alert>}
+      {!files && !loadError && <Loading />}
+      {files && (
+        <FileList files={files} locked={bid.dossierLocked} busy={removing || uploading} onRemove={remove} />
+      )}
+      {tried && count === 0 && <Alert>Tải lên ít nhất một file trước khi chấm thử.</Alert>}
+      <div>
+        <Button variant="primary" onClick={grade}>
+          Chấm thử hồ sơ ({count} file)
+          <Icon name="next" />
+        </Button>
+      </div>
+      <p className="text-muted flex gap-2">
+        <Icon name="help" />
+        Đây là bước kiểm trước, không phải nộp thầu. Bạn vẫn nộp E-HSDT trên Hệ thống mạng đấu thầu quốc gia. Bản này
+        chưa đọc nội dung file.
+      </p>
+    </div>
+  );
+}
+
+type ListProps = { files: BidFile[]; locked: boolean; busy: boolean; onRemove: (id: string) => void };
+
+function FileList({ files, locked, busy, onRemove }: ListProps) {
+  return (
+    <ul aria-label="File trong hồ sơ" aria-live="polite" className="grid grid-cols-1 gap-3 empty:hidden">
       {files.map((file) => (
-        <li key={file.name} className="border-line flex items-center gap-3 border-b pb-3">
+        <li key={file.id} className="border-line flex flex-wrap items-center gap-3 border-b pb-3">
           <IconBadge name="file" />
           <div className="min-w-0 flex-1">
-            <p className="text-base font-semibold wrap-anywhere">{file.name}</p>
-            <p className="text-muted tabular-nums">{countPages(file.text)} trang</p>
+            <p className="text-base font-semibold wrap-anywhere">{file.fileName}</p>
+            <p className="text-muted tabular-nums">{formatSize(file.sizeBytes)}</p>
           </div>
-          <Button aria-label={`Bỏ ${file.name}`} onClick={() => onRemove(file.name)}>
-            <Icon name="trash" />
-            Bỏ
-          </Button>
+          {!locked && (
+            <ConfirmButton
+              label={`Xóa ${file.fileName}`}
+              question="Xóa file này khỏi hồ sơ? Nội dung đã tải lên sẽ mất hẳn."
+              busy={busy}
+              onConfirm={() => onRemove(file.id)}
+            >
+              <Icon name="trash" />
+              Xóa
+            </ConfirmButton>
+          )}
         </li>
       ))}
     </ul>
