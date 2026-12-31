@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.llm import gateway
 from app.llm.deps import get_llm
 from app.main import app
 
@@ -20,6 +21,12 @@ class FakeLlm:
         self.instructions.append(instructions)
         self.data.append(data.model_dump(mode="json", by_alias=True))
         return output.model_validate(self.reply)
+
+
+@pytest.fixture(autouse=True)
+def no_pause_between_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The gateway still retries, but a test does not wait for it."""
+    monkeypatch.setattr(gateway, "PAUSES", (0, 0))
 
 
 @pytest.fixture

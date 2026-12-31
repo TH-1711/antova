@@ -10,6 +10,7 @@ from app.config import database_url, load_settings, load_smart_reader_keys
 from app.drafts.router import router as drafts_router
 from app.errors import AiError
 from app.llm.fallback import answering_model, claude_models, moderating_model, rewriting_model
+from app.repositories.llm_log_repository import open_llm_log
 from app.requirements.router import router as requirements_router
 from app.reviews.router import router as reviews_router
 from app.risks.router import router as risks_router
@@ -26,7 +27,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     keys = load_smart_reader_keys()
     reader = SmartReaderClient(keys) if keys else None
     app.state.llm, app.state.answerer, app.state.rewriter, app.state.smart_reader = llm, answerer, rewriter, reader
-    with open_run_service(llm, database_url(), moderator) as runs:
+    with open_llm_log(database_url()), open_run_service(llm, database_url(), moderator) as runs:
         app.state.runs = runs
         yield
     for client in (llm, answerer, rewriter, moderator, reader):
