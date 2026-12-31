@@ -111,7 +111,7 @@ class SmartBotLlm:
         }, max(min(CALL_SECONDS, deadline - started), 1))
         reply = _final_message(body)
         self._on_call(_measure(reply, time.monotonic() - started))
-        return "\n".join(card.get("text") or "" for card in reply["card_data"])
+        return "\n".join(str(card.get("text") or "") for card in reply["card_data"])
 
     def _post(self, body: dict[str, Any], seconds: float) -> str:
         try:
@@ -147,9 +147,11 @@ def _final_message(body: str) -> dict[str, Any]:
 def _bot_message(line: str) -> dict[str, Any] | None:
     try:
         message = json.loads(line)["object"]["sb"]
-        return message if isinstance(message["card_data"], list) else None
-    except (ValueError, KeyError, TypeError):
+        cards, info = message["card_data"], message.get("card_data_info") or {}
+    except (ValueError, KeyError, TypeError, AttributeError):
         return None
+    well_formed = isinstance(cards, list) and all(isinstance(card, dict) for card in cards) and isinstance(info, dict)
+    return message if well_formed else None
 
 
 def _measure(reply: dict[str, Any], seconds: float) -> LlmCall:

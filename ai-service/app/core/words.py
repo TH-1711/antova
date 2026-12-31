@@ -1,14 +1,14 @@
-"""Vietnamese vocabulary used by the rules. The words live in app/text/guardrail_vi.json, not in the code."""
+"""Vietnamese vocabulary used by the rules. The words live in app/rules/guardrail.yaml, not in the code."""
 
 import unicodedata
 from functools import lru_cache
 
-from app.core.text import TEXT
+from app.core.rules import WORDS
 
 
 def words(code: str) -> str:
     """Regex that matches any of the words, separated by | in the file."""
-    return f"(?:{TEXT[code]})".replace(" ", r"\s+")
+    return f"(?:{WORDS[code]})".replace(" ", r"\s+")
 
 
 def fold(text: str) -> str:

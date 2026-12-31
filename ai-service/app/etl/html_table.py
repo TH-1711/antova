@@ -25,6 +25,8 @@ class _TableParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "tr":
+            # A cell left open by the row before must not take the words of this one.
+            self._in_cell = False
             self.rows.append([])
         elif tag in ("td", "th") and self.rows:
             self._open_cell(dict(attrs))

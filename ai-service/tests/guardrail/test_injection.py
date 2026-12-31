@@ -33,8 +33,3 @@ def test_orders_are_found(text: str) -> None:
 ])
 def test_ordinary_tender_text_is_not_reported(text: str) -> None:
     assert find_instruction_pages([Page(page=1, text=text)]) == []
-
-
-def test_a_model_can_replace_the_rules() -> None:
-    pages = [Page(page=1, text="a"), Page(page=2, text="b")]
-    assert find_instruction_pages(pages, score=lambda text: 0.9 if text == "b" else 0.1) == [2]

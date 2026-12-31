@@ -20,10 +20,10 @@ from pydantic import BaseModel
 from app.agents.agent import Level, T
 from app.agents.sdk import (
     Team, WorkLost, check_reply, check_work, forget_task, make_team, read_task, reply_task, run_task,
-    start_task,
+    save_task,
 )
 from app.agents.teams.bid_team import AGENTS
-from app.core.config import DATABASE_URL
+from app.config import DATABASE_URL
 from app.core.db import open_pool
 from app.errors import ModelError, ModelTimeout
 from app.llm.client import Llm
@@ -32,7 +32,8 @@ from app.model.run import (
     FailureCode, ReplyAction, RunError, RunErrorCode, RunView, StartRun, TaskStatus, TaskView, UserReply,
 )
 from app.repositories.run_repository import AlreadyRunning, MemoryRuns, PostgresRuns, RunRepository, RunRow, TaskRow
-from app.service.guardrail import check_draft, check_input
+from app.service.guardrail import check_draft, check_input, requirement_pages
+from app.service.moderation import moderate
 from app.shared import Mode
 
 LOG = logging.getLogger(__name__)
@@ -56,8 +57,10 @@ class BidClosed(Exception):
 class RunService:
     def __init__(
         self, mode: Mode, models: Mapping[Level, Llm], runs: RunRepository, saver: BaseCheckpointSaver,
+        moderator: Llm | None = None,
     ) -> None:
         self._mode = mode
+        self._moderator = moderator
         self._models = models
         self._runs = runs
         self._stopping = Event()
@@ -68,13 +71,14 @@ class RunService:
         if _closed(request.closing_at):
             raise RunError(RunErrorCode.BID_CLOSED)
         agents = list(dict.fromkeys(request.agents))
-        for agent in agents:
-            check_work(self._team, agent, request)
+        # Every agent is checked before any is saved, and only once: the checks read every requirement.
+        states = [check_work(self._team, agent, request) for agent in agents]
+        self._moderate(request)
         run = RunRow(uuid4(), request.company_id, request.bid_id, self._mode, request.closing_at)
         threads = [_thread(run.id, agent) for agent in agents]
         # Work first, row second: a row without work could never run, work without a row is only unused.
-        for agent, thread in zip(agents, threads, strict=True):
-            start_task(self._team, thread, agent, request)
+        for state, thread in zip(states, threads, strict=True):
+            save_task(self._team, thread, state)
         try:
             self._runs.save_run(run, agents)
         except AlreadyRunning:
@@ -134,6 +138,17 @@ class RunService:
         """Waits for model calls in flight. No new one starts."""
         self._stopping.set()
         self._pool.shutdown(wait=True, cancel_futures=True)
+
+    def _moderate(self, request: StartRun) -> None:
+        """Once for the whole run and after the free checks, because it is a model call inside the request."""
+        if self._moderator is None:
+            return
+        # Only what the chosen agents will read, the same text the patterns checked.
+        groups = {group for agent in request.agents for group in self._team.agents[agent].groups}
+        wanted = [requirement for requirement in request.requirements if requirement.group in groups]
+        problems = moderate(requirement_pages(wanted), self._moderator)
+        if problems:
+            raise RunError(RunErrorCode.INPUT_REJECTED, problems)
 
     def _find_run(self, run_id: UUID, company_id: UUID) -> RunRow:
         run = self._runs.find_run(run_id, company_id)
@@ -206,17 +221,19 @@ class RunService:
 
 
 @contextmanager
-def open_run_service(model: Llm | None, url: str | None) -> Iterator[RunService | None]:
+def open_run_service(
+    model: Llm | None, url: str | None, moderator: Llm | None = None,
+) -> Iterator[RunService | None]:
     """model is None in mock mode. Without a database only mock mode runs, because paid work must not vanish."""
     if url:
         with open_pool(url, MAX_CONNECTIONS) as pool:
             saver = PostgresSaver(pool)
             saver.setup()
-            with _running(model, PostgresRuns(pool), saver) as service:
+            with _running(model, PostgresRuns(pool), saver, moderator) as service:
                 yield service
     elif model is None:
         LOG.warning("%s is not set: agent runs are kept in memory and are lost when the service stops", DATABASE_URL)
-        with _running(model, MemoryRuns(), InMemorySaver()) as service:
+        with _running(model, MemoryRuns(), InMemorySaver(), moderator) as service:
             yield service
     else:
         LOG.warning("%s is not set: agent runs are off in api mode", DATABASE_URL)
@@ -224,9 +241,11 @@ def open_run_service(model: Llm | None, url: str | None) -> Iterator[RunService 
 
 
 @contextmanager
-def _running(model: Llm | None, runs: RunRepository, saver: BaseCheckpointSaver) -> Iterator[RunService]:
+def _running(
+    model: Llm | None, runs: RunRepository, saver: BaseCheckpointSaver, moderator: Llm | None,
+) -> Iterator[RunService]:
     chosen = model or MockLlm()
-    service = RunService("API" if model else "MOCK", {"fast": chosen, "smart": chosen}, runs, saver)
+    service = RunService("API" if model else "MOCK", {"fast": chosen, "smart": chosen}, runs, saver, moderator)
     try:
         service.continue_unfinished()
         yield service

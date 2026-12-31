@@ -12,11 +12,12 @@ from typing import Any
 
 import pdfplumber
 from pdfplumber.page import Page as PdfPage
+from pdfplumber.utils.exceptions import MalformedPDFException
 
 from app.core.text import text
 from app.errors import MissingDocument
-from app.etl import ocr
-from app.etl.smart_reader import SmartReader
+from app.clients.smart_reader import SmartReaderClient
+from app.etl import ocr, smart_reader
 from app.model.document import DocumentPages, ReadPage, UnreadPage, UnreadReason
 from app.shared import Page
 
@@ -32,6 +33,10 @@ _BULLET = re.compile(r"^([-+•*]|\(?\w{1,4}[.)])\s")
 _HEADING = re.compile(r"^(Phần \d+\w?|Chương [IVX]+|Mục \d+)\. \S")
 
 
+class DamagedPdf(Exception):
+    """The list of pages cannot be read, so no page can."""
+
+
 def read_pages(path: Path) -> list[Page]:
     """Mỗi đoạn văn và mỗi hàng của bảng nằm trên một dòng, theo thứ tự từ trên xuống."""
     with pdfplumber.open(path) as pdf:
@@ -42,7 +47,7 @@ def read_pages(path: Path) -> list[Page]:
 
 
 def read_document(
-    content: bytes, deadline: float, check_size: Callable[[int], None], smart_reader: SmartReader | None = None,
+    content: bytes, deadline: float, check_size: Callable[[int], None], vnpt: SmartReaderClient | None = None,
 ) -> DocumentPages:
     """Reads text pages directly and scanned pages with SmartReader, then tesseract for the scans still missing. Pages that fail are listed, never dropped quietly.
 
@@ -50,7 +55,7 @@ def read_document(
     """
     read: dict[int, ReadPage] = {}
     unread: dict[int, UnreadReason] = {}
-    with pdfplumber.open(BytesIO(content)) as pdf:
+    with _open(content) as pdf:
         check_size(len(pdf.pages))
         scans = []
         for number, page in enumerate(pdf.pages, 1):
@@ -66,7 +71,7 @@ def read_document(
                 LOG.warning("Page %s cannot be read: %s", number, type(error).__name__)
                 unread[number] = UnreadReason.DAMAGED
             page.close()
-        smart = _read_smart(smart_reader, content, scans, deadline) if smart_reader and scans else {}
+        smart = _read_smart(vnpt, content, scans, deadline) if vnpt and scans else {}
         rest = _read_scans([page for page in scans if page.page_number not in smart], deadline)
         for number, result in [*smart.items(), *rest]:
             if isinstance(result, UnreadReason):
@@ -81,6 +86,16 @@ def read_document(
         )
 
 
+def _open(content: bytes) -> pdfplumber.PDF:
+    """Lists the pages right away. A damaged list fails there, and would fail again when the file is closed."""
+    pdf = pdfplumber.open(BytesIO(content))
+    try:
+        len(pdf.pages)
+    except (MalformedPDFException, IndexError, TypeError) as error:
+        raise DamagedPdf from error
+    return pdf
+
+
 def _is_scan(page: PdfPage) -> bool:
     """Also true for a scan that already has a hidden text layer, since another OCR tool wrote that text."""
     pictures = sum(image["width"] * image["height"] for image in page.images)
@@ -93,9 +108,9 @@ def _needs_ocr(page: PdfPage) -> bool:
     return drawn_only or (letters < MIN_LETTERS and _is_scan(page))
 
 
-def _read_smart(reader: SmartReader, content: bytes, scans: list[PdfPage], deadline: float) -> dict[int, str]:
+def _read_smart(vnpt: SmartReaderClient, content: bytes, scans: list[PdfPage], deadline: float) -> dict[int, str]:
     numbers = [page.page_number for page in scans]
-    texts = {number: _scan_text(blocks, number) for number, blocks in reader.read_scans(content, numbers, deadline)}
+    texts = {number: _scan_text(blocks, number) for number, blocks in smart_reader.read_scans(vnpt, content, numbers, deadline)}
     LOG.info("SmartReader read %s of %s scanned pages", len(texts), len(scans))
     return texts
 

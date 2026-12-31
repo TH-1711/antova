@@ -1,5 +1,6 @@
 """POST /v1/documents/pages over HTTP: what is read, what is reported as unread, what is refused."""
 
+import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -124,3 +125,18 @@ def test_limits(send, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(module, "MAX_BYTES", 100)
     response = send([[SENTENCE]])
     assert (response.status_code, response.json()["code"]) == (413, "FILE_TOO_LARGE")
+
+
+def test_file_with_a_damaged_page_list_is_refused(client: TestClient, tmp_path: Path) -> None:
+    damaged = write_pdf(tmp_path / "a.pdf", [[SENTENCE]]).read_bytes().replace(b"[0 0 595 842]", b"[0 0        ]")
+    response = client.post("/v1/documents/pages", content=damaged)
+    assert (response.status_code, response.json()["code"]) == (422, "NOT_A_PDF")
+
+
+def test_slow_tesseract_counts_as_not_installed(monkeypatch: pytest.MonkeyPatch) -> None:
+    def too_slow(command: list[str], **_: Any) -> None:
+        raise subprocess.TimeoutExpired(command, 10)
+
+    monkeypatch.setattr(ocr.shutil, "which", lambda _: "/usr/bin/tesseract")
+    monkeypatch.setattr(ocr.subprocess, "run", too_slow)
+    assert ocr.ocr_ready() is False

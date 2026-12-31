@@ -48,8 +48,8 @@ def storage(request: pytest.FixtureRequest) -> Iterator[tuple[Any, Any]]:
 def open_service(storage: tuple[Any, Any]) -> Iterator[Any]:
     services = []
 
-    def open_one(model: Any, mode: Any = "MOCK") -> RunService:
-        services.append(RunService(mode, {"fast": model, "smart": model}, *storage))
+    def open_one(model: Any, mode: Any = "MOCK", moderator: Any = None) -> RunService:
+        services.append(RunService(mode, {"fast": model, "smart": model}, *storage, moderator))
         return services[-1]
 
     yield open_one

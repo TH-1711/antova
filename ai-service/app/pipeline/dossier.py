@@ -21,7 +21,7 @@ from app.etl.tidy import tidy_pages
 from app.llm.client import Llm, LlmCall
 from app.model.score import CheckStatus, Condition, Consequence, DossierScore, FilePage, Reason
 from app.pipeline.cache import CachedLlm
-from app.pipeline.hsmt import LlmFactory, choose_llm
+from app.pipeline.hsmt import LLMS, choose_llm
 from app.requirements.criteria import CheckedCriterion, Metric, Requirement, Severity
 from app.requirements.extraction import extract_section
 from app.requirements.merge import merge
@@ -53,6 +53,14 @@ def read_file(path: Path) -> list[FilePage]:
     for page in document.unread_pages:
         LOG.warning("%s, trang %s: %s", path.name, page.page, page.detail)
     return [FilePage(file=path.name, **page.model_dump()) for page in document.pages]
+
+
+def read_tender_file(path: Path) -> list[FilePage]:
+    """Without the tender documents there is nothing to score against. A company file without pages is only skipped."""
+    pages = read_file(path)
+    if not pages:
+        raise MissingDocument(f"Không đọc được trang nào của {path.name}.")
+    return pages
 
 
 def read_conditions(files: Sequence[list[FilePage]], llm: Llm) -> list[Condition]:
@@ -118,10 +126,6 @@ def render(result: DossierScore) -> str:
 
 def open_llm(kind: str, folder: Path, calls: list[LlmCall]) -> Llm:
     model, make_llm = choose_llm(kind)
-    return _cached(make_llm, model, folder, calls)
-
-
-def _cached(make_llm: LlmFactory, model: str, folder: Path, calls: list[LlmCall]) -> Llm:
     return CachedLlm(make_llm(calls.append), model, folder / "cache")
 
 
@@ -131,14 +135,14 @@ def main() -> int:
     parser.add_argument("--hsmt", type=Path, nargs="+", required=True)
     parser.add_argument("--company", type=Path, nargs="+", required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--llm", choices=["api", "claude-cli"], default="api")
+    parser.add_argument("--llm", choices=LLMS, default="api")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     calls: list[LlmCall] = []
     started = time.monotonic()
     try:
         llm = open_llm(args.llm, args.out, calls)
-        tender_files = [read_file(path) for path in args.hsmt]
+        tender_files = [read_tender_file(path) for path in args.hsmt]
         conditions = read_conditions(tender_files, llm)
         company = [page for path in args.company for page in read_file(path)]
         public = [page.text for pages in tender_files for page in pages]

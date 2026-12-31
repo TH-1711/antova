@@ -6,7 +6,9 @@ from typing import Any
 import pytest
 
 from app.model.score import Conclusion, Reason
-from app.pipeline.dossier import read_conditions, read_file, render, score_files
+from app.errors import MissingDocument
+from app.pipeline import dossier
+from app.pipeline.dossier import read_conditions, read_file, read_tender_file, render, score_files
 from tests.conftest import FakeLlm
 from tests.scoring.helpers import page
 
@@ -52,3 +54,9 @@ def test_bid_price_never_reaches_the_model() -> None:
     llm = FakeLlm({"readings": []})
     score_files("IB2600642489", conditions, [page("Giá dự thầu: 7.450.000.000 VND", "don.txt")], [], llm)
     assert "7.450" not in str(llm.data)
+
+
+def test_a_tender_file_without_a_readable_page_stops_the_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(dossier, "read_file", lambda _: [])
+    with pytest.raises(MissingDocument, match="hsmt.pdf"):
+        read_tender_file(tmp_path / "hsmt.pdf")

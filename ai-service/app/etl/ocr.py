@@ -55,7 +55,10 @@ def ocr_ready() -> bool:
     """False when the command or its Vietnamese data is missing."""
     if not shutil.which("tesseract"):
         return False
-    listing = subprocess.run(["tesseract", "--list-langs"], capture_output=True, text=True, timeout=10)
+    try:
+        listing = subprocess.run(["tesseract", "--list-langs"], capture_output=True, text=True, timeout=10)
+    except subprocess.TimeoutExpired:
+        return False
     return LANGUAGE in listing.stdout.split()
 
 

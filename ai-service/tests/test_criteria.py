@@ -149,3 +149,9 @@ def test_summary_keeps_blocked_and_blank_lines_visible() -> None:
 def test_severity_without_a_rule_is_marked() -> None:
     text = render("a.pdf", merged(criterion(**RESPONSE)), [])
     assert "tối đa 4 giờ | Gây loại, cần xác nhận | 64, 65 |" in text
+
+
+def test_example_is_still_found_after_letters_that_grow_in_lower_case() -> None:
+    text = "ﬁﬁﬁ Bảo hành tối thiểu 12 tháng (Ví dụ: bảo hành 36 tháng kể từ ngày nghiệm thu)."
+    problem = Evidence([Page(page=1, text=text)]).problem(1, "bảo hành 36 tháng kể từ ngày nghiệm thu")
+    assert problem and "ví dụ" in problem

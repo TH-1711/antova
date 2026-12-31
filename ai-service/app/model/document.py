@@ -51,7 +51,9 @@ HTTP_STATUS = {DocumentErrorCode.FILE_TOO_LARGE: 413, DocumentErrorCode.READING_
 class DocumentError(AiError):
     """The whole file is refused. The code is for programs, the message is for the user."""
 
-    def __init__(self, code: DocumentErrorCode, **values: object) -> None:
-        super().__init__(text(f"document.{code}", **values))
+    def __init__(
+        self, code: DocumentErrorCode, *, limit: int | None = None, pages: int | None = None, reason: str | None = None,
+    ) -> None:
+        super().__init__(text(f"document.{code}", limit=limit, pages=pages, reason=reason))
         self.code = code
         self.status = HTTP_STATUS.get(code, 422)

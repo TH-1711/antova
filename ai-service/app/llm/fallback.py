@@ -29,6 +29,8 @@ REWRITE_SECONDS = 4
 # SmartBot often needs 3 to 5 seconds for a rewrite, so it gets more time there and less for the answer.
 SMARTBOT_REWRITE_SECONDS = 8
 SMARTBOT_ANSWER_SECONDS = 50
+# Moderation runs inside the request that starts an agent run, before anything is saved.
+SMARTBOT_MODERATE_SECONDS = 15
 
 
 def with_fallback(models: Sequence[Llm], seconds: float | None = None) -> Llm:
@@ -47,6 +49,11 @@ def claude_models(settings: Settings) -> Llm:
 def answering_model(settings: Settings) -> Llm | None:
     """SmartBot alone, never Claude behind it: it retries by itself. None when TovaBot uses the model of the rest."""
     return _smartbot(settings.smartbot, SMARTBOT_ANSWER_SECONDS) if settings.smartbot else None
+
+
+def moderating_model(settings: Settings) -> Llm | None:
+    """SmartBot reading the tender pages for the guardrail. None when only the patterns check them."""
+    return _smartbot(settings.moderator, SMARTBOT_MODERATE_SECONDS) if settings.moderator else None
 
 
 def _smartbot(keys: SmartBotKeys, seconds: float) -> Llm:

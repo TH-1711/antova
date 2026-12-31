@@ -224,3 +224,20 @@ def test_only_tovabot_leaves_mock_mode(monkeypatch: pytest.MonkeyPatch, context:
     assert "Hợp đồng tương tự" in prompt
     assert "[Mẫu]" not in prompt
     assert (risks.status_code, risks.json().get("mode")) == (200, "MOCK")
+
+
+@pytest.mark.parametrize("sb", [
+    {"card_data": ["x"]}, {"card_data": [{"text": "x"}], "card_data_info": "done"}, {"card_data": "x"},
+])
+def test_a_reply_of_another_shape_counts_as_no_answer(sb: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(smartbot, "PAUSES", ())
+    body = "data:" + json.dumps({"object": {"sb": sb}})
+    with pytest.raises(ModelError):
+        bot(lambda _: httpx.Response(200, text=body)).ask("Trả lời", DATA, AnswerOutput)
+
+
+def test_a_card_whose_text_is_not_text_is_a_bad_reply_and_not_a_crash(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(smartbot, "PAUSES", ())
+    body = "data:" + json.dumps({"object": {"sb": {"card_data": [{"text": 5}]}}})
+    with pytest.raises(ModelError):
+        bot(lambda _: httpx.Response(200, text=body)).ask("Trả lời", DATA, AnswerOutput)
