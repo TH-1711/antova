@@ -41,7 +41,8 @@ function Loading() {
 }
 
 function BidFiles({ bid, tenderId }: { bid: Bid; tenderId: string }) {
-  const { files, loadError, reload, error, uploading, removing, add, remove } = useDossierFiles(bid.id);
+  const state = useDossierFiles(bid.id);
+  const { files, error, uploading, add } = state;
   const [tried, setTried] = useState(false);
   const navigate = useNavigate();
   const count = files?.length ?? 0;
@@ -73,11 +74,7 @@ function BidFiles({ bid, tenderId }: { bid: Bid; tenderId: string }) {
           <span className="wrap-anywhere">{error}</span>
         </Alert>
       )}
-      {loadError && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{loadError}</Alert>}
-      {!files && !loadError && <Loading />}
-      {files && (
-        <FileList files={files} locked={bid.dossierLocked} busy={removing || uploading} onRemove={remove} />
-      )}
+      <StoredFiles state={state} locked={bid.dossierLocked} uploading={uploading} />
       {tried && count === 0 && <Alert>Tải lên ít nhất một file trước khi chấm thử.</Alert>}
       <div>
         <Button variant="primary" onClick={grade}>
@@ -92,6 +89,15 @@ function BidFiles({ bid, tenderId }: { bid: Bid; tenderId: string }) {
       </p>
     </div>
   );
+}
+
+type StoredProps = { state: ReturnType<typeof useDossierFiles>; locked: boolean; uploading: boolean };
+
+/** Danh sách file trên máy chủ, cùng trạng thái đang tải và lỗi tải. */
+function StoredFiles({ state: { files, loadError, reload, removing, remove }, locked, uploading }: StoredProps) {
+  if (loadError) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{loadError}</Alert>;
+  if (!files) return <Loading />;
+  return <FileList files={files} locked={locked} busy={removing || uploading} onRemove={remove} />;
 }
 
 type ListProps = { files: BidFile[]; locked: boolean; busy: boolean; onRemove: (id: string) => void };
