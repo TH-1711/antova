@@ -3,6 +3,7 @@
 import logging
 import time
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
+from typing import get_args
 
 from app.errors import ModelError, ModelTimeout
 from app.etl.evidence import Evidence
@@ -12,7 +13,7 @@ from app.llm.client import Llm
 from app.requirements import criteria
 from app.requirements.criteria import CheckedCriterion
 from app.requirements.extraction import extract_section
-from app.requirements.merge import merge
+from app.requirements.merge import ONCE_PER_TENDER, merge
 from app.requirements.render import SEVERITIES, UNITS, number_text
 from app.requirements.scan import for_review, split_scanned
 from app.requirements.schemas import ExtractedRequirement, ExtractionResult, Unproven
@@ -39,7 +40,17 @@ def extract_long(pages: list[Page], llm: Llm) -> ExtractionResult:
         raise ModelError("AI không tìm thấy yêu cầu nào trong HSMT đã nạp. Kiểm tra lại nội dung.")
     result = _to_result(merge(from_text, evidence), evidence)
     result.needs_review += for_review(merge(from_scan, evidence))
+    result.not_found = _not_found(items)
     return result
+
+
+def _not_found(items: list[CheckedCriterion]) -> list[criteria.Metric]:
+    """The checklist: kinds a tender states once that no part gave, in the order of the list of kinds.
+
+    A kind that was read but could not be proven is in needs_review, not here: it was found.
+    """
+    found = {item.criterion.metric for item in items}
+    return [metric for metric in get_args(criteria.Metric) if metric in ONCE_PER_TENDER and metric not in found]
 
 
 def _read_all(sections: list[Section], evidence: Evidence, llm: Llm) -> list[CheckedCriterion]:
