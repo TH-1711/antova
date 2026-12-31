@@ -13,7 +13,7 @@ python3.12 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 ```
 
-Bộ thư viện chiếm khoảng 1,4 GB vì có Docling.
+Muốn dùng `--reader docling` thì cài thêm `requirements-docling.txt`, hơn 1 GB. Bản chạy trên máy chủ không cần.
 
 Chạy:
 
@@ -27,7 +27,7 @@ Chạy:
 | `--llm api` (mặc định) | Gọi Claude bằng khóa trong `.env`. Có tính phí |
 | `--llm claude-cli` | Gọi lệnh `claude` đã đăng nhập trên máy. Chỉ để thử tạm khi chưa có khóa |
 | `--reader pdfplumber` (mặc định) | Đọc nhanh, khoảng 10 giây cho 171 trang |
-| `--reader docling` | Để thử khi pdfplumber đọc bảng không tốt. Khoảng 4 phút cho 171 trang, lần đầu tải thêm mô hình. Có thể bỏ sót chữ ở bảng kéo qua nhiều trang, xem cảnh báo "were dropped from the table" |
+| `--reader docling` | Cần cài thêm Docling. Để thử khi pdfplumber đọc bảng không tốt. Khoảng 4 phút cho 171 trang, lần đầu tải thêm mô hình. Có thể bỏ sót chữ ở bảng kéo qua nhiều trang, xem cảnh báo "were dropped from the table" |
 
 Biến môi trường, đặt trong `.env` ở thư mục gốc:
 
