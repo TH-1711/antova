@@ -9,6 +9,7 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 DEFAULT_MODEL = "claude-opus-5-6"
 DEFAULT_REWRITE_MODEL = "claude-haiku-5-5"
 TOVABOT_MODELS = ("claude", "smartbot")
+TOVABOT_SEARCHES = ("pages", "clauses")
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,8 @@ class Settings:
     rewrite_model: str = DEFAULT_REWRITE_MODEL
     # Set when SmartBot answers for TovaBot. Works in mock mode too: only TovaBot then leaves the sample data.
     smartbot: SmartBotKeys | None = None
+    # TovaBot searches clause by clause, follows the references between them and explains what it read.
+    clause_search: bool = False
 
 
 def load_smart_reader_keys(env: Mapping[str, str] = os.environ) -> SmartReaderKeys | None:
@@ -68,12 +71,21 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         ),
         rewrite_model=env.get("ANTOVA_LLM_REWRITE_MODEL", "").strip() or DEFAULT_REWRITE_MODEL,
         smartbot=_load_smartbot(env),
+        clause_search=_load_search(env),
     )
     if settings.mode not in ("mock", "api"):
         raise RuntimeError("ANTOVA_AI_MODE chỉ nhận mock hoặc api.")
     if settings.mode == "api" and not settings.api_key:
         raise RuntimeError("ANTOVA_AI_MODE=api cần có ANTOVA_LLM_API_KEY.")
     return settings
+
+
+def _load_search(env: Mapping[str, str]) -> bool:
+    """True when TovaBot searches clauses. Whole pages stay the default until the clause search is measured."""
+    choice = env.get("ANTOVA_TOVABOT_SEARCH", "").strip().lower() or "pages"
+    if choice not in TOVABOT_SEARCHES:
+        raise RuntimeError(f"ANTOVA_TOVABOT_SEARCH chỉ nhận {' hoặc '.join(TOVABOT_SEARCHES)}.")
+    return choice == "clauses"
 
 
 def _load_smartbot(env: Mapping[str, str]) -> SmartBotKeys | None:

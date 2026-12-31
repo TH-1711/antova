@@ -97,6 +97,28 @@ So chữ không hiểu lời nói thường, nên HSMT dài hơn mức đó thì
 - Quá 4 giây (8 giây với SmartBot) hoặc lỗi thì tìm bằng câu hỏi gốc và ghi một dòng cảnh báo. Người dùng vẫn có câu trả lời.
 - Đổi mô hình bằng `ANTOVA_LLM_REWRITE_MODEL`. Để trống thì dùng mặc định trong `app/config.py`.
 
+### Tìm theo điều khoản và giải thích
+
+Đặt `ANTOVA_TOVABOT_SEARCH=clauses`. Mặc định là `pages`, tức cách tìm theo trang ở trên.
+
+- **Cắt:** HSMT được cắt thành điều khoản (`app/etl/clauses.py`): khoản đánh số của Chương I như 18.8, dòng `E-CDNT 18.2` của bảng dữ liệu, các đoạn còn lại gộp tới 1.500 ký tự.
+- **Nối:** code đọc "Mục 18.8 E-CDNT", "Mục 18.2 E-BDL", "Mục 2 Chương III", và ghép mỗi dòng bảng dữ liệu với mục cùng số (`app/etl/links.py`). Bước này không gọi mô hình.
+- **Tìm:** so chữ chọn 8 điều khoản khởi đầu, rồi đi theo dẫn chiếu tối đa 2 bước (`app/embedding/retrieve.py`). Vẫn gửi tối đa 24.000 ký tự.
+- **Câu trích** phải nằm trong một điều khoản đã gửi, ở đúng trang. Mỗi điều khoản được gửi dưới một dòng tên bắt đầu bằng `##`, dòng này không được chép vào câu trích.
+- **Dòng E-CDNT đi ngay sau mục của nó** trong phần gửi cho mô hình, vì hai chỗ là một quy định: Chương I nêu luật chung, dòng E-CDNT ghi giá trị của gói thầu.
+- **Kết quả có thêm `explanation`,** do code dựng, không phải lời mô hình (`app/embedding/trace.py`):
+
+| Trường | Cho biết |
+|---|---|
+| `evidence` | Các điều khoản đã đọc, tìm ra bằng cách nào (`TEXT`, `NUMBER`, `LINK`, `ALL`), điều khoản nào được dẫn. `sent` là false với điều khoản nằm trên đường dẫn chiếu nhưng dài quá nên không gửi |
+| `paths` | Các dẫn chiếu đã đi qua, kèm trang và chữ trên trang |
+| `scope` | Đã tìm bao nhiêu điều khoản, ở chương nào, bao nhiêu dẫn chiếu chưa có đích |
+| `flags` | Chỗ cần người kiểm: `FROM_SCAN`, `VALUE_LEFT_BLANK`, `UNRESOLVED_LINK`, `PAIRED_ROW_NOT_CITED` (dẫn mục mà bỏ dòng E-CDNT đi kèm), `NUMBER_WITHOUT_QUOTE` |
+
+- **Giới hạn:** chưa có vector, chưa lưu database, mỗi câu hỏi cắt lại HSMT từ đầu (khoảng 25 ms với HSMT mẫu). Dẫn chiếu tới biểu mẫu, E-ĐKC và điều luật chưa được nối. Chương I chỉ tách được khoản khi chữ còn dấu ô bảng, hoặc khoản đầu nằm cùng dòng với tên mục. Backend chưa đọc `explanation`.
+- **Đã đo:** HSMT mẫu 171 trang ra 317 điều khoản và 116 quan hệ. Với bốn câu hỏi về bảo đảm dự thầu, cách này lấy đủ bốn điều khoản liên quan ở cả bốn câu, còn tìm theo trang lần nào cũng thiếu trang 40. Phép đo đó không có bước viết lại câu hỏi.
+- **Đã thử với SmartBot thật (31/12/2026):** 10 câu tự đặt trên HSMT mẫu (`seed/tovabot/cau_hoi.json`, chưa được người soát), mỗi câu hai lượt, có bước viết lại câu hỏi. Tìm theo trang đúng 7 câu ở cả ba lần đo. Tìm theo điều khoản đúng 8 câu lúc đầu, và 9 tới 10 câu sau khi xếp dòng E-CDNT ngay sau mục của nó và dặn mô hình đọc dòng đó. Câu còn chập chờn là câu mà giá trị nằm ở E-TBMT, khi đó cờ `VALUE_LEFT_BLANK` được gắn. Mười câu là quá ít để nói cách nào chính xác hơn, và chưa đo trên bộ 19 câu của TovaBot. Đo lại bằng `.venv/bin/python -m app.pipeline.tovabot <hsmt.pdf> ../seed/tovabot/cau_hoi.json --runs 2`.
+
 ### Trả lời bằng VNPT SmartBot
 
 Đặt `ANTOVA_LLM_TOVABOT=smartbot` và đủ bốn biến `ANTOVA_VNPT_SMARTBOT_*`. Thiếu biến nào thì dịch vụ không khởi động. Mã nằm ở `app/llm/smartbot.py`.

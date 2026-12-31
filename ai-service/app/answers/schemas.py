@@ -1,5 +1,6 @@
 from pydantic import Field
 
+from app.embedding.trace import Explanation
 from app.shared import ApiModel, BidContext, Citation, Mode, Page
 
 
@@ -19,3 +20,5 @@ class AnswerOutput(ApiModel):
 
 class AnswerResult(AnswerOutput):
     mode: Mode
+    # Only set by the clause search. Built by code from what was read, not written by the model.
+    explanation: Explanation | None = None

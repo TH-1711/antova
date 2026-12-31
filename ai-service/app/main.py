@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     keys = load_smart_reader_keys()
     reader = SmartReader(keys) if keys else None
     app.state.llm, app.state.answerer, app.state.rewriter, app.state.smart_reader = llm, answerer, rewriter, reader
+    app.state.clause_search = settings.clause_search
     with open_run_service(llm, database_url()) as runs:
         app.state.runs = runs
         yield
