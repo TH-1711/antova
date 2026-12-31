@@ -1,4 +1,4 @@
-// Bảng hồ sơ: kiểu của kết quả chấm. Giai đoạn của hồ sơ vẫn là dữ liệu mẫu.
+// Bảng hồ sơ: kiểu của kết quả chấm và bảy giai đoạn.
 // Chỉ import type, để Node nạp thẳng file này khi test.
 import type { Requirement } from './api';
 import type { Severity } from './scores';
@@ -17,14 +17,24 @@ export type CheckResult = {
 /** result là null khi người dùng chưa xác nhận yêu cầu. */
 export type CheckRow = { requirement: Requirement; result: CheckResult | null };
 
-export const STAGES: readonly string[] = [
-  'Mới phát hiện',
-  'Đang đánh giá',
-  'Lập kế hoạch',
-  'Đang soạn',
-  'Đang kiểm',
-  'Chờ duyệt',
-  'Đã khóa',
+export type DossierStage =
+  | 'DISCOVERED'
+  | 'EVALUATING'
+  | 'PLANNING'
+  | 'DRAFTING'
+  | 'CHECKING'
+  | 'AWAITING_APPROVAL'
+  | 'LOCKED';
+
+/** Đúng thứ tự của enum DossierStage ở backend. unbuilt là giai đoạn chưa có chức năng để đạt tới. */
+export const STAGES: readonly { id: DossierStage; label: string; unbuilt?: boolean }[] = [
+  { id: 'DISCOVERED', label: 'Mới phát hiện' },
+  { id: 'EVALUATING', label: 'Đang đánh giá' },
+  // TODO: chưa có chức năng lập kế hoạch.
+  { id: 'PLANNING', label: 'Lập kế hoạch', unbuilt: true },
+  { id: 'DRAFTING', label: 'Đang soạn' },
+  { id: 'CHECKING', label: 'Đang kiểm' },
+  // TODO: chưa có chức năng trình duyệt.
+  { id: 'AWAITING_APPROVAL', label: 'Chờ duyệt', unbuilt: true },
+  { id: 'LOCKED', label: 'Đã khóa' },
 ];
-/** Giai đoạn mẫu, đếm từ 1. */
-export const MOCK_STAGE = 2;

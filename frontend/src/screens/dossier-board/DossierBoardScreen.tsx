@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useLocation, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { BackLink } from '@/components/BackLink';
 import { Button } from '@/components/Button';
@@ -7,9 +7,9 @@ import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
 import { api, failureOf, latestDone, type Extraction } from '@/lib/api';
 import { useQuery } from '@/lib/useQuery';
+import { BidSection } from './BidSection';
 import { DossierHeader } from './DossierHeader';
 import { GradeResults } from './GradeResults';
-import { StageBar } from './StageBar';
 import { useScore } from './useScore';
 
 export function DossierBoardScreen() {
@@ -56,7 +56,7 @@ function Board({ tenderId }: { tenderId: string }) {
         grade={hasRows ? scoring.grade : null}
         uploadTo={`${back}/dossier/upload`}
       />
-      <PickedFiles />
+      <BidSection tenderId={tenderId} scored={hasRows && scoring.grade !== null} />
       {error && (
         <Alert
           action={
@@ -78,22 +78,10 @@ function Board({ tenderId }: { tenderId: string }) {
       {hasRows && (
         <>
           {newest?.status === 'FAILED' && <Alert>Trích lại bị lỗi. Bảng đang dùng kết quả của lần trích trước.</Alert>}
-          <StageBar />
           <GradeResults tenderId={tenderId} scoring={scoring} aiMode={aiMode} redoing={redoing} />
         </>
       )}
     </>
-  );
-}
-
-/** Tên các file vừa chọn ở màn Tải hồ sơ lên. */
-function PickedFiles() {
-  const files = (useLocation().state as { files?: string[] } | null)?.files ?? [];
-  if (files.length === 0) return null;
-  return (
-    <p className="wrap-anywhere">
-      Bạn đã chọn {files.length} file: {files.join(', ')}. Kết quả chưa đọc nội dung file.
-    </p>
   );
 }
 
