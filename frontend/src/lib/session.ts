@@ -1,15 +1,18 @@
 import { useSyncExternalStore } from 'react';
 
+export type Role = 'ADMIN' | 'STAFF';
 export type User = {
   id: string;
   fullName: string;
   email: string;
   companyId: string;
   companyName: string;
+  role: Role;
 };
 export type Session = { token: string; user: User };
 
-const KEY = 'antova.session';
+// Đổi số khi Session thêm trường bắt buộc, để phiên cũ phải đăng nhập lại.
+const KEY = 'antova.session.v2';
 const listeners = new Set<() => void>();
 let current = read();
 

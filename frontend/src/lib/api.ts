@@ -1,4 +1,4 @@
-import { getSession, signOut, type Session } from '@/lib/session';
+import { getSession, signOut, type Session, type User } from '@/lib/session';
 
 export type Page<T> = {
   data: T[];
@@ -15,6 +15,9 @@ export type Tender = {
   estimatedPrice: number;
   closingAt: string;
 };
+
+/** inviteCode chỉ có với ADMIN. */
+export type Me = User & { inviteCode: string | null };
 
 export type Requirement = {
   id: string;
@@ -121,8 +124,9 @@ export const requestData = <T>(path: string, options?: Options) =>
 export const api = {
   login: (body: { email: string; password: string }) =>
     request<Data<Session>>('/auth/login', { method: 'POST', body }).then((r) => r.data),
-  register: (body: { fullName: string; email: string; password: string; companyName: string }) =>
+  register: (body: { fullName: string; email: string; password: string; companyName: string; inviteCode: string }) =>
     request<Data<Session>>('/auth/register', { method: 'POST', body }).then((r) => r.data),
+  me: (signal: AbortSignal) => requestData<Me>('/auth/me', { signal }),
   tenders: (query: { q: string; category: string; page: number }, signal: AbortSignal) =>
     request<Page<Tender>>(
       '/tenders?' + new URLSearchParams({ ...query, page: String(query.page) }).toString(),
