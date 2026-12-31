@@ -22,9 +22,11 @@ Mở http://127.0.0.1:9005 rồi đăng ký một tài khoản. Backend chạy t
 | `mock` (mặc định) | Trả dữ liệu mẫu, không ra mạng, không tốn tiền. Giao diện ghi rõ "Dữ liệu mẫu" |
 | `api` | Gọi Claude thật bằng khóa trong `ANTOVA_LLM_API_KEY`. Có tính phí |
 
+Riêng **TovaBot** có thể trả lời bằng VNPT SmartBot, kể cả ở chế độ `mock`: xem [ai-service/README.md](ai-service/README.md).
+
 Đặt trong `.env` rồi chạy lại `npm run dev:all`. Chọn `api` mà thiếu khóa thì FastAPI không khởi động, không tự lùi về mẫu.
 
-Chế độ `api` gửi nội dung HSMT và năng lực công ty tới Anthropic, sau khi che số điện thoại, email và số căn cước. Tên người và số tiền vẫn được gửi. Ở chế độ này phải nạp HSMT trước, trong trang chi tiết gói thầu. Hiện chỉ nhận chữ (.txt), chưa đọc PDF.
+Chế độ `api` gửi nội dung HSMT và năng lực công ty tới Anthropic, sau khi che số điện thoại, email và số căn cước. TovaBot chạy bằng SmartBot thì gửi tới VNPT. Tên người và số tiền vẫn được gửi. Ở chế độ này phải nạp HSMT trước, trong trang chi tiết gói thầu. Hiện chỉ nhận chữ (.txt), chưa đọc PDF.
 
 Riêng API đọc PDF: điền khóa `ANTOVA_SMARTREADER_*` thì trang scan được gửi sang VNPT, kể cả ở chế độ `mock`. Xem [api-doc-pdf.md](docs/api-doc-pdf.md).
 
@@ -56,6 +58,8 @@ Riêng API đọc PDF: điền khóa `ANTOVA_SMARTREADER_*` thì trang scan đư
 | Mẫu chuẩn để viết mã mới | [golden/README.md](golden/README.md) |
 | REST API, hợp đồng giữa hai dịch vụ | [api-design](.agent/skills/api-design/SKILL.md) |
 | Backend Spring Boot | [spring-boot.md](.agent/skills/api-design/references/spring-boot.md) |
+| Phase 1 gồm gì, đạt tới đâu | [docs/phase-1.md](docs/phase-1.md) |
+| TovaBot đúng tới đâu, giới hạn gì | [docs/gioi-han-tovabot.md](docs/gioi-han-tovabot.md) |
 | Trích yêu cầu từ HSMT dạng PDF bằng dòng lệnh | [ai-service/README.md](ai-service/README.md) |
 | AI service FastAPI | [fastapi.md](.agent/skills/api-design/references/fastapi.md) |
 | Giao diện | [ui-design](.agent/skills/ui-design/SKILL.md) |

@@ -1,10 +1,18 @@
 """Dặn và đọc JSON bằng lời, cho mô hình không ép được mẫu kết quả."""
 
 import json
+import logging
 import re
+from collections.abc import Callable
 from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
+
+from app.errors import ModelError
+from app.llm.client import GUARD
+from app.llm.masking import mask
+
+LOG = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -13,6 +21,26 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 class BadReply(Exception):
     """Trả lời sai mẫu. Lời báo chỉ nêu chỗ sai để dặn lại mô hình, không chép nội dung hồ sơ."""
+
+
+def ask_for_json(
+    send: Callable[[str, str], str], instructions: str, data: BaseModel, output: type[T],
+) -> T:
+    """Sai mẫu thì dặn lại đúng một lần, vì đường này không ép được JSON như API.
+
+    send nhận lời dặn và dữ liệu đã che, trả về chữ của mô hình.
+    """
+    system = f"{GUARD}\n\n{instructions}\n\n{describe(output)}"
+    message = mask(data.model_dump_json(by_alias=True))
+    try:
+        return parse(send(system, message), output)
+    except BadReply as error:
+        LOG.warning("Kết quả sai mẫu %s, hỏi lại: %s", output.__name__, error)
+        system += f"\n\nLần trả lời trước sai mẫu ở: {error}. Trả lại toàn bộ kết quả đúng mẫu."
+    try:
+        return parse(send(system, message), output)
+    except BadReply:
+        raise ModelError("AI chưa trả được kết quả đúng mẫu. Vui lòng chạy lại.") from None
 
 
 def describe(output: type[BaseModel]) -> str:

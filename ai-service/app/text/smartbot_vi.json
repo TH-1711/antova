@@ -1,0 +1,8 @@
+{
+  "SMARTBOT_BAD_KEY": "Khóa VNPT SmartBot không hợp lệ hoặc không có quyền.",
+  "SMARTBOT_BUSY": "VNPT SmartBot đang quá tải hoặc hết hạn mức. Thử lại sau ít phút.",
+  "SMARTBOT_FAILED": "VNPT SmartBot đang gặp lỗi. Vui lòng thử lại.",
+  "SMARTBOT_NO_ANSWER": "VNPT SmartBot không trả về câu trả lời nào. Vui lòng thử lại.",
+  "SMARTBOT_TOO_LONG": "Nội dung gửi đi quá dài so với giới hạn của VNPT SmartBot.",
+  "SMARTBOT_UNREACHABLE": "Không kết nối được VNPT SmartBot."
+}

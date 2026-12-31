@@ -10,7 +10,7 @@ from app.core.config import database_url
 from app.drafts.router import router as drafts_router
 from app.errors import AiError
 from app.etl.smart_reader import SmartReader
-from app.llm.fallback import claude_models
+from app.llm.fallback import answering_model, claude_models, rewriting_model
 from app.requirements.router import router as requirements_router
 from app.reviews.router import router as reviews_router
 from app.risks.router import router as risks_router
@@ -23,16 +23,16 @@ from app.service.run_service import open_run_service
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
     llm = claude_models(settings) if settings.mode == "api" else None
-    app.state.llm = llm
+    answerer, rewriter = answering_model(settings), rewriting_model(settings)
     keys = load_smart_reader_keys()
-    app.state.smart_reader = SmartReader(keys) if keys else None
+    reader = SmartReader(keys) if keys else None
+    app.state.llm, app.state.answerer, app.state.rewriter, app.state.smart_reader = llm, answerer, rewriter, reader
     with open_run_service(llm, database_url()) as runs:
         app.state.runs = runs
         yield
-    if llm:
-        llm.close()
-    if app.state.smart_reader:
-        app.state.smart_reader.close()
+    for client in (llm, answerer, rewriter, reader):
+        if client:
+            client.close()
 
 
 app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)

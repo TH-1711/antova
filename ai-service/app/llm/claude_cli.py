@@ -11,9 +11,8 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 
 from app.errors import ModelError, ModelTimeout
-from app.llm.client import GUARD, LlmCall
-from app.llm.json_reply import BadReply, describe, parse
-from app.llm.masking import mask
+from app.llm.client import LlmCall
+from app.llm.json_reply import ask_for_json
 
 LOG = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
@@ -32,18 +31,7 @@ class ClaudeCliLlm:
         self._on_call = on_call
 
     def ask(self, instructions: str, data: BaseModel, output: type[T]) -> T:
-        """Sai mẫu thì dặn lại đúng một lần, vì đường này không ép được JSON như API."""
-        system = f"{GUARD}\n\n{instructions}\n\n{describe(output)}"
-        message = mask(data.model_dump_json(by_alias=True))
-        try:
-            return parse(self._send(system, message), output)
-        except BadReply as error:
-            LOG.warning("Kết quả sai mẫu %s, hỏi lại: %s", output.__name__, error)
-            system += f"\n\nLần trả lời trước sai mẫu ở: {error}. Trả lại toàn bộ kết quả đúng mẫu."
-        try:
-            return parse(self._send(system, message), output)
-        except BadReply:
-            raise ModelError("AI chưa trả được kết quả đúng mẫu. Vui lòng chạy lại.") from None
+        return ask_for_json(self._send, instructions, data, output)
 
     def _send(self, system: str, message: str) -> str:
         command = [*COMMAND, "--model", self._model, "--system-prompt", system]
