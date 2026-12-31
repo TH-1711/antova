@@ -74,7 +74,8 @@ type ErrorBody = {
 
 function headersFor(body: unknown, token?: string): Record<string, string> {
   return {
-    ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    // FormData để trình duyệt tự đặt Content-Type kèm boundary.
+    ...(body === undefined || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
@@ -85,7 +86,7 @@ async function send(path: string, { method = 'GET', body, signal }: Options, tok
       method,
       signal,
       headers: headersFor(body, token),
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch (e) {
     if (signal?.aborted) throw e;
@@ -103,17 +104,26 @@ async function toApiError(response: Response): Promise<ApiError> {
   );
 }
 
-/** Dùng trong lib/ để khai báo từng nhóm API. Screen gọi qua các hàm đã khai báo, không gọi thẳng. */
-export async function request<T>(path: string, options: Options = {}): Promise<T> {
+/** Trả response thành công, lỗi thì ném ApiError. */
+async function respond(path: string, options: Options): Promise<Response> {
   const token = getSession()?.token;
   const response = await send(path, options, token);
-  if (response.status === 204) return undefined as T;
-  if (response.ok) return (await response.json()) as T;
+  if (response.ok) return response;
 
   const error = await toApiError(response);
   if (response.status === 401 && token) signOut();
   throw error;
 }
+
+/** Dùng trong lib/ để khai báo từng nhóm API. Screen gọi qua các hàm đã khai báo, không gọi thẳng. */
+export async function request<T>(path: string, options: Options = {}): Promise<T> {
+  const response = await respond(path, options);
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+/** Nội dung nhị phân, dùng để tải file về. */
+export const requestBlob = (path: string) => respond(path, {}).then((r) => r.blob());
 
 type Data<T> = { data: T };
 
