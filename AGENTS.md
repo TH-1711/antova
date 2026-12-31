@@ -7,6 +7,7 @@ Trợ lý AI cho nhà thầu nhỏ và vừa: tìm gói thầu, đọc HSMT, so�
 | `backend/` | Spring Boot 4.2, Java 21. Backend chính: tài khoản, nghiệp vụ, database |
 | `frontend/` | React 19, Vite, TypeScript, Tailwind 4. Chia theo screen |
 | `ai-service/` | FastAPI nội bộ: ETL, pipeline, trích yêu cầu, embedding, LLM |
+| `data-pipeline/` | Airflow, Spark, crawler: lấy gói thầu và tin tức. Chạy Docker riêng, gửi gói thầu qua API của backend |
 | `golden/` | Golden ref: mẫu chuẩn theo bốn cấp |
 | `scripts/` | Các lệnh `npm run` ở thư mục gốc |
 

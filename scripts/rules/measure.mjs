@@ -67,7 +67,7 @@ function measureJava() {
 
 function measurePython() {
   if (!existsSync(python())) throw new Error('Chưa có Python để đo ai-service. Chạy: npm run setup');
-  return measureWith([python(), '-X', 'utf8', at('scripts/rules/measure_python.py'), at('ai-service/app'), at('ai-service/tests'), at('scripts')]);
+  return measureWith([python(), '-X', 'utf8', at('scripts/rules/measure_python.py'), at('ai-service/app'), at('ai-service/tests'), at('data-pipeline'), at('scripts')]);
 }
 
 export async function measure(files) {

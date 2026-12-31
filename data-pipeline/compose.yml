@@ -1,0 +1,42 @@
+# Chạy riêng với docker-compose.yml ở gốc và không lên Vercel. Lệnh: npm run data:up
+name: antova-data
+services:
+  airflow:
+    build: .
+    # standalone gộp scheduler, web và nơi chạy việc vào một container. Đủ cho bản thi, không dùng cho production.
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__CORE__PARALLELISM: "3"
+      ANTOVA_APIFY_TOKEN: ${ANTOVA_APIFY_TOKEN:-}
+      ANTOVA_APIFY_URL: ${ANTOVA_APIFY_URL:-}
+      ANTOVA_APIFY_MAX_ITEMS: ${ANTOVA_APIFY_MAX_ITEMS:-}
+      ANTOVA_APIFY_MAX_USD: ${ANTOVA_APIFY_MAX_USD:-}
+      ANTOVA_VNPT_VNSOCIAL_URL: ${ANTOVA_VNPT_VNSOCIAL_URL:-}
+      ANTOVA_VNPT_VNSOCIAL_USERNAME: ${ANTOVA_VNPT_VNSOCIAL_USERNAME:-}
+      ANTOVA_VNPT_VNSOCIAL_PASSWORD: ${ANTOVA_VNPT_VNSOCIAL_PASSWORD:-}
+      ANTOVA_BACKEND_URL: ${ANTOVA_BACKEND_URL:-}
+      ANTOVA_IMPORT_KEY: ${ANTOVA_IMPORT_KEY:-}
+    ports:
+      # Chỉ mở cho máy này.
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - airflow-home:/opt/airflow
+      - ./dags:/opt/airflow/dags:ro
+      - ./antova_data:/opt/antova/antova_data:ro
+      - lake:/lake
+    mem_limit: 3500m
+
+  # Chỉ chạy khi gọi npm run data:test.
+  test:
+    build: .
+    profiles: [test]
+    entrypoint: ["bash", "-c", "pip install -q -r requirements-dev.txt && python -m pytest -q -p no:cacheprovider"]
+    working_dir: /work
+    volumes:
+      - .:/work:ro
+
+volumes:
+  airflow-home:
+  lake:
