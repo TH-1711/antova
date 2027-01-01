@@ -12,6 +12,7 @@ import vn.antova.aihub.logic.DossierStageLogic;
 import vn.antova.aihub.logic.ExtractionLogic;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.forecast.service.BidService;
+import vn.antova.forecast.service.DossierLockService;
 
 /** Kết quả chấm và giai đoạn của hồ sơ. Hồ sơ là một gói đang dự thầu. */
 @Service
@@ -22,23 +23,32 @@ public class DossierService {
     private final DossierStageLogic stageLogic;
     private final ExtractionLogic extractionLogic;
     private final BidService bidService;
+    private final DossierLockService lockService;
 
     public DossierService(
             DossierScoreLogic scoreLogic,
             DossierStageLogic stageLogic,
             ExtractionLogic extractionLogic,
-            BidService bidService) {
+            BidService bidService,
+            DossierLockService lockService) {
         this.scoreLogic = scoreLogic;
         this.stageLogic = stageLogic;
         this.extractionLogic = extractionLogic;
         this.bidService = bidService;
+        this.lockService = lockService;
     }
 
-    /** Lưu lần chấm vào hồ sơ của gói. Gói chưa dự thầu hoặc hồ sơ đã khóa thì không lưu. */
+    /**
+     * Lưu lần chấm vào hồ sơ của gói. Đang có khóa hồ sơ thì 409.
+     * Gói chưa dự thầu hoặc đã nộp thì không lưu, vẫn trả kết quả chấm.
+     */
     public void save(CurrentUser user, UUID tenderId, ScoreResponse response) {
-        bidService.lockByTender(user, tenderId)
-                .filter(bid -> !bid.dossierLocked())
-                .ifPresent(bid -> scoreLogic.save(user.companyId(), bid.id(), response));
+        bidService.lockByTender(user, tenderId).ifPresent(bid -> {
+            lockService.requireUnlocked(user, bid.id());
+            if (!bid.dossierLocked()) {
+                scoreLogic.save(user.companyId(), bid.id(), response);
+            }
+        });
     }
 
     @Transactional(readOnly = true)

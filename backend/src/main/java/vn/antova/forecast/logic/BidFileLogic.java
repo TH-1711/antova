@@ -15,7 +15,7 @@ import vn.antova.forecast.entity.BidFile;
 import vn.antova.forecast.entity.BidFileType;
 import vn.antova.forecast.repo.BidFileRepo;
 
-/** Quy tắc của file hồ sơ. Hồ sơ đã nộp thì khóa: không thêm, không thay, không xóa. */
+/** Quy tắc của file hồ sơ. Hồ sơ đã nộp hoặc đang khóa thì không thêm, không thay, không xóa. */
 @Component
 @Transactional(propagation = Propagation.MANDATORY)
 public class BidFileLogic {
@@ -27,9 +27,11 @@ public class BidFileLogic {
     private static final int MAX_NAME = 200;
 
     private final BidFileRepo fileRepo;
+    private final DossierLockLogic lockLogic;
 
-    public BidFileLogic(BidFileRepo fileRepo) {
+    public BidFileLogic(BidFileRepo fileRepo, DossierLockLogic lockLogic) {
         this.fileRepo = fileRepo;
+        this.lockLogic = lockLogic;
     }
 
     /** Trùng tên thì thay file cũ. Người gọi phải khóa dòng bid trước, để hai lần tải không chen nhau. */
@@ -69,7 +71,8 @@ public class BidFileLogic {
         return new BidFile(bid.getCompanyId(), bid.getId(), name);
     }
 
-    private static void requireOpen(Bid bid) {
+    private void requireOpen(Bid bid) {
+        lockLogic.requireUnlocked(bid);
         if (bid.getStatus().locksDossier()) {
             throw new ApiException(HttpStatus.CONFLICT, "dossier_locked",
                     "Hồ sơ đã nộp nên đã khóa. Chuyển gói về đang soạn rồi mới sửa được.");

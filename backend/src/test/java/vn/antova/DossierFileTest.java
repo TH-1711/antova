@@ -62,6 +62,24 @@ class DossierFileTest extends DossierTestSupport {
     }
 
     @Test
+    void daNopThiKhongXoaDuocGoi() throws Exception {
+        var token = register(newEmail());
+        var bid = saveBid(token);
+        move(bid, "PREPARING", token);
+        move(bid, "SUBMITTED", token);
+
+        mvc.perform(delete(bid).header("Authorization", token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("dossier_locked"));
+        move(bid, "WON", token);
+        mvc.perform(delete(bid).header("Authorization", token)).andExpect(status().isConflict());
+
+        move(bid, "SUBMITTED", token);
+        move(bid, "PREPARING", token);
+        mvc.perform(delete(bid).header("Authorization", token)).andExpect(status().isNoContent());
+    }
+
+    @Test
     void congTyKhacKhongThayFile() throws Exception {
         var owner = register(newEmail());
         var stranger = register(newEmail());

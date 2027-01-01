@@ -14,6 +14,7 @@ import vn.antova.aihub.entity.Draft;
 import vn.antova.aihub.logic.DraftLogic;
 import vn.antova.common.persistence.AiMode;
 import vn.antova.common.security.CurrentUser;
+import vn.antova.forecast.service.DossierLockService;
 
 @Service
 @Transactional
@@ -21,17 +22,23 @@ public class DraftService {
 
     private final DraftLogic draftLogic;
     private final BidContextService bidContextService;
+    private final DossierLockService lockService;
     private final ApplicationEventPublisher events;
 
     public DraftService(
-            DraftLogic draftLogic, BidContextService bidContextService, ApplicationEventPublisher events) {
+            DraftLogic draftLogic,
+            BidContextService bidContextService,
+            DossierLockService lockService,
+            ApplicationEventPublisher events) {
         this.draftLogic = draftLogic;
         this.bidContextService = bidContextService;
+        this.lockService = lockService;
         this.events = events;
     }
 
     /** Đang soạn đúng mục này thì trả lại lần đó. Đang soạn mục khác thì logic báo 409. */
     public DraftResponse request(CurrentUser user, UUID bidId, String kind) {
+        lockService.requireUnlocked(user, bidId);
         var context = bidContextService.get(user, bidId);
         var running = draftLogic.findRunning(user.companyId(), bidId).filter(d -> d.getKind().name().equals(kind));
         if (running.isPresent()) {
@@ -53,6 +60,7 @@ public class DraftService {
     }
 
     public DraftResponse review(CurrentUser user, UUID id, DraftReviewRequest request) {
+        lockService.requireUnlocked(user, draftLogic.get(user.companyId(), id).getBidId());
         return toResponse(draftLogic.review(user.companyId(), id, request.approved(), request.note()));
     }
 
