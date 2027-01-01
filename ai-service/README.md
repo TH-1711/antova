@@ -246,6 +246,7 @@ Mỗi task trong `GET /v1/agent-runs/{id}` có ba trường do code suy ra từ 
 - Lượt chạy cũng có `interaction`: mức cao nhất trong các task, `DECISION` trên `ANSWER` trên `NONE`.
 - Mọi `action` trong `actions` đều được nhận. Chiều ngược lại có một ngoại lệ: task hỏng vì `BID_CLOSED` vẫn `RETRY` được nếu lần trả lời gửi kèm `closingAt` mới, nhưng ảnh chụp không biết giờ đóng thầu đã đổi nên không liệt kê.
 - `APPROVE` một bản còn lỗi chặn khác giá dự thầu vẫn cần `acceptProblems`, như trước.
+- `POST /v1/agent-runs` nhận `runId` tùy chọn do backend chọn. Mở lại cùng `runId` thì trả lượt đang có, không tạo lượt thứ hai. `runId` mà công ty khác đang dùng thì bị từ chối.
 
 ## Gắn tool từ máy chủ MCP cho agent
 

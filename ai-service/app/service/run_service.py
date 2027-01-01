@@ -73,13 +73,19 @@ class RunService:
         self._team: Team = make_team(AGENTS, self._ask, saver, check_input, check_draft, gateway)
 
     def start_run(self, request: StartRun) -> RunView:
+        if request.run_id and self._runs.find_run(request.run_id, request.company_id):
+            # The backend asks again for a run it already opened, for example after a lost answer.
+            return self.get_run(request.run_id, request.company_id)
+        if request.run_id and self._runs.is_taken(request.run_id):
+            # Another company has this id. Going on would write over their saved work.
+            raise RunError(RunErrorCode.WRONG_STATE)
         if _closed(request.closing_at):
             raise RunError(RunErrorCode.BID_CLOSED)
         agents = list(dict.fromkeys(request.agents))
         # Every agent is checked before any is saved, and only once: the checks read every requirement.
         states = [check_work(self._team, agent, request) for agent in agents]
         self._moderate(request)
-        run = RunRow(uuid4(), request.company_id, request.bid_id, self._mode, request.closing_at)
+        run = RunRow(request.run_id or uuid4(), request.company_id, request.bid_id, self._mode, request.closing_at)
         threads = [_thread(run.id, agent) for agent in agents]
         # Work first, row second: a row without work could never run, work without a row is only unused.
         for state, thread in zip(states, threads, strict=True):

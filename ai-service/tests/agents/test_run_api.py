@@ -105,3 +105,33 @@ def test_api_mode_needs_a_database(monkeypatch: pytest.MonkeyPatch) -> None:
     with TestClient(app) as client:
         response = client.post(URL, json=body())
     assert (response.status_code, response.json()["detail"]["code"]) == (503, "DATABASE_REQUIRED")
+
+
+def test_the_run_the_backend_opens_is_taken_as_it_is_sent(client: TestClient) -> None:
+    """The JSON of AgentRunStart and AgentReply in the backend, with the fields this service does not use."""
+    run_id, company = str(uuid4()), str(uuid4())
+    sent = {
+        "runId": run_id, "companyId": company, "bidId": str(uuid4()), "closingAt": "2099-02-15T02:00:00Z",
+        "agents": ["finance"],
+        "tender": {"id": str(uuid4()), "code": "IB2500123456", "name": "Gia hạn bản quyền", "investor": "Trung tâm",
+                   "category": "Phần mềm", "province": "Hà Nội", "estimatedPrice": 1800000000,
+                   "closingAt": "2099-02-15T02:00:00Z"},
+        "requirements": [{"group": "tai_chinh", "name": "Doanh thu", "condition": ">= 5 tỷ", "page": 1,
+                          "quote": "Doanh thu tối thiểu"}],
+        "facts": [{"id": str(uuid4()), "kind": "FINANCE", "name": "Doanh thu 2025", "detail": "",
+                   "amount": 6200000000.00, "expiresOn": None}],
+    }
+
+    opened = client.post(URL, json=sent)
+    again = client.post(URL, json=sent)
+
+    assert (opened.status_code, again.status_code) == (202, 202)
+    assert opened.json()["id"] == again.json()["id"] == run_id
+    run = wait(client, run_id, company)
+    assert run["tasks"][0]["agent"] == "finance" and run["tasks"][0]["interaction"] in ("ANSWER", "DECISION")
+    version = run["tasks"][0]["version"]
+    reply = {"action": "RETURN", "version": version, "text": "Nêu rõ năm", "acceptProblems": False,
+             "closingAt": "2099-03-01T02:00:00Z"}
+    returned = client.post(f"{URL}/{run_id}/tasks/finance/replies", params={"companyId": company}, json=reply)
+    assert returned.status_code == 202
+    assert wait(client, run_id, company)["tasks"][0]["version"] == version + 1

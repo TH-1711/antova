@@ -145,7 +145,10 @@ class Work(CleanInput):
 
 
 class StartRun(Work):
+    """run_id: the backend may choose the id, so asking twice for the same run opens it once."""
+
     company_id: UUID
+    run_id: UUID | None = None
     bid_id: UUID
     closing_at: ClosingTime
     agents: list[str] = Field(min_length=1)

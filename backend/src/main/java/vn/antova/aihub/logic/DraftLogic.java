@@ -27,10 +27,15 @@ import vn.antova.common.web.ApiException;
 @Transactional(propagation = Propagation.MANDATORY)
 public class DraftLogic extends BidRunLogic<Draft> {
 
+    /** Độ dài cột content. Agent viết dưới 700 từ, nên bản dài hơn mức này là bản hỏng, không lưu. */
+    private static final int MAX_CONTENT = 20_000;
+
+    private final DraftRepo draftRepo;
     private final CitationRepo citationRepo;
 
     public DraftLogic(DraftRepo draftRepo, CitationRepo citationRepo) {
         super(draftRepo);
+        this.draftRepo = draftRepo;
         this.citationRepo = citationRepo;
     }
 
@@ -54,6 +59,22 @@ public class DraftLogic extends BidRunLogic<Draft> {
         }
         citationRepo.saveAll(citations.stream().map(c -> Citation.ofDraft(id, c.page(), c.quote())).toList());
         draft.complete(mode, content);
+    }
+
+    /**
+     * Lưu phần hồ sơ người dùng đã duyệt trong một phiên agent, mỗi phiên mỗi mục một lần. Gọi lại nhiều lần
+     * không tạo bản thứ hai, nên lần đọc phiên sau lưu bù được khi lần trước hỏng giữa chừng.
+     */
+    public void saveApproved(
+            UUID companyId, UUID bidId, UUID sessionId, String kind, AiMode mode, String content,
+            List<CitationData> citations) {
+        var section = parseKind(kind);
+        if (content == null || content.length() > MAX_CONTENT || draftRepo.existsByAgentSessionIdAndKind(sessionId, section)) {
+            return;
+        }
+        var draft = insert(Draft.approvedInSession(companyId, bidId, sessionId, section, mode, content, Instant.now()));
+        citationRepo.saveAll(citations.stream().filter(CitationData::hasSource)
+                .map(c -> Citation.ofDraft(draft.getId(), c.page(), c.quote())).toList());
     }
 
     public Draft review(UUID companyId, UUID id, boolean approved, String note) {

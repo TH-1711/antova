@@ -106,6 +106,7 @@ public class ExtractionLogic {
         var requirement =
                 new Requirement(extractionId, r.name(), r.condition(), r.page(), r.quote(), r.severity());
         requirement.measure(r.metric(), r.op(), r.value(), r.unit());
+        requirement.assign(r.group());
         return requirement;
     }
 
