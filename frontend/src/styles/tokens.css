@@ -10,7 +10,7 @@
   /* Theo Design Direction mục 4.1. Màu chữ phụ và cảnh báo làm đậm hơn đề xuất để đạt WCAG AA. */
   --color-navy: #005bac; /* xanh thương hiệu: nền nút chính, mảng tô */
   --color-primary: #004a8c; /* liên kết, mục đang chọn, nút chính khi rê chuột */
-  --color-sky: #3f8fd6; /* hình minh họa ở bìa đăng nhập */
+  --color-sky: #3f8fd6; /* hình minh họa, như thanh "Đang làm" ở AI Hub */
   --color-canvas: #f6f8fb; /* nền trang */
   --color-surface: #ffffff; /* nền khối */
   --color-ink: #14283f; /* chữ chính */
