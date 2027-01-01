@@ -15,13 +15,32 @@ export const REVIEWS = {
 type Props = {
   draft: Draft;
   title: string;
+  /** Chỉ quản trị viên duyệt được, người khác chỉ xem. */
+  canReview: boolean;
   /** Gửi lượt duyệt. Ném lỗi thì lời báo hiện tại chỗ. */
   onReview: (approved: boolean, note: string) => Promise<unknown>;
   onReviewed: () => void;
 };
 
-/** Duyệt hoặc trả lại một bản nháp, kèm ghi chú. */
-export function DraftReview({ draft, title, onReview, onReviewed }: Props) {
+/** Duyệt hoặc trả lại một bản nháp. Không được duyệt thì chỉ xem lượt duyệt. */
+export function DraftReview(props: Props) {
+  return props.canReview ? <ReviewForm {...props} /> : <ReviewStatus draft={props.draft} title={props.title} />;
+}
+
+function ReviewStatus({ draft, title }: Pick<Props, 'draft' | 'title'>) {
+  const { label, tone } = REVIEWS[draft.review];
+  return (
+    <div role="group" aria-label={`Duyệt ${title}`} className="bg-surface border-line rounded-panel grid content-start gap-3 border p-4">
+      <div role="status">
+        <Tag tone={tone}>{label}</Tag>
+      </div>
+      {draft.reviewNote && <p className="text-ink">Ghi chú duyệt: {draft.reviewNote}</p>}
+      <p className="text-muted">Chỉ quản trị viên của công ty duyệt được bản nháp.</p>
+    </div>
+  );
+}
+
+function ReviewForm({ draft, title, onReview, onReviewed }: Props) {
   const [note, setNote] = useState(draft.reviewNote ?? '');
   const { pending, error, run } = useAction();
   const { label, tone } = REVIEWS[draft.review];

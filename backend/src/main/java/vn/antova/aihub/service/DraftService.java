@@ -24,16 +24,19 @@ public class DraftService {
     private final DraftLogic draftLogic;
     private final BidContextService bidContextService;
     private final DossierLockService lockService;
+    private final ApprovalService approvalService;
     private final ApplicationEventPublisher events;
 
     public DraftService(
             DraftLogic draftLogic,
             BidContextService bidContextService,
             DossierLockService lockService,
+            ApprovalService approvalService,
             ApplicationEventPublisher events) {
         this.draftLogic = draftLogic;
         this.bidContextService = bidContextService;
         this.lockService = lockService;
+        this.approvalService = approvalService;
         this.events = events;
     }
 
@@ -65,7 +68,11 @@ public class DraftService {
 
     public DraftResponse review(CurrentUser user, UUID id, DraftReviewRequest request) {
         lockService.requireUnlocked(user, draftLogic.get(user.companyId(), id).getBidId());
-        return toResponse(draftLogic.review(user.companyId(), id, request.approved(), request.note()));
+        var draft = draftLogic.review(user.companyId(), id, request.approved(), request.note());
+        if (request.approved()) {
+            approvalService.recordDraft(user, draft);
+        }
+        return toResponse(draft);
     }
 
     /** Job gọi khi AI trả kết quả. */

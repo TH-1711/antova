@@ -9,6 +9,7 @@ import { SourceList } from '@/components/SourceList';
 import { Tag } from '@/components/Tag';
 import type { Draft } from '@/lib/aiHub';
 import { reviewDraft } from '@/lib/reviewDraft';
+import { useSession } from '@/lib/session';
 import type { Bid } from '@/lib/bids';
 import { AGENT_STATES, type AgentState, type Section } from '@/lib/agents';
 import { VersionList } from './VersionList';
@@ -112,6 +113,7 @@ export function DraftSection({ bid, section, state, drafts, shownId, locked, onS
   // Lần soạn lại bị lỗi thì vẫn giữ bản dùng được gần nhất trên màn hình.
   const versions = drafts.filter((d) => d.status === 'DONE');
   const ready = versions[0];
+  const canReview = useSession()?.user.role === 'ADMIN';
   const shown = versions.find((d) => d.id === shownId) ?? ready;
   // Chỉ duyệt được bản mới nhất, bản cũ chỉ để đọc.
   const old = shown !== ready;
@@ -134,6 +136,7 @@ export function DraftSection({ bid, section, state, drafts, shownId, locked, onS
             <DraftReview
               key={ready.id}
               draft={ready}
+              canReview={canReview}
               title={section.title}
               onReview={(approved, note) => reviewDraft(ready, { approved, note })}
               onReviewed={onReviewed}

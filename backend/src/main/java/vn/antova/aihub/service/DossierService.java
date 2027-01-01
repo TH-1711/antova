@@ -1,5 +1,6 @@
 package vn.antova.aihub.service;
 
+import java.util.Arrays;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -8,8 +9,10 @@ import vn.antova.aihub.dto.ExtractionProgressResponse;
 import vn.antova.aihub.dto.SavedScoreResponse;
 import vn.antova.aihub.dto.ScoreResponse;
 import vn.antova.aihub.entity.DossierCheck;
+import vn.antova.aihub.entity.DraftKind;
 import vn.antova.aihub.logic.DossierScoreLogic;
 import vn.antova.aihub.logic.DossierStageLogic;
+import vn.antova.aihub.logic.DraftLogic;
 import vn.antova.aihub.logic.ExtractionLogic;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.forecast.service.BidService;
@@ -26,6 +29,7 @@ public class DossierService {
     private final BidService bidService;
     private final DossierLockService lockService;
     private final ExtractionService extractionService;
+    private final DraftLogic draftLogic;
 
     public DossierService(
             DossierScoreLogic scoreLogic,
@@ -33,13 +37,15 @@ public class DossierService {
             ExtractionLogic extractionLogic,
             BidService bidService,
             DossierLockService lockService,
-            ExtractionService extractionService) {
+            ExtractionService extractionService,
+            DraftLogic draftLogic) {
         this.scoreLogic = scoreLogic;
         this.stageLogic = stageLogic;
         this.extractionLogic = extractionLogic;
         this.bidService = bidService;
         this.lockService = lockService;
         this.extractionService = extractionService;
+        this.draftLogic = draftLogic;
     }
 
     /** Tiến độ trích yêu cầu của hồ sơ. Không readOnly, vì hỏi trạng thái cũng chạy lại việc bị bỏ dở. */
@@ -81,7 +87,9 @@ public class DossierService {
                 bid.dossierLocked(),
                 bid.status().equals("PREPARING"),
                 scoreLogic.isScored(user.companyId(), bidId),
-                !extractionLogic.latestRequirements(user.companyId(), bid.tender().id()).isEmpty());
+                !extractionLogic.latestRequirements(user.companyId(), bid.tender().id()).isEmpty(),
+                Arrays.stream(DraftKind.values())
+                        .allMatch(kind -> draftLogic.latestDone(user.companyId(), bidId, kind).isPresent()));
         return new DossierStageResponse(stage.name());
     }
 

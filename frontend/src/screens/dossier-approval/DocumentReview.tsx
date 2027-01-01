@@ -7,6 +7,7 @@ import { SourceList } from '@/components/SourceList';
 import { Tag } from '@/components/Tag';
 import type { Draft } from '@/lib/aiHub';
 import { reviewDraft } from '@/lib/reviewDraft';
+import { useSession } from '@/lib/session';
 
 type Props = {
   title: string;
@@ -21,6 +22,7 @@ type Props = {
 export function DocumentReview({ title, drafts, bidId, locked, onReviewed }: Props) {
   // Lần soạn lại đang chạy hoặc lỗi thì vẫn duyệt được bản xong gần nhất.
   const ready = drafts.find((d) => d.status === 'DONE');
+  const canReview = useSession()?.user.role === 'ADMIN';
 
   return (
     <section aria-label={title} className="border-line grid gap-3 border-t pt-4 first:border-t-0 first:pt-0">
@@ -37,6 +39,7 @@ export function DocumentReview({ title, drafts, bidId, locked, onReviewed }: Pro
         <DraftReview
           key={ready.id}
           draft={ready}
+          canReview={canReview}
           title={title}
           onReview={(approved, note) => reviewDraft(ready, { approved, note })}
           onReviewed={onReviewed}

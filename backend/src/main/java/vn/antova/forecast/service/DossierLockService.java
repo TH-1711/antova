@@ -10,7 +10,6 @@ import vn.antova.forecast.entity.DossierLock;
 import vn.antova.forecast.logic.BidLogic;
 import vn.antova.forecast.logic.DossierLockLogic;
 
-// TODO: chưa có endpoint và chưa kiểm quyền. Đợt sau thêm API khóa, mở khóa chỉ cho ADMIN (M2-20 bước 20.5).
 @Service
 @Transactional
 public class DossierLockService {

@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.common.web.ApiException;
+import vn.antova.common.text.Hashes;
+import vn.antova.forecast.dto.BidFileHash;
 import vn.antova.forecast.dto.BidFileResponse;
 import vn.antova.forecast.entity.Bid;
 import vn.antova.forecast.entity.BidFile;
@@ -50,6 +52,18 @@ public class BidFileLogic {
 
     public List<BidFileResponse> list(UUID companyId, UUID bidId) {
         return fileRepo.listInfo(companyId, bidId);
+    }
+
+    /** File cũ chưa lưu mã băm thì tính từ nội dung. */
+    public List<BidFileHash> hashes(UUID companyId, UUID bidId) {
+        return fileRepo.listHashes(companyId, bidId).stream()
+                .map(f -> f.sha256() != null ? f : hashNow(companyId, bidId, f))
+                .toList();
+    }
+
+    private BidFileHash hashNow(UUID companyId, UUID bidId, BidFileHash file) {
+        var content = get(companyId, bidId, file.id()).getContent();
+        return new BidFileHash(file.id(), file.fileName(), Hashes.sha256(content));
     }
 
     public BidFile get(UUID companyId, UUID bidId, UUID id) {
