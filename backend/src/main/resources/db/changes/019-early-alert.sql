@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset antova:018-procurement-plan
+--changeset antova:019-procurement-plan
 --comment Kế hoạch lựa chọn nhà thầu, dùng chung cho mọi công ty. tender_id khác null là gói đã có thông báo mời thầu.
 create table procurement_plan (
     id uuid primary key,
@@ -18,7 +18,7 @@ create table procurement_plan (
 create index procurement_plan_by_month on procurement_plan (expected_month, plan_code);
 create index procurement_plan_by_tender on procurement_plan (tender_id);
 
---changeset antova:018-field-pack-item
+--changeset antova:019-field-pack-item
 --comment Việc cần chuẩn bị theo lĩnh vực. Ràng buộc unique cũng là index cho truy vấn theo lĩnh vực và thứ tự.
 create table field_pack_item (
     id uuid primary key,

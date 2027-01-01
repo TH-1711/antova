@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset antova:019-demo-procurement-plan context:demo
+--changeset antova:020-demo-procurement-plan context:demo
 --comment Dữ liệu minh họa, không phải kế hoạch lựa chọn nhà thầu thật.
 insert into procurement_plan (id, plan_code, name, investor, category, province, estimated_price, expected_month, source_url, sample, tender_id) values
 ('00000000-0000-4000-8000-000000000201', 'KH-MAU-001', '[Mẫu] Gia hạn phần mềm phòng chống mã độc', 'Trung tâm Công nghệ thông tin (mẫu)', 'Phần mềm', 'Hà Nội', 1500000000, '2027-02-01', null, true, null),
@@ -10,7 +10,7 @@ insert into procurement_plan (id, plan_code, name, investor, category, province,
 ('00000000-0000-4000-8000-000000000205', 'KH-MAU-005', '[Mẫu] Xây dựng phần mềm quản lý hồ sơ', 'Văn phòng Ủy ban nhân dân tỉnh (mẫu)', 'Phần mềm', 'Cần Thơ', 1200000000, '2027-09-01', null, true, null),
 ('00000000-0000-4000-8000-000000000206', 'KH-MAU-006', '[Mẫu] Trang bị máy tính cho phòng học', 'Trường Cao đẳng (mẫu)', 'Thiết bị', 'Huế', 950000000, '2027-12-01', null, true, null);
 
---changeset antova:019-demo-field-pack-item context:demo
+--changeset antova:020-demo-field-pack-item context:demo
 --comment Gợi ý minh họa, chưa phải gói lĩnh vực chính thức.
 insert into field_pack_item (id, category, sort_order, task, sample) values
 ('00000000-0000-4000-8000-000000000301', 'Phần mềm', 1, 'Rà lại các hợp đồng phần mềm tương tự đã thực hiện', true),

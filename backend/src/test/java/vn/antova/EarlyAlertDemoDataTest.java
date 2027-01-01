@@ -16,7 +16,7 @@ class EarlyAlertDemoDataTest {
 
     @Test
     void contextDemoNapKeHoachVaViecChuanBiDeuGhiLaMau() throws Exception {
-        try (var connection = migrated("demo019", "demo")) {
+        try (var connection = migrated("demo020", "demo")) {
             assertThat(count(connection, "procurement_plan")).isPositive();
             assertThat(count(connection, "field_pack_item")).isPositive();
             assertThat(count(connection, "procurement_plan where sample = false")).isZero();
@@ -26,7 +26,7 @@ class EarlyAlertDemoDataTest {
 
     @Test
     void contextProdKhongNapDuLieuMau() throws Exception {
-        try (var connection = migrated("prod019", "prod")) {
+        try (var connection = migrated("prod020", "prod")) {
             assertThat(count(connection, "procurement_plan")).isZero();
             assertThat(count(connection, "field_pack_item")).isZero();
         }

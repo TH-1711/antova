@@ -34,10 +34,10 @@ Sắp theo tháng dự kiến, rồi mã kế hoạch.
 
 | Changeset | Nội dung |
 |---|---|
-| 018 | `procurement_plan`: kế hoạch LCNT, dùng chung nên không có `company_id`. `field_pack_item`: việc cần chuẩn bị theo lĩnh vực |
-| 019 (`context:demo`) | 6 kế hoạch mẫu, 11 việc mẫu cho 4 lĩnh vực |
+| 019 | `procurement_plan`: kế hoạch LCNT, dùng chung nên không có `company_id`. `field_pack_item`: việc cần chuẩn bị theo lĩnh vực |
+| 020 (`context:demo`) | 6 kế hoạch mẫu, 11 việc mẫu cho 4 lĩnh vực |
 
-Context `prod` không chạy 019, nên trên prod danh sách rỗng cho tới khi nạp dữ liệu thật.
+Context `prod` không chạy 020, nên trên prod danh sách rỗng cho tới khi nạp dữ liệu thật.
 
 ## Cách làm và vì sao
 
