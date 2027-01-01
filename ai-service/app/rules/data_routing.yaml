@@ -26,6 +26,7 @@ needs:
   READ_COMPANY: []
   # Agent điều phối chỉ thấy số lượng năng lực và trạng thái, không thấy năng lực.
   PLAN: []
+  ROUTE: []
   SUMMARIZE: []
   ANSWER: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
   REVIEW: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]

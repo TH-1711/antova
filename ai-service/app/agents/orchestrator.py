@@ -10,14 +10,15 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from app.agents.agent import Agent
-from app.agents.consult import figures
+from app.agents.consult import figures, owner_of
 from app.core.deadline import TooSlow, run_within
 from app.core.text import text
 from app.errors import ModelError, ModelTimeout
 from app.llm.client import Llm
+from app.drafts.schemas import MissingInfo
 from app.model.orchestration import (
-    MAX_BRIEF, AgentStanding, Assignment, Plan, PlannedAgent, PlannedRequirement, PlanOutput, PlanTask, Skip, Summary,
-    SummaryOutput, SummaryTask,
+    MAX_BRIEF, AgentStanding, Assignment, Plan, PlannedAgent, PlannedRequirement, PlanOutput, PlanTask, Route,
+    RouteAction, Routed, RouteOutput, RoutedNeed, RouteTask, Skip, Summary, SummaryOutput, SummaryTask,
 )
 from app.model.run import Interaction, TaskStatus, TaskView, Work
 from app.service.bid_price import mentions_bid_price
@@ -29,6 +30,8 @@ PROMPTS = Path(__file__).resolve().parents[1] / "prompts" / "agents"
 # Planning happens inside the request that opens a run, which the backend waits for.
 PLAN_SECONDS = 20.0
 SUMMARY_SECONDS = 20.0
+# Routing happens inside the work of an agent, before it asks anybody.
+ROUTE_SECONDS = 20.0
 FAILED = (ModelError, ModelTimeout, TooSlow)
 
 
@@ -65,6 +68,45 @@ def checked_plan(
     if not plan.assigned:
         return checked_plan(PlanOutput(), requested, counts, fallback=True)
     return plan
+
+
+def route_needs(
+    model: Llm, agents: Mapping[str, Agent], asker: str, needs: Sequence[MissingInfo], held: Mapping[str, int],
+) -> list[Routed]:
+    """Where each question of an agent goes. Falls back to the table of owners when the model cannot say."""
+    task = RouteTask(asker=asker, needs=[
+        RoutedNeed(
+            kind=need.capability_kind, owner=owner_of(agents, asker, need.capability_kind) or "",
+            # The question was written by a model from the tender. One that gives orders is not passed on.
+            question="" if has_instruction(need.question) else need.question, facts=held.get(need.capability_kind, 0),
+        )
+        for need in needs
+    ])
+    guide = (PROMPTS / "_route.md").read_text(encoding="utf-8").strip()
+    try:
+        output = run_within(ROUTE_SECONDS, lambda: model.ask(guide, task, RouteOutput))
+    except FAILED as error:
+        LOG.warning("The orchestrator could not route: %s", type(error).__name__)
+        output = RouteOutput()
+    return checked_routes(output, task, agents)
+
+
+def checked_routes(output: RouteOutput, task: RouteTask, agents: Mapping[str, Agent]) -> list[Routed]:
+    """One decision for each need, in the order of the needs. The model chooses between the department that
+    holds the data and the user. Anything else it names is replaced by that department."""
+    chosen: dict[str, Route] = {}
+    for route in output.routes:
+        chosen.setdefault(route.kind, route)
+    made = []
+    for need in task.needs:
+        route = chosen.get(need.kind)
+        if route and route.action == RouteAction.ASK_USER:
+            made.append(Routed(kind=need.kind, action=route.action, reason=route.reason.strip()[:MAX_BRIEF]))
+        elif route and route.to == need.owner and need.owner in agents and need.kind in agents[need.owner].facts:
+            made.append(Routed(kind=need.kind, action=route.action, to=need.owner, reason=route.reason.strip()[:MAX_BRIEF]))
+        else:
+            made.append(Routed(kind=need.kind, action=RouteAction.CONSULT, to=need.owner, fallback=True))
+    return made
 
 
 def summarize(model: Llm, views: Sequence[TaskView], left_out: int = 0) -> Summary:

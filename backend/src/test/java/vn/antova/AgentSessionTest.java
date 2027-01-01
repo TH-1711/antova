@@ -79,6 +79,7 @@ class AgentSessionTest extends DossierTestSupport {
                 .andExpect(jsonPath("$.data.tasks[0].actions[0]").value("APPROVE"))
                 .andExpect(jsonPath("$.data.tasks[0].consults[0].to").value("finance"))
                 .andExpect(jsonPath("$.data.tasks[0].consults[0].status").value("ANSWERED"))
+                .andExpect(jsonPath("$.data.tasks[0].consults[0].reason").value("Tài chính có dữ liệu"))
                 .andExpect(jsonPath("$.data.plan.assigned[0].brief").value("Viết theo hướng cần bổ sung"))
                 .andExpect(jsonPath("$.data.plan.skipped[0].agent").value("people"))
                 .andExpect(jsonPath("$.data.plan.fallback").value(false))
@@ -384,6 +385,7 @@ class AgentSessionTest extends DossierTestSupport {
         return new AgentRunView.Task(
                 agent, section, status, 1, draft, List.of(new CitationData(20, "Doanh thu tối thiểu")), List.of(),
                 List.of(), null, null, interaction, actions, step,
-                List.of(new AgentRunView.Consult("finance", "CONTRACT", "Hợp đồng lớn nhất?", "ANSWERED", "1,2 tỷ")));
+                List.of(new AgentRunView.Consult(
+                        "finance", "CONTRACT", "Hợp đồng lớn nhất?", "ANSWERED", "1,2 tỷ", "Tài chính có dữ liệu")));
     }
 }

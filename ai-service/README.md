@@ -270,7 +270,7 @@ Khi một agent thiếu dữ liệu thuộc phần của phòng khác, nó hỏi
 - **Có câu trả lời:** nó thành một mục dữ liệu của agent hỏi, tên "Trả lời của phòng ...", rồi agent hỏi viết lại một lần. Agent hỏi không bao giờ thấy dữ liệu gốc của phòng khác.
 - **Không có, hoặc hỏi không được:** câu hỏi chuyển sang người dùng, giữ nguyên loại dữ liệu.
 - **Bốn giới hạn do code giữ:** tối đa 3 câu cho một bản nháp và mỗi loại dữ liệu một câu; agent được hỏi không hỏi tiếp ai; mỗi câu tính vào giới hạn lượt gọi mô hình của agent hỏi; lần viết lại sau khi có câu trả lời không được hỏi nữa, nên không có vòng lặp.
-- **Ảnh chụp task có `consults`:** mỗi dòng gồm `to`, `kind`, `question`, `status` (`ANSWERED`, `NO_DATA`, `FAILED`) và `answer`. Nhật ký có `CONSULT_ASKED` và `CONSULT_ANSWERED`, không kèm nội dung câu hỏi hay câu trả lời.
+- **Ảnh chụp task có `consults`:** mỗi dòng gồm `to`, `kind`, `question`, `status` (`ANSWERED`, `NO_DATA`, `FAILED`, và `TO_USER` khi có agent điều phối), `answer` và `reason`. Nhật ký có `CONSULT_ASKED` và `CONSULT_ANSWERED`, không kèm nội dung câu hỏi hay câu trả lời.
 - **Chạy cả ở `mock`:** agent được hỏi trả lời bằng chính dữ liệu được đưa, hoặc báo không có. Agent viết mẫu nêu nhu cầu khi yêu cầu của nó nhắc tới thứ phòng khác giữ, ví dụ chữ "hợp đồng".
 - **Giới hạn đã biết:** dữ liệu của phòng khác đi kèm câu hỏi, nên nhiều quá 4.000 ký tự thì gateway từ chối và câu hỏi chuyển sang người dùng. Với mô hình thật, mỗi câu hỏi tốn một lượt gọi và một lần viết lại, và chưa được đo. `POST /mcp/team` không có đăng nhập như mọi đường của dịch vụ nội bộ này, và mỗi lời gọi là một lượt gọi mô hình.
 
@@ -293,7 +293,14 @@ Mỗi lượt chạy có một agent điều phối dùng mô hình. Nó quyết
 - **Lưu ở bảng `ai.agent_orchestration`**, nên còn sau khi khởi động lại.
 - **Nó không làm được:** duyệt bản nháp, đổi kết quả chấm, giao việc cho phòng không có yêu cầu.
 - **Agent cuối cùng của một vòng** chỉ hiện là đã dừng sau khi có lời tổng kết, nên `busy` là `false` thì `summary` đã có. Ở `api` việc này thêm tối đa 20 giây.
-- **Chưa làm:** agent điều phối chưa quyết định việc agent nào hỏi agent nào (vẫn theo bảng chủ dữ liệu), chưa lập lại kế hoạch giữa các vòng, và chưa nêu mâu thuẫn giữa các phần. Trong một lượt đang mở chưa có cách chạy thêm phòng đã bị bỏ qua. Chưa đo với mô hình thật.
+- **Chuyển câu hỏi** (prompt `_route.md`): khi một agent thiếu dữ liệu của phòng khác, agent điều phối quyết định từng câu hỏi đi đâu, bằng một lượt gọi mô hình cho mỗi bản nháp.
+  - Nó thấy phòng đang hỏi, và với mỗi câu hỏi: loại dữ liệu, phòng giữ loại đó, số mục dữ liệu loại đó công ty đang có, và câu hỏi. Câu hỏi có câu ra lệnh cho mô hình thì không được đưa cho nó.
+  - Hai lựa chọn: `CONSULT` là hỏi phòng giữ dữ liệu, `ASK_USER` là hỏi thẳng người dùng. Kèm lý do.
+  - Code kiểm (`checked_routes`): mỗi loại dữ liệu chỉ một phòng giữ, nên `CONSULT` tới phòng khác, tới chính phòng đang hỏi, hoặc không nói gì thì câu hỏi đi tới phòng giữ dữ liệu theo bảng. Mô hình lỗi hoặc quá 20 giây cũng vậy. Bốn giới hạn của việc hỏi nhau giữ nguyên.
+  - Mỗi dòng trong `consults` của task có thêm `reason`. Câu hỏi đi thẳng tới người dùng có `to` là `user` và `status` là `TO_USER`, không tốn lượt gọi nào của phòng khác.
+  - Nhật ký có dòng `ROUTE` của `orchestrator` trước mỗi lần hỏi, gồm phòng hỏi, loại dữ liệu, nơi tới và `fallback`.
+  - Ở `mock`: công ty có dữ liệu loại đó thì hỏi phòng giữ nó, không có thì hỏi thẳng người dùng.
+- **Chưa làm:** agent điều phối chưa lập lại kế hoạch giữa các vòng, và chưa nêu mâu thuẫn giữa các phần. Nó không viết lại câu hỏi của agent. Trong một lượt đang mở chưa có cách chạy thêm phòng đã bị bỏ qua. Chưa đo với mô hình thật.
 
 ## Nhật ký lượt chạy
 

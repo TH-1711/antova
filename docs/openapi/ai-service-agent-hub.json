@@ -355,7 +355,8 @@
           "kind",
           "name"
         ],
-        "title": "Capability"
+        "title": "Capability",
+        "description": "Nhãn đặt ở từng trường, để trường thêm sau này không tự động được gửi đi."
       },
       "CheckStatus": {
         "type": "string",
@@ -427,6 +428,11 @@
             "type": "string",
             "title": "Answer",
             "default": ""
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
           }
         },
         "type": "object",
@@ -437,17 +443,18 @@
           "status"
         ],
         "title": "Consult",
-        "description": "One question of this agent to the agent that owns the data, and how it ended."
+        "description": "One question of this agent about data of another department: where it went and how it ended.\n\nto is an agent, or \"user\" when the orchestrator sent the question there. reason is why the orchestrator sent\nit there, empty when the table of owners decided."
       },
       "ConsultStatus": {
         "type": "string",
         "enum": [
           "ANSWERED",
           "NO_DATA",
-          "FAILED"
+          "FAILED",
+          "TO_USER"
         ],
         "title": "ConsultStatus",
-        "description": "ANSWERED: the colleague had the data. NO_DATA: it had none. FAILED: it could not be asked."
+        "description": "ANSWERED: the colleague had the data. NO_DATA: it had none. FAILED: it could not be asked.\nTO_USER: the orchestrator sent the question to the user without asking a colleague."
       },
       "EventKind": {
         "type": "string",
@@ -457,6 +464,7 @@
           "STEP_STARTED",
           "STEP_FINISHED",
           "TOOL_CALLED",
+          "ROUTE",
           "CONSULT_ASKED",
           "CONSULT_ANSWERED",
           "USER_ASKED",

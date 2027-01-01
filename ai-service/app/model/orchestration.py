@@ -1,5 +1,6 @@
 """What the orchestrator reads and decides. It is an agent: a model plans and sums up, code checks and carries out."""
 
+from enum import StrEnum
 from typing import Annotated, ClassVar
 
 from pydantic import Field
@@ -104,4 +105,54 @@ class Summary(ApiModel):
 
     text: str
     next_steps: list[str]
+    fallback: bool = False
+
+
+class RouteAction(StrEnum):
+    """Where a question of an agent goes: to the department that holds the data, or to the user."""
+
+    CONSULT = "CONSULT"
+    ASK_USER = "ASK_USER"
+
+
+class RoutedNeed(ApiModel):
+    """owner holds this kind of data. facts is how many items of that kind the company has."""
+
+    data_label: ClassVar[Label | None] = Label.COMPANY
+
+    kind: str
+    question: str
+    owner: str
+    facts: int
+
+
+class RouteTask(ApiModel):
+    data_label: ClassVar[Label | None] = Label.COMPANY
+    sent_for: ClassVar[Purpose | None] = Purpose.ROUTE
+
+    asker: str
+    needs: list[RoutedNeed]
+
+
+class Route(ApiModel):
+    kind: str
+    action: RouteAction
+    to: str = ""
+    reason: str = ""
+
+
+class RouteOutput(ApiModel):
+    """What the model returns, one decision for each need. Code decides what is carried out, see checked_routes."""
+
+    routes: list[Route] = []
+
+
+class Routed(ApiModel):
+    """A decision that will be carried out. fallback: the orchestrator gave none that could be, so the table of
+    owners decided."""
+
+    kind: str
+    action: RouteAction
+    to: str | None = None
+    reason: str = ""
     fallback: bool = False

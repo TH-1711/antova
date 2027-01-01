@@ -32,6 +32,7 @@ class Purpose(StrEnum):
     SCAN_RISKS = "SCAN_RISKS"
     READ_COMPANY = "READ_COMPANY"
     PLAN = "PLAN"
+    ROUTE = "ROUTE"
     SUMMARIZE = "SUMMARIZE"
     CONSULT = "CONSULT"
 
