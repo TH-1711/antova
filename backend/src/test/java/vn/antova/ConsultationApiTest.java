@@ -49,12 +49,43 @@ class ConsultationApiTest extends RoleTestSupport {
                 .andExpect(jsonPath("$.data[?(@.id=='%s')].status".formatted(first)).value("RETIRED"));
     }
 
+    @Test
+    void nguoiPhongKhacChiThayTaiLieuDaDuyetDangChiaSeVaConHan() throws Exception {
+        var open = add(legal, "Đã chia sẻ", "Nội dung");
+        var closed = add(legal, "Không chia sẻ", "Bí mật");
+        var old = add(legal, "Hết hạn", "Cũ", "2020-01-01");
+        var draft = add(legal, "Chưa duyệt", "Nháp");
+        for (var document : new String[] {open, closed, old}) {
+            act(legal, document, "approvals").andExpect(status().isOk());
+        }
+        share(legal, draft).andExpect(status().isConflict());
+        share(finance, open).andExpect(status().isNotFound());
+        share(legal, open).andExpect(jsonPath("$.data.shared").value(true));
+        share(legal, old).andExpect(status().isOk());
+
+        var url = "/api/v1/departments/" + departments[0] + "/shared-documents";
+        fetch(url, finance)
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Đã chia sẻ"))
+                .andExpect(jsonPath("$.data[0].content").doesNotExist());
+    }
+
+    private ResultActions share(String token, String document) throws Exception {
+        var request = json(patch("/api/v1/department-documents/" + document), "{\"shared\":true}");
+        return mvc.perform(request.header("Authorization", token));
+    }
+
     private static String documentsOf(String department) {
         return "/api/v1/departments/" + department + "/documents";
     }
 
     private String add(String token, String title, String content) throws Exception {
-        var body = "{\"title\":\"%s\",\"content\":\"%s\"}".formatted(title, content);
+        return add(token, title, content, null);
+    }
+
+    private String add(String token, String title, String content, String expiresOn) throws Exception {
+        var expiry = expiresOn == null ? "null" : "\"" + expiresOn + "\"";
+        var body = "{\"title\":\"%s\",\"content\":\"%s\",\"expiresOn\":%s}".formatted(title, content, expiry);
         var created = mvc.perform(json(documentsOf(departments[0]), body).header("Authorization", token))
                 .andExpect(status().isCreated());
         return read(created, "$.data.id").toString();

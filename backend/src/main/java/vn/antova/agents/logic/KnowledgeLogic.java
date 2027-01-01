@@ -31,6 +31,24 @@ public class KnowledgeLogic {
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài liệu."));
     }
 
+    /**
+     * Bộ lọc duy nhất cho mọi thứ ra khỏi phòng: đã duyệt, đang bật chia sẻ và còn hiệu lực.
+     * Người ngoài phòng chỉ được đi qua hàm này.
+     */
+    public List<DepartmentDocument> usable(UUID companyId, UUID departmentId, LocalDate today) {
+        return list(companyId, departmentId).stream()
+                .filter(d -> d.getStatus() == DocumentStatus.APPROVED && d.isShared())
+                .filter(d -> d.getExpiresOn() == null || !d.getExpiresOn().isBefore(today))
+                .toList();
+    }
+
+    public void share(DepartmentDocument document, boolean shared) {
+        if (shared && document.getStatus() != DocumentStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "wrong_state", "Chỉ chia sẻ được bản đã duyệt.");
+        }
+        document.share(shared);
+    }
+
     /** Cùng tên trong cùng phòng là phiên bản mới của tài liệu đó. */
     public DepartmentDocument add(
             UUID companyId, UUID departmentId, UUID createdBy, String title, String content, LocalDate expiresOn) {

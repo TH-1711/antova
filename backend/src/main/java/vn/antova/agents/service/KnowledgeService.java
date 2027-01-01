@@ -11,6 +11,7 @@ import vn.antova.account.dto.MemberResponse;
 import vn.antova.account.service.MemberService;
 import vn.antova.agents.dto.DocumentRequest;
 import vn.antova.agents.dto.DocumentResponse;
+import vn.antova.agents.dto.SharedDocumentResponse;
 import vn.antova.agents.entity.DepartmentDocument;
 import vn.antova.agents.logic.AgentLogic;
 import vn.antova.agents.logic.KnowledgeLogic;
@@ -25,14 +26,14 @@ public class KnowledgeService {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
-    private final KnowledgeLogic KnowledgeLogic;
+    private final KnowledgeLogic knowledgeLogic;
     private final AgentLogic agentLogic;
     private final MemberService memberService;
     private final DepartmentService departmentService;
 
-    public KnowledgeService(KnowledgeLogic KnowledgeLogic, AgentLogic agentLogic, MemberService memberService,
+    public KnowledgeService(KnowledgeLogic knowledgeLogic, AgentLogic agentLogic, MemberService memberService,
             DepartmentService departmentService) {
-        this.KnowledgeLogic = KnowledgeLogic;
+        this.knowledgeLogic = knowledgeLogic;
         this.agentLogic = agentLogic;
         this.memberService = memberService;
         this.departmentService = departmentService;
@@ -42,21 +43,21 @@ public class KnowledgeService {
     public List<DocumentResponse> list(CurrentUser current, UUID departmentId) {
         var me = requireMember(current, departmentId);
         var manage = canManage(me, departmentId);
-        return KnowledgeLogic.list(current.companyId(), departmentId).stream()
+        return knowledgeLogic.list(current.companyId(), departmentId).stream()
                 .map(d -> toResponse(d, manage))
                 .toList();
     }
 
     public DocumentResponse add(CurrentUser current, UUID departmentId, DocumentRequest request) {
         var me = requireMember(current, departmentId);
-        var document = KnowledgeLogic.add(current.companyId(), departmentId, current.userId(),
+        var document = knowledgeLogic.add(current.companyId(), departmentId, current.userId(),
                 request.title().strip(), request.content().strip(), request.expiresOn());
         return toResponse(document, canManage(me, departmentId));
     }
 
     public DocumentResponse approve(CurrentUser current, UUID id) {
         var document = managed(current, id);
-        KnowledgeLogic.approve(current.companyId(), document, memberService.current(current).fullName());
+        knowledgeLogic.approve(current.companyId(), document, memberService.current(current).fullName());
         return toResponse(document, true);
     }
 
@@ -64,6 +65,21 @@ public class KnowledgeService {
         var document = managed(current, id);
         document.retire();
         return toResponse(document, true);
+    }
+
+    public DocumentResponse share(CurrentUser current, UUID id, boolean shared) {
+        var document = managed(current, id);
+        knowledgeLogic.share(document, shared);
+        return toResponse(document, true);
+    }
+
+    /** Ai trong công ty cũng xem được agent của phòng đang trả lời dựa trên tài liệu nào. */
+    @Transactional(readOnly = true)
+    public List<SharedDocumentResponse> shared(CurrentUser current, UUID departmentId) {
+        departmentService.get(current, departmentId);
+        return knowledgeLogic.usable(current.companyId(), departmentId, LocalDate.now(ZONE)).stream()
+                .map(d -> new SharedDocumentResponse(d.getTitle(), d.getVersion(), d.getExpiresOn()))
+                .toList();
     }
 
     /** Người ngoài phòng nhận 404, để không lộ là phòng có tài liệu gì. */
@@ -77,7 +93,7 @@ public class KnowledgeService {
     }
 
     private DepartmentDocument managed(CurrentUser current, UUID id) {
-        var document = KnowledgeLogic.get(id, current.companyId());
+        var document = knowledgeLogic.get(id, current.companyId());
         var me = requireMember(current, document.getDepartmentId());
         if (!canManage(me, document.getDepartmentId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "forbidden", "Chỉ trưởng phòng mới duyệt được tài liệu.");
