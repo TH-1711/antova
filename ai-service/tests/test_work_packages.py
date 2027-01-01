@@ -55,3 +55,50 @@ def test_asks_only_when_data_is_missing(client: TestClient, request_body: dict) 
 def test_rejects_unknown_tool(client: TestClient, request_body: dict) -> None:
     request_body["agent"]["tools"] = ["DELETE_ALL"]
     assert client.post(URL, json=request_body).status_code == 422
+
+
+OUTPUT = {
+    "content": "Bản nháp", "usedRequirements": [1, 9],
+    "checklist": [{"text": "Hợp đồng tương tự", "done": True, "requirement": 1},
+                  {"text": "Việc khác", "done": False, "requirement": 7}],
+    "missing": [{"question": "Cần biên bản nghiệm thu", "requirement": 1},
+                {"question": "Giá dự thầu là bao nhiêu?", "requirement": None}],
+    "proposals": [{"departmentCode": "FINANCE", "title": "Bảo lãnh", "detail": "Xin bảo lãnh dự thầu."},
+                  {"departmentCode": "UNKNOWN", "title": "Việc lạ", "detail": "Phòng không có."}],
+}
+
+
+def test_api_mode_keeps_only_what_code_can_trust(client: TestClient, use_llm, request_body: dict) -> None:
+    llm = use_llm(OUTPUT)
+    body = ask(client, request_body)
+    assert body["mode"] == "API"
+    assert body["citations"] == [{"page": 51, "quote": "Có quy mô tối thiểu: 900.000.000 VND"}]
+    assert [item["page"] for item in body["checklist"]] == [51, None]
+    assert [q["question"] for q in body["missing"]] == ["Cần biên bản nghiệm thu"]
+    assert [p["departmentCode"] for p in body["proposals"]] == ["FINANCE"]
+    assert "proposals là việc phải nhờ phòng khác" in llm.instructions[0]
+
+
+def test_disabled_steps_drop_questions_and_proposals(client: TestClient, use_llm, request_body: dict) -> None:
+    request_body["agent"]["steps"] = ["DRAFT"]
+    llm = use_llm(OUTPUT)
+    body = ask(client, request_body)
+    assert body["missing"] == [] and body["proposals"] == []
+    assert "Để proposals rỗng" in llm.instructions[0]
+
+
+def test_price_typed_in_the_task_is_never_sent(client: TestClient, use_llm, request_body: dict) -> None:
+    request_body["task"]["detail"] = "Giá dự thầu của công ty là 1.250.000.000 VND."
+    llm = use_llm(OUTPUT)
+    assert client.post(URL, json=request_body).status_code == 422
+    assert llm.sent == []
+
+
+def test_price_written_by_the_model_rejects_the_run(client: TestClient, use_llm, request_body: dict) -> None:
+    use_llm(OUTPUT | {"content": "Giá dự thầu của chúng tôi là 1.250.000.000 VND."})
+    assert client.post(URL, json=request_body).status_code == 502
+
+
+def test_number_without_source_is_reported(client: TestClient, use_llm, request_body: dict) -> None:
+    use_llm(OUTPUT | {"content": "Công ty có 47 kỹ sư."})
+    assert any("47" in note for note in ask(client, request_body)["notes"])

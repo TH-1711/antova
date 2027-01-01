@@ -1,9 +1,10 @@
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field
 
-from app.core.labels import Label
+from app.core.labels import Label, Purpose
+from app.drafts.schemas import NumberedContext
 from app.shared import ApiModel, BidContext, Citation, LossCase, Mode
 
 Step = Literal["READ_REQUIREMENTS", "SEARCH_STORE", "USE_TOOLS", "ASK_IF_MISSING", "PROPOSE_DELEGATION", "DRAFT"]
@@ -16,6 +17,8 @@ Tool = Literal[
 class AgentSpec(ApiModel):
     """Cấu hình agent của phòng, do công ty đặt."""
 
+    data_label: ClassVar[Label | None] = Label.COMPANY
+
     department: str = Field(min_length=1, max_length=200)
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=4000)
@@ -26,6 +29,10 @@ class AgentSpec(ApiModel):
 
 
 class TaskSpec(ApiModel):
+    """Người giao gõ tay, nên có giá dự thầu thì không gửi gì cả."""
+
+    data_label: ClassVar[Label | None] = Label.FREE_TEXT
+
     title: str = Field(min_length=1, max_length=200)
     detail: str = Field(min_length=1, max_length=4000)
     action_code: str | None = None
@@ -40,6 +47,8 @@ class PreviousWork(ApiModel):
 
 class DepartmentRef(ApiModel):
     """Phòng khác có thể được đề xuất giao việc."""
+
+    data_label: ClassVar[Label | None] = Label.PUBLIC
 
     code: str
     name: str
@@ -85,3 +94,45 @@ class WorkPackageResult(ApiModel):
     missing: list[Question] = []
     proposals: list[Proposal] = []
     notes: list[str] = []
+
+
+class WorkPrompt(ApiModel):
+    """Dữ liệu gửi mô hình."""
+
+    sent_for: ClassVar[Purpose | None] = Purpose.WORK_PACKAGE
+
+    agent: AgentSpec
+    task: TaskSpec
+    context: NumberedContext
+    loss_cases: list[LossCase] = []
+    previous: PreviousWork | None = None
+    answers: Annotated[list[str], Label.FREE_TEXT] = []
+    departments: list[DepartmentRef] = []
+    notes: Annotated[list[str], Label.COMPANY] = []
+
+
+class ModelItem(ApiModel):
+    text: str = Field(min_length=1, max_length=500)
+    done: bool
+    requirement: int | None
+
+
+class ModelQuestion(ApiModel):
+    question: str = Field(min_length=1, max_length=500)
+    requirement: int | None
+
+
+class ModelProposal(ApiModel):
+    department_code: str
+    title: str = Field(min_length=1, max_length=200)
+    detail: str = Field(min_length=1, max_length=4000)
+
+
+class WorkOutput(ApiModel):
+    """Phần mô hình điền. Mô hình chỉ vào yêu cầu bằng số, không chép lại câu trích."""
+
+    content: str = Field(min_length=1, max_length=20_000)
+    checklist: list[ModelItem]
+    used_requirements: list[int]
+    missing: list[ModelQuestion]
+    proposals: list[ModelProposal]
