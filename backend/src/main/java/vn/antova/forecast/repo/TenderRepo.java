@@ -23,7 +23,10 @@ public interface TenderRepo extends BaseRepo<Tender, UUID> {
                 or lower(t.investor) like :pattern escape '!')
             """;
 
-    /** Cùng luật với TasteFilterLogic.reasons, sửa một nơi thì sửa cả nơi kia. */
+    /**
+     * Cùng luật với TasteFilterLogic.reasons, sửa một nơi thì sửa cả nơi kia.
+     * ProcurementPlanRepo cũng dùng câu này: giữ alias t và tên trường category, province, estimatedPrice.
+     */
     String ACCEPTED = """
             ((:#{#criteria.anyCategory()} = true or t.category in :#{#criteria.categories()})
               and (:#{#criteria.anyProvince()} = true or t.province in :#{#criteria.provinces()})
