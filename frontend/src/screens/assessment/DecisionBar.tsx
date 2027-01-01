@@ -1,14 +1,15 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
-import { ConfirmButton } from '@/components/ConfirmButton';
 import { LinkButton } from '@/components/LinkButton';
 import { NoGoState } from '@/components/NoGoState';
 import { Panel } from '@/components/Panel';
 import { bidApi, type Bid } from '@/lib/bids';
-import { noGoApi } from '@/lib/matching';
+import { decisionApi, type Decision } from '@/lib/decisions';
 import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
+import { DeclineForm } from './DeclineForm';
 
 type ChoicesProps = { tenderId: string; bid?: Bid; onChanged: () => void };
 
@@ -16,6 +17,7 @@ type ChoicesProps = { tenderId: string; bid?: Bid; onChanged: () => void };
 function Choices({ tenderId, bid, onChanged }: ChoicesProps) {
   const navigate = useNavigate();
   const { pending, error, run } = useAction();
+  const [declining, setDeclining] = useState(false);
 
   async function join() {
     const done = await run(async () => {
@@ -30,12 +32,14 @@ function Choices({ tenderId, bid, onChanged }: ChoicesProps) {
     if (await run(action)) onChanged();
   }
 
-  // NO GO đưa gói sang nhóm bị loại, và bỏ khỏi danh sách chờ nếu đã lưu.
-  const decline = () =>
-    act(async () => {
-      await noGoApi.set(tenderId, true);
-      if (bid) await bidApi.remove(bid.id);
-    });
+  if (declining) {
+    // Quay lại thì tải lại luôn: đồng nghiệp có thể vừa tham gia gói này.
+    const back = () => {
+      setDeclining(false);
+      onChanged();
+    };
+    return <DeclineForm tenderId={tenderId} onSaved={onChanged} onCancel={back} />;
+  }
 
   return (
     <div className="grid justify-items-end gap-2">
@@ -45,14 +49,9 @@ function Choices({ tenderId, bid, onChanged }: ChoicesProps) {
             Lưu chờ quyết định
           </Button>
         )}
-        <ConfirmButton
-          label="Không tham gia gói này"
-          question="Ghi NO GO cho gói này? Gói chuyển sang nhóm bị loại. Quyết định này mới lưu trên trình duyệt này."
-          busy={pending}
-          onConfirm={() => void decline()}
-        >
+        <Button disabled={pending} onClick={() => setDeclining(true)}>
           Không tham gia
-        </ConfirmButton>
+        </Button>
         <Button variant="primary" disabled={pending} onClick={() => void join()}>
           Tham gia thầu
         </Button>
@@ -62,20 +61,20 @@ function Choices({ tenderId, bid, onChanged }: ChoicesProps) {
   );
 }
 
-type Decision = { bid?: Bid; noGo: boolean };
-type OutcomeProps = { tenderId: string; closed: boolean; decision: Decision; onChanged: () => void };
+type Current = { bid?: Bid; noGo: Decision | null };
+type OutcomeProps = { tenderId: string; closed: boolean; current: Current; onChanged: () => void };
 
 /** Bên phải của khối quyết định, tùy gói đang ở bước nào. */
-function Outcome({ tenderId, closed, decision: { bid, noGo }, onChanged }: OutcomeProps) {
+function Outcome({ tenderId, closed, current: { bid, noGo }, onChanged }: OutcomeProps) {
   if (bid && bid.status !== 'SAVED') return <LinkButton to={`/bids/${bid.id}`}>Mở trong Quản lý dự thầu</LinkButton>;
-  if (noGo) return <NoGoState tenderId={tenderId} onChanged={onChanged} />;
+  if (noGo) return <NoGoState decision={noGo} onChanged={onChanged} />;
   if (closed) return <p className="text-danger font-semibold">Gói đã đóng thầu.</p>;
   return <Choices tenderId={tenderId} bid={bid} onChanged={onChanged} />;
 }
 
 export function DecisionBar({ tenderId, closed }: { tenderId: string; closed: boolean }) {
   const { data, error, reload } = useQuery(`decision|${tenderId}`, async (signal) => {
-    const [bids, noGo] = await Promise.all([bidApi.ofTender(tenderId, signal), noGoApi.has(tenderId)]);
+    const [bids, noGo] = await Promise.all([bidApi.ofTender(tenderId, signal), decisionApi.noGoOf(tenderId, signal)]);
     return { bid: bids[0], noGo };
   });
   const joined = data?.bid && data.bid.status !== 'SAVED';
@@ -89,7 +88,7 @@ export function DecisionBar({ tenderId, closed }: { tenderId: string; closed: bo
           </p>
         </div>
         {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
-        {data && <Outcome tenderId={tenderId} closed={closed} decision={data} onChanged={reload} />}
+        {data && <Outcome tenderId={tenderId} closed={closed} current={data} onChanged={reload} />}
       </div>
     </Panel>
   );

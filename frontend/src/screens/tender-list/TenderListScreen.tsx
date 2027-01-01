@@ -94,14 +94,15 @@ export function TenderListScreen() {
   const view = useTab(controls.filters.view);
   const listing = view === 'matched' || view === 'rejected';
   const taste = useTasteDialog();
-  // Tăng sau mỗi lần lưu khẩu vị để danh sách và báo sớm tải lại.
+  // Tăng sau mỗi lần lưu khẩu vị hay xóa một điều đã học, để danh sách và báo sớm tải lại.
   const [version, setVersion] = useState(0);
   const market = useMarket(controls.filters, version);
   const bids = useQuery('tender-tabs', companyBids);
   const waiting = awaitingDecision(bids.data ?? []);
   const counts = market.data?.counts;
+  const refresh = () => setVersion((n) => n + 1);
   const saved = () => {
-    setVersion((n) => n + 1);
+    refresh();
     taste.close(true);
   };
   return (
@@ -114,7 +115,7 @@ export function TenderListScreen() {
       {listing && <DiscoveryView {...controls} market={market} />}
       {view === 'decide' && <DecisionView />}
       {view === 'early' && <EarlyAlertsView version={version} />}
-      {taste.isOpen && <TasteDialog onClose={() => taste.close()} onSaved={saved} />}
+      {taste.isOpen && <TasteDialog onClose={() => taste.close()} onSaved={saved} onUnlearned={refresh} />}
     </>
   );
 }

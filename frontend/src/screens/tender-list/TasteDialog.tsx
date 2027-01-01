@@ -4,9 +4,10 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { tasteApi } from '@/lib/matching';
 import { useQuery } from '@/lib/useQuery';
+import { LearnedPanel } from './LearnedPanel';
 import { TasteForm } from './TasteForm';
 
-type Props = { onClose: () => void; onSaved: () => void };
+type Props = { onClose: () => void; onSaved: () => void; onUnlearned: () => void };
 
 /**
  * Trình duyệt có thể tự đóng dialog khi bấm Esc hai lần. Khi đó mở lại rồi đi qua onClose,
@@ -42,7 +43,7 @@ function TasteContent({ onSaved }: { onSaved: () => void }) {
   return <TasteForm profile={data} onSaved={onSaved} />;
 }
 
-export function TasteDialog({ onClose, onSaved }: Props) {
+export function TasteDialog({ onClose, onSaved, onUnlearned }: Props) {
   const modal = useModal(onClose);
   return (
     <dialog
@@ -62,6 +63,7 @@ export function TasteDialog({ onClose, onSaved }: Props) {
         </Button>
       </div>
       <TasteContent onSaved={onSaved} />
+      <LearnedPanel onChanged={onUnlearned} />
     </dialog>
   );
 }

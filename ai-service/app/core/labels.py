@@ -31,6 +31,7 @@ class Purpose(StrEnum):
     REVIEW = "REVIEW"
     SCAN_RISKS = "SCAN_RISKS"
     READ_COMPANY = "READ_COMPANY"
+    READ_REASON = "READ_REASON"
 
 
 class Destination(StrEnum):

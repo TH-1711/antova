@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { DataTable, type Column } from '@/components/DataTable';
 import { DeadlineTag } from '@/components/DeadlineTag';
+import { PreferenceNote } from '@/components/PreferenceNote';
 import { Tag } from '@/components/Tag';
 import type { Extraction } from '@/lib/api';
 import { BID_STATUS } from '@/lib/bids';
@@ -55,6 +56,7 @@ const COLUMNS: Column<Opportunity>[] = [
         <span className="text-muted block text-xs">
           {t.code} · {t.investor} · {t.province}
         </span>
+        <PreferenceNote preference={t.preference} />
       </>
     ),
   },
