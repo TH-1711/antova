@@ -4,11 +4,10 @@ import { DescriptionList } from '@/components/DescriptionList';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { api } from '@/lib/api';
+import { ROLE_LABELS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
 import { useQuery } from '@/lib/useQuery';
 import { InviteCodePanel } from './InviteCodePanel';
-
-const ROLE_LABELS = { ADMIN: 'Quản trị viên', LEAD: 'Trưởng phòng', STAFF: 'Nhân viên' };
 
 export function ProfileScreen() {
   const userId = useSession()?.user.id ?? '';
