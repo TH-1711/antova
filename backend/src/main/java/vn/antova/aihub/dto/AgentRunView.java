@@ -7,8 +7,11 @@ import vn.antova.common.persistence.AiMode;
 /**
  * Ảnh chụp một lượt agent do ai-service trả, khớp RunView trong ai-service/app/model/run.py. Từng task được
  * đưa nguyên cho frontend: interaction nói agent đang cần gì, actions là các việc người dùng được gửi lúc này.
+ * plan và summary do agent điều phối viết, trống khi lượt chạy không có agent điều phối.
  */
-public record AgentRunView(UUID id, UUID bidId, AiMode mode, boolean busy, String interaction, List<Task> tasks) {
+public record AgentRunView(
+        UUID id, UUID bidId, AiMode mode, boolean busy, String interaction, List<Task> tasks, Plan plan,
+        Summary summary) {
 
     public AgentRunView {
         tasks = tasks == null ? List.of() : tasks;
@@ -39,6 +42,23 @@ public record AgentRunView(UUID id, UUID bidId, AiMode mode, boolean busy, Strin
      * answer chỉ có khi ANSWERED.
      */
     public record Consult(String to, String kind, String question, String status, String answer) {}
+
+    /**
+     * Agent điều phối giao việc cho phòng nào, dặn gì, bỏ qua phòng nào và vì sao. fallback là true khi nó không
+     * lập được kế hoạch và việc được chia theo nhóm yêu cầu. Skip.requirements là số yêu cầu của phòng đó không
+     * được soạn trong lượt này, lớn hơn 0 chỉ khi agent điều phối chủ động bỏ qua một phòng có yêu cầu.
+     */
+    public record Plan(List<Assignment> assigned, List<Skip> skipped, boolean fallback) {}
+
+    public record Assignment(String agent, String brief) {}
+
+    public record Skip(String agent, String reason, int requirements) {}
+
+    /**
+     * Lời tổng kết của agent điều phối mỗi khi mọi agent dừng lại. fallback là true khi lời này do hệ thống
+     * ghép từ trạng thái các phần.
+     */
+    public record Summary(String text, List<String> nextSteps, boolean fallback) {}
 
     /** Không còn agent nào chạy và không còn gì chờ người dùng. */
     public boolean isFinished() {

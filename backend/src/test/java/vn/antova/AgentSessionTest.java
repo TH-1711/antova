@@ -74,6 +74,10 @@ class AgentSessionTest extends DossierTestSupport {
                 .andExpect(jsonPath("$.data.tasks[0].actions[0]").value("APPROVE"))
                 .andExpect(jsonPath("$.data.tasks[0].consults[0].to").value("finance"))
                 .andExpect(jsonPath("$.data.tasks[0].consults[0].status").value("ANSWERED"))
+                .andExpect(jsonPath("$.data.plan.assigned[0].brief").value("Viết theo hướng cần bổ sung"))
+                .andExpect(jsonPath("$.data.plan.skipped[0].agent").value("people"))
+                .andExpect(jsonPath("$.data.plan.fallback").value(false))
+                .andExpect(jsonPath("$.data.summary.nextSteps[0]").value("Xem bản nháp rồi duyệt"))
                 .andReturn().getResponse();
 
         var sent = started.getFirst();
@@ -324,7 +328,11 @@ class AgentSessionTest extends DossierTestSupport {
     }
 
     private static AgentRunView view(UUID id, boolean busy, String interaction, AgentRunView.Task... tasks) {
-        return new AgentRunView(id, UUID.randomUUID(), AiMode.MOCK, busy, interaction, List.of(tasks));
+        var plan = new AgentRunView.Plan(
+                List.of(new AgentRunView.Assignment("finance", "Viết theo hướng cần bổ sung")),
+                List.of(new AgentRunView.Skip("people", "Không có yêu cầu nhân sự", 0)), false);
+        var summary = new AgentRunView.Summary("Một phần chờ duyệt.", List.of("Xem bản nháp rồi duyệt"), false);
+        return new AgentRunView(id, UUID.randomUUID(), AiMode.MOCK, busy, interaction, List.of(tasks), plan, summary);
     }
 
     private static AgentRunView.Task waiting(String agent, String section) {

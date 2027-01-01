@@ -12,6 +12,7 @@ from app.drafts.schemas import MissingInfo
 from app.model.problem import Problem, ProblemCode
 from app.model.score import ScoreRequest
 from app.requirements.criteria import Group
+from app.model.orchestration import Plan, Summary
 from app.shared import ApiModel, BidContext, Capability, Citation, DraftKind, Mode, SourcedRequirement, Tender
 
 Note = Annotated[str, Field(min_length=1, max_length=300)]
@@ -282,6 +283,9 @@ class RunView(ApiModel):
     mode: Mode
     busy: bool
     tasks: list[TaskView]
+    # Both from the orchestrator agent. None when a run has none, or before its agents stopped the first time.
+    plan: Plan | None = None
+    summary: Summary | None = None
 
     @computed_field
     @property

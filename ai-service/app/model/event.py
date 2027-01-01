@@ -13,6 +13,7 @@ USER = "user"
 
 
 class EventKind(StrEnum):
+    PLAN = "PLAN"
     RUN_STARTED = "RUN_STARTED"
     STEP_STARTED = "STEP_STARTED"
     STEP_FINISHED = "STEP_FINISHED"
@@ -23,6 +24,7 @@ class EventKind(StrEnum):
     USER_REPLIED = "USER_REPLIED"
     TASK_DONE = "TASK_DONE"
     TASK_FAILED = "TASK_FAILED"
+    SUMMARY = "SUMMARY"
 
 
 class RunEvent(ApiModel):
@@ -49,6 +51,17 @@ class RunEvents(ApiModel):
 def describe(actor: str, kind: EventKind, data: dict[str, JsonValue]) -> str:
     """The line in words, built from the code of what happened. The words can change without touching the log."""
     return _WORDS[kind](_name(actor), data)
+
+
+def _plan(who: str, data: dict[str, JsonValue]) -> str:
+    if data.get("fallback"):
+        return text("EVENT_PLAN_FALLBACK")
+    assigned, skipped, left_out = data.get("assigned"), data.get("skipped"), data.get("leftOut")
+    given = str(len(assigned) if isinstance(assigned, list) else 0)
+    passed = str(len(skipped) if isinstance(skipped, list) else 0)
+    if isinstance(left_out, int) and left_out:
+        return text("EVENT_PLAN_LEFT_OUT", value=given, found=passed, limit=left_out)
+    return text("EVENT_PLAN", value=given, found=passed)
 
 
 def _run_started(who: str, data: dict[str, JsonValue]) -> str:
@@ -92,6 +105,7 @@ def _task_failed(who: str, data: dict[str, JsonValue]) -> str:
 
 
 _WORDS: dict[EventKind, Callable[[str, dict[str, JsonValue]], str]] = {
+    EventKind.PLAN: _plan,
     EventKind.RUN_STARTED: _run_started,
     EventKind.STEP_STARTED: _step("EVENT_STEP_STARTED"),
     EventKind.STEP_FINISHED: _step("EVENT_STEP_FINISHED"),
@@ -102,6 +116,7 @@ _WORDS: dict[EventKind, Callable[[str, dict[str, JsonValue]], str]] = {
     EventKind.USER_REPLIED: _user_replied,
     EventKind.TASK_DONE: lambda who, data: text("EVENT_TASK_DONE", detail=who),
     EventKind.TASK_FAILED: _task_failed,
+    EventKind.SUMMARY: lambda who, data: text("EVENT_SUMMARY_FALLBACK" if data.get("fallback") else "EVENT_SUMMARY"),
 }
 
 

@@ -162,7 +162,8 @@ public class AgentSessionService {
                 session.getId(), session.getBidId(), session.getKind().name(),
                 session.getAiMode() == null ? null : session.getAiMode().name(), session.isOpen(),
                 run != null && run.busy(), run == null ? null : run.interaction(), session.getSkippedRequirements(),
-                warningOf(session), run == null ? List.of() : run.tasks(), session.getCreatedAt());
+                warningOf(session), run == null ? List.of() : run.tasks(), run == null ? null : run.plan(),
+                run == null ? null : run.summary(), session.getCreatedAt());
     }
 
     /** Đọc từ lần chấm gần nhất đã lưu, không chấm lại. Chưa chấm lần nào thì không có gì để cảnh báo. */

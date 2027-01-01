@@ -7,11 +7,12 @@ import java.util.UUID;
 /**
  * Ảnh chụp một phiên agent. interaction là mức cao nhất trong các task: NONE, ANSWER hoặc DECISION.
  * skippedRequirements là số yêu cầu đã xác nhận nhưng không có nhóm nên không agent nào nhận.
- * scoreWarning trống khi gói chưa chấm lần nào.
+ * scoreWarning trống khi gói chưa chấm lần nào. plan và summary là kế hoạch và lời tổng kết của agent điều phối.
  */
 public record AgentSessionResponse(
         UUID id, UUID bidId, String kind, String aiMode, boolean open, boolean busy, String interaction,
-        int skippedRequirements, ScoreWarning scoreWarning, List<AgentRunView.Task> tasks, Instant createdAt) {
+        int skippedRequirements, ScoreWarning scoreWarning, List<AgentRunView.Task> tasks,
+        AgentRunView.Plan plan, AgentRunView.Summary summary, Instant createdAt) {
 
     /** Các yêu cầu mức gây loại đang không đạt theo lần chấm gần nhất. Chỉ để cảnh báo, không chặn soạn. */
     public record ScoreWarning(Instant scoredAt, List<Rejected> rejected) {}

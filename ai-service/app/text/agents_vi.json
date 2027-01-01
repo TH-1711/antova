@@ -58,5 +58,21 @@
   "MOCK_NEED_FINANCE": "doanh thu",
   "MOCK_NEED_PERSONNEL": "nhân sự",
   "MOCK_NEED_PRODUCT": "sản phẩm",
-  "MOCK_NEED_DOCUMENT": "giấy phép"
+  "MOCK_NEED_DOCUMENT": "giấy phép",
+  "PLAN_NO_WORK": "Gói này không có yêu cầu nào thuộc phần này.",
+  "ORCHESTRATOR_NOTE": "Điều phối dặn: {detail}",
+  "EVENT_PLAN": "Điều phối lập kế hoạch: giao {value} phòng, bỏ qua {found} phòng.",
+  "EVENT_PLAN_FALLBACK": "Điều phối không lập được kế hoạch, chia việc theo nhóm yêu cầu.",
+  "EVENT_SUMMARY": "Điều phối tổng kết lượt soạn.",
+  "EVENT_SUMMARY_FALLBACK": "Điều phối không tổng kết được, hệ thống tự tổng kết từ trạng thái các phần.",
+  "SUMMARY_RULE": "{value} phần chờ duyệt, {found} phần chờ trả lời, {wanted} phần đã duyệt, {limit} phần bị lỗi.",
+  "NEXT_ANSWER": "Trả lời câu hỏi của các phần đang chờ.",
+  "NEXT_DECIDE": "Xem bản nháp rồi duyệt hoặc trả về.",
+  "NEXT_RETRY": "Chạy lại phần bị lỗi.",
+  "NEXT_NONE": "Không còn việc nào chờ bạn trong lượt soạn này.",
+  "MOCK_PLAN_UNMET": "[Mẫu] Có yêu cầu chưa đạt theo kết quả chấm, viết theo hướng cần bổ sung.",
+  "MOCK_PLAN_SKIP": "[Mẫu] Không có yêu cầu nào thuộc phần này.",
+  "MOCK_SUMMARY": "[Mẫu] {value} phần chờ duyệt, {found} phần chờ trả lời, {wanted} phần đã duyệt, {limit} phần bị lỗi.",
+  "EVENT_PLAN_LEFT_OUT": "Điều phối lập kế hoạch: giao {value} phòng, bỏ qua {found} phòng. Có {limit} yêu cầu không phòng nào soạn trong lượt này.",
+  "NEXT_LEFT_OUT": "Có {limit} yêu cầu thuộc phòng bị bỏ qua. Duyệt xong lượt này rồi mở lượt soạn mới cho phần đó."
 }

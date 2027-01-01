@@ -274,6 +274,27 @@ Khi một agent thiếu dữ liệu thuộc phần của phòng khác, nó hỏi
 - **Chạy cả ở `mock`:** agent được hỏi trả lời bằng chính dữ liệu được đưa, hoặc báo không có. Agent viết mẫu nêu nhu cầu khi yêu cầu của nó nhắc tới thứ phòng khác giữ, ví dụ chữ "hợp đồng".
 - **Giới hạn đã biết:** dữ liệu của phòng khác đi kèm câu hỏi, nên nhiều quá 4.000 ký tự thì gateway từ chối và câu hỏi chuyển sang người dùng. Với mô hình thật, mỗi câu hỏi tốn một lượt gọi và một lần viết lại, và chưa được đo. `POST /mcp/team` không có đăng nhập như mọi đường của dịch vụ nội bộ này, và mỗi lời gọi là một lượt gọi mô hình.
 
+## Agent điều phối
+
+Mỗi lượt chạy có một agent điều phối dùng mô hình. Nó quyết định, code kiểm rồi thực hiện.
+
+- **Lập kế hoạch lúc mở lượt** (`app/agents/orchestrator.py`, prompt `orchestrator.md`): một lượt gọi mô hình, sau khi đầu vào đã qua mọi bước kiểm. Nó thấy tên các yêu cầu theo từng phòng, kết quả chấm từng yêu cầu nếu đã chấm, và số mục dữ liệu công ty theo loại. Nó không thấy toàn văn HSMT và không thấy chi tiết dữ liệu công ty.
+- **Nó trả về hai loại quyết định:** giao một phòng kèm lời dặn (`brief`), hoặc bỏ qua một phòng kèm lý do.
+- **Code kiểm từng quyết định** (`checked_plan`):
+  - Phòng không có yêu cầu nào thì không chạy, dù mô hình giao.
+  - Phòng có yêu cầu mà mô hình bỏ qua: được tôn trọng khi có lý do. Kế hoạch ghi `requirements` là số yêu cầu không được soạn, nhật ký và lời tổng kết nêu con số đó.
+  - Phòng mô hình không nhắc tới, hoặc vừa giao vừa bỏ qua: làm việc.
+  - Kế hoạch không để ai làm việc: bỏ, chia theo nhóm yêu cầu.
+  - Lời dặn có giá dự thầu hoặc câu ra lệnh cho mô hình: bỏ lời dặn, phòng đó vẫn làm. Lời dặn dài nhất 300 ký tự.
+- **Lời dặn tới agent** như một ghi chú của công ty, có chữ "Điều phối dặn:" ở đầu.
+- **Tổng kết mỗi khi mọi agent dừng** (prompt `_summary.md`): vài câu nói lượt soạn đang ở đâu và tối đa năm việc nên làm tiếp. Mọi con số trong lời tổng kết phải có trong trạng thái của lượt chạy, không thì code thay bằng lời tự ghép.
+- **Đường lùi:** mô hình lỗi, quá 20 giây hoặc trả sai dạng thì lượt soạn vẫn chạy. Kế hoạch chia theo nhóm yêu cầu, lời tổng kết ghép từ trạng thái, và cả hai có `fallback` là `true`.
+- **Ảnh chụp lượt chạy có `plan` và `summary`.** Nhật ký có dòng `PLAN` trước dòng mở lượt và dòng `SUMMARY` sau mỗi vòng, tác nhân là `orchestrator`. Nhật ký không chứa lời dặn hay lý do, hai thứ đó nằm trong `plan`.
+- **Lưu ở bảng `ai.agent_orchestration`**, nên còn sau khi khởi động lại.
+- **Nó không làm được:** duyệt bản nháp, đổi kết quả chấm, giao việc cho phòng không có yêu cầu.
+- **Agent cuối cùng của một vòng** chỉ hiện là đã dừng sau khi có lời tổng kết, nên `busy` là `false` thì `summary` đã có. Ở `api` việc này thêm tối đa 20 giây.
+- **Chưa làm:** agent điều phối chưa quyết định việc agent nào hỏi agent nào (vẫn theo bảng chủ dữ liệu), chưa lập lại kế hoạch giữa các vòng, và chưa nêu mâu thuẫn giữa các phần. Trong một lượt đang mở chưa có cách chạy thêm phòng đã bị bỏ qua. Chưa đo với mô hình thật.
+
 ## Nhật ký lượt chạy
 
 `GET /v1/agent-runs/{id}/events?companyId=&after=&limit=` trả các dòng nhật ký của một lượt chạy, cũ trước mới sau. Mỗi dòng có `seq`, `at`, `actor`, `kind`, `text` và `data`. Người đọc giữ `next` của lần trước rồi gửi lại ở `after` để chỉ nhận dòng mới.

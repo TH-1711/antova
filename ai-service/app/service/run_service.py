@@ -1,4 +1,8 @@
-"""The orchestrator: hands work to the agents, takes the user's replies, goes on after a restart. No model decides here."""
+"""Runs of the agent team: hands work to the agents, takes the user's replies, goes on after a restart.
+
+The orchestrator agent decides how the work is given out and says where a run stands (app/service/orchestration.py).
+This file carries those decisions out, and works by the fixed rule when there is no orchestrator.
+"""
 
 import logging
 from collections.abc import Iterator, Mapping
@@ -31,12 +35,14 @@ from app.llm.client import Llm
 from app.llm.mock_llm import MockLlm
 from app.model.event import ORCHESTRATOR, USER, EventKind, RunEvent, RunEvents, describe
 from app.model.run import (
-    FailureCode, ReplyAction, RunError, RunErrorCode, RunView, StartRun, TaskStatus, TaskView, UserReply,
+    FailureCode, ReplyAction, RunError, RunErrorCode, RunView, StartRun, TaskState, TaskStatus, TaskView, UserReply,
 )
 from app.repositories.event_repository import EventLog, MemoryEvents, PostgresEvents
+from app.repositories.orchestration_repository import Decisions, MemoryDecisions, PostgresDecisions
 from app.repositories.run_repository import AlreadyRunning, MemoryRuns, PostgresRuns, RunRepository, RunRow, TaskRow
 from app.service.guardrail import check_draft, check_input, requirement_pages
 from app.service.moderation import moderate
+from app.service.orchestration import Orchestration, briefed
 from app.shared import Mode
 
 LOG = logging.getLogger(__name__)
@@ -61,7 +67,7 @@ class RunService:
     def __init__(
         self, mode: Mode, models: Mapping[Level, Llm], runs: RunRepository, saver: BaseCheckpointSaver,
         moderator: Llm | None = None, remote: RemoteTools | None = None, *, events: EventLog | None = None,
-        colleagues: RemoteTools | None = None,
+        colleagues: RemoteTools | None = None, orchestrator: Llm | None = None, decisions: Decisions | None = None,
     ) -> None:
         self._mode = mode
         self._events: EventLog = events or MemoryEvents()
@@ -78,6 +84,8 @@ class RunService:
         # Agents ask each other in mock mode too: the colleague is a model of this service, nothing goes out.
         self._team: Team = make_team(
             AGENTS, self._ask, saver, check_input, check_draft, gateway, self._emit, colleagues)
+        self._orchestration = Orchestration(
+            orchestrator, self._team.agents, decisions or MemoryDecisions(), self._record)
 
     def start_run(self, request: StartRun) -> RunView:
         if request.run_id and self._runs.find_run(request.run_id, request.company_id):
@@ -90,23 +98,30 @@ class RunService:
             raise RunError(RunErrorCode.BID_CLOSED)
         agents = list(dict.fromkeys(request.agents))
         # Every agent is checked before any is saved, and only once: the checks read every requirement.
-        states = [check_work(self._team, agent, request) for agent in agents]
+        checked = {agent: check_work(self._team, agent, request) for agent in agents}
         self._moderate(request)
+        # The orchestrator plans last, on input that passed every check. It may leave out a department with no work.
+        plan = self._orchestration.plan(request, agents)
+        agents = [item.agent for item in plan.assigned] if plan else agents
         run = RunRow(request.run_id or uuid4(), request.company_id, request.bid_id, self._mode, request.closing_at)
-        threads = [_thread(run.id, agent) for agent in agents]
-        # Work first, row second: a row without work could never run, work without a row is only unused.
-        for state, thread in zip(states, threads, strict=True):
-            save_task(self._team, thread, state)
-        try:
-            self._runs.save_run(run, agents)
-        except AlreadyRunning:
-            for thread in threads:
-                forget_task(self._team, thread)
-            raise RunError(RunErrorCode.ALREADY_RUNNING) from None
+        self._save_new(run, [briefed(checked[agent], plan) for agent in agents])
+        self._orchestration.save_plan(run.id, run.company_id, plan)
         self._record(run.id, run.company_id, ORCHESTRATOR, EventKind.RUN_STARTED, {"agents": agents})
         for task in self._runs.find_tasks(run.id, run.company_id):
             self._submit(task)
         return self.get_run(run.id, run.company_id)
+
+    def _save_new(self, run: RunRow, states: list[TaskState]) -> None:
+        """Work first, row second: a row without work could never run, work without a row is only unused."""
+        threads = [_thread(run.id, state.agent) for state in states]
+        for state, thread in zip(states, threads, strict=True):
+            save_task(self._team, thread, state)
+        try:
+            self._runs.save_run(run, [state.agent for state in states])
+        except AlreadyRunning:
+            for thread in threads:
+                forget_task(self._team, thread)
+            raise RunError(RunErrorCode.ALREADY_RUNNING) from None
 
     def events(self, run_id: UUID, company_id: UUID, after: int, limit: int) -> RunEvents:
         """The log of a run from the line after the given one, for the company that owns the run."""
@@ -123,7 +138,8 @@ class RunService:
         run = self._find_run(run_id, company_id)
         tasks = [self._view(task) for task in self._runs.find_tasks(run_id, company_id)]
         busy = any(task.status == TaskStatus.RUNNING for task in tasks)
-        return RunView(id=run.id, bid_id=run.bid_id, mode=run.mode, busy=busy, tasks=tasks)
+        plan, summary = self._orchestration.read(run_id, company_id)
+        return RunView(id=run.id, bid_id=run.bid_id, mode=run.mode, busy=busy, tasks=tasks, plan=plan, summary=summary)
 
     def reply(self, run_id: UUID, company_id: UUID, agent: str, reply: UserReply) -> RunView:
         if reply.closing_at:
@@ -162,7 +178,8 @@ class RunService:
             if task.mode == self._mode:
                 self._submit(task)
             else:
-                self._fail(task, FailureCode.MODE_CHANGED)
+                # No summary here: this runs while the service starts, before it answers anyone.
+                self._fail(task, FailureCode.MODE_CHANGED, sum_up=False)
         if tasks:
             LOG.info("Found %s unfinished agent tasks", len(tasks))
 
@@ -228,11 +245,30 @@ class RunService:
             self._fail(task, _failure_code(error))
             return
         self._record_stop(task, view)
-        self._finish(replace(task, status=view.status, version=view.version, error=None))
+        self._stop(replace(task, status=view.status, version=view.version, error=None), view)
 
-    def _fail(self, task: TaskRow, code: FailureCode) -> None:
+    def _fail(self, task: TaskRow, code: FailureCode, sum_up: bool = True) -> None:
         self._record(task.run_id, task.company_id, task.agent, EventKind.TASK_FAILED, {"error": code.value})
-        self._finish(replace(task, status=TaskStatus.FAILED, error=code))
+        failed = replace(task, status=TaskStatus.FAILED, error=code)
+        section = self._team.agents[task.agent].section
+        view = TaskView(agent=task.agent, section=section, status=failed.status, version=task.version, error=code)
+        self._stop(failed, view if sum_up else None)
+
+    def _stop(self, task: TaskRow, view: TaskView | None) -> None:
+        """Save how a task ended. The last agent of a round to stop lets the orchestrator sum up first, so a run
+        that is no longer busy already has its summary."""
+        with self._orchestration.round(task.run_id):
+            if view is not None and self._orchestration.on:
+                self._sum_up(task, view)
+            self._finish(task)
+
+    def _sum_up(self, task: TaskRow, view: TaskView) -> None:
+        try:
+            others = [row for row in self._runs.find_tasks(task.run_id, task.company_id) if row.agent != task.agent]
+            if not any(row.status == TaskStatus.RUNNING for row in others):
+                self._orchestration.sum_up(task.run_id, task.company_id, [*map(self._view, others), view])
+        except DatabaseError as error:
+            LOG.warning("No summary for run %s: %s", task.run_id, type(error).__name__)
 
     def _record_stop(self, task: TaskRow, view: TaskView) -> None:
         """Why the agent stopped: its part is approved, or it waits for the user."""
@@ -281,24 +317,26 @@ class RunService:
 @contextmanager
 def open_run_service(
     model: Llm | None, url: str | None, moderator: Llm | None = None, remote: RemoteTools | None = None,
-    colleagues: RemoteTools | None = None,
+    colleagues: RemoteTools | None = None, orchestrator: Llm | None = None,
 ) -> Iterator[RunService | None]:
     """model is None in mock mode. Without a database only mock mode runs, because paid work must not vanish.
 
     remote is the gateway to MCP servers, for the tools agents attach. colleagues is the gateway through which
-    agents ask each other, used in mock mode too.
+    agents ask each other, used in mock mode too. orchestrator is the model of the orchestrator agent.
     """
     if url:
         with open_pool(url, MAX_CONNECTIONS) as pool:
             saver = PostgresSaver(pool)
             saver.setup()
             runs = PostgresRuns(pool)
-            with _running(model, runs, saver, moderator, remote, PostgresEvents(pool), colleagues) as service:
+            stores = PostgresEvents(pool), PostgresDecisions(pool)
+            with _running(model, runs, saver, moderator, remote, stores, colleagues, orchestrator) as service:
                 yield service
     elif model is None:
         LOG.warning("%s is not set: agent runs are kept in memory and are lost when the service stops", DATABASE_URL)
         memory = MemoryRuns(), InMemorySaver()
-        with _running(model, *memory, moderator, remote, MemoryEvents(), colleagues) as service:
+        stores = MemoryEvents(), MemoryDecisions()
+        with _running(model, *memory, moderator, remote, stores, colleagues, orchestrator) as service:
             yield service
     else:
         LOG.warning("%s is not set: agent runs are off in api mode", DATABASE_URL)
@@ -308,12 +346,14 @@ def open_run_service(
 @contextmanager
 def _running(
     model: Llm | None, runs: RunRepository, saver: BaseCheckpointSaver, moderator: Llm | None,
-    remote: RemoteTools | None, events: EventLog, colleagues: RemoteTools | None,
+    remote: RemoteTools | None, stores: tuple[EventLog, Decisions], colleagues: RemoteTools | None,
+    orchestrator: Llm | None,
 ) -> Iterator[RunService]:
     chosen = model or MockLlm()
     models: Mapping[Level, Llm] = {"fast": chosen, "smart": chosen}
     service = RunService(
-        "API" if model else "MOCK", models, runs, saver, moderator, remote, events=events, colleagues=colleagues)
+        "API" if model else "MOCK", models, runs, saver, moderator, remote, events=stores[0], colleagues=colleagues,
+        orchestrator=orchestrator, decisions=stores[1])
     try:
         service.continue_unfinished()
         yield service

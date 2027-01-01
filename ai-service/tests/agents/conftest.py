@@ -17,6 +17,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres import PostgresSaver
 
 from app.core.db import open_pool
+from app.repositories.orchestration_repository import MemoryDecisions, PostgresDecisions
 from app.repositories.run_repository import MemoryRuns, PostgresRuns
 from app.service.run_service import RunService
 from tests.agents.helpers import law_tools
@@ -48,11 +49,16 @@ def storage(request: pytest.FixtureRequest) -> Iterator[tuple[Any, Any]]:
 @pytest.fixture
 def open_service(storage: tuple[Any, Any]) -> Iterator[Any]:
     services = []
+    runs = storage[0]
+    # One store for every service of a test, like one database: a second service reads what the first saved.
+    decisions = PostgresDecisions(runs._pool) if isinstance(runs, PostgresRuns) else MemoryDecisions()
 
-    def open_one(model: Any, mode: Any = "MOCK", moderator: Any = None) -> RunService:
+    def open_one(model: Any, mode: Any = "MOCK", moderator: Any = None, orchestrator: Any = None) -> RunService:
         # A service in api mode needs the gateway: an agent has a tool of an MCP server.
         remote = law_tools() if mode == "API" else None
-        services.append(RunService(mode, {"fast": model, "smart": model}, *storage, moderator, remote))
+        services.append(RunService(
+            mode, {"fast": model, "smart": model}, *storage, moderator, remote, orchestrator=orchestrator,
+            decisions=decisions))
         return services[-1]
 
     yield open_one

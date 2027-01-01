@@ -57,7 +57,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         local = {name: local_client(server) for name, server in servers.items()}
         # A tool result that gives orders to a model never reaches an agent.
         tools = stack.enter_context(open_gateway(settings.mcp_servers, has_instruction, local))
-        runs = stack.enter_context(open_run_service(llm, url, moderator, tools, tools))
+        # The orchestrator agent plans and sums up with the same model the agents write with.
+        runs = stack.enter_context(open_run_service(llm, url, moderator, tools, tools, colleague))
         app.state.runs, app.state.index, app.state.knowledge = runs, index, ClauseSearch(index, embedder)
         app.state.tool_servers = servers
         yield

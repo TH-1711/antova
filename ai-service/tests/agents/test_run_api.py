@@ -45,7 +45,7 @@ def reply(client: TestClient, run: dict, company: str, agent: str = "finance", *
 def test_run_matches_the_contract(client: TestClient) -> None:
     wanted = body()
     run = begin(client, wanted)
-    assert set(run) == {"id", "bidId", "mode", "busy", "tasks", "interaction"}
+    assert set(run) == {"id", "bidId", "mode", "busy", "tasks", "interaction", "plan", "summary"}
     assert run["mode"] == "MOCK"
     task = run["tasks"][0]
     assert set(task) == {"agent", "section", "status", "version", "draft", "citations", "problems", "questions",
@@ -135,3 +135,20 @@ def test_the_run_the_backend_opens_is_taken_as_it_is_sent(client: TestClient) ->
     returned = client.post(f"{URL}/{run_id}/tasks/finance/replies", params={"companyId": company}, json=reply)
     assert returned.status_code == 202
     assert wait(client, run_id, company)["tasks"][0]["version"] == version + 1
+
+
+def test_the_orchestrator_leaves_out_departments_with_no_requirement_and_sums_up(client: TestClient) -> None:
+    revenue = {"group": "tai_chinh", "name": "Doanh thu bình quân", "page": 50, "condition": "Từ 5 tỷ đồng trở lên",
+               "quote": "Doanh thu bình quân tối thiểu 5 tỷ đồng"}
+    wanted = body(agents=["finance", "technical", "people", "legal"], requirements=[revenue])
+
+    run = begin(client, wanted)
+
+    assert [task["agent"] for task in run["tasks"]] == ["finance"]
+    assert [item["agent"] for item in run["plan"]["assigned"]] == ["finance"] and run["plan"]["fallback"] is False
+    assert [item["agent"] for item in run["plan"]["skipped"]] == ["technical", "people", "legal"]
+    assert all(item["reason"] for item in run["plan"]["skipped"])
+    assert run["summary"]["text"] and run["summary"]["nextSteps"] and run["summary"]["fallback"] is False
+    log = client.get(f"{URL}/{run['id']}/events", params={"companyId": wanted["companyId"]}).json()["events"]
+    kinds = [line["kind"] for line in log]
+    assert kinds[:2] == ["PLAN", "RUN_STARTED"] and kinds[-1] == "SUMMARY"

@@ -14,12 +14,14 @@ from app.llm.mock_llm import MockLlm
 from app.mcp.gateway import McpGateway
 from app.mcp.law_server import LAWS_SERVER, law_server
 from app.mcp.server import local_client
+from app.model.orchestration import PlanTask, SummaryTask
 from app.model.run import RunView, StartRun, Work
 from app.reviews.schemas import ReviewTask
 from app.service.moderation import ModerationOutput
 from app.service.run_service import RunService
 
 BLOCKER = {"level": "BLOCKER", "text": "Say which contract", "page": 22}
+KINDS = {ReviewTask: "review", ConsultTask: "consult", PlanTask: "plan", SummaryTask: "summary"}
 
 
 def law_tools(store: IndexStore | None = None) -> McpGateway:
@@ -56,7 +58,7 @@ class RecordingLlm(MockLlm):
         self._before = before
 
     def ask(self, instructions: str, data: Any, output: Any) -> Any:
-        kind = "review" if isinstance(data, ReviewTask) else "consult" if isinstance(data, ConsultTask) else "write"
+        kind = next((name for task, name in KINDS.items() if isinstance(data, task)), "write")
         self.calls.append(kind)
         self.data.append(data)
         self._before(kind, data)

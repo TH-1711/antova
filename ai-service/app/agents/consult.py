@@ -62,10 +62,10 @@ def grounded(output: ConsultOutput, facts: Sequence[Capability]) -> bool:
         return False
     if not set(output.used_facts) <= {fact.name for fact in facts}:
         return False
-    known = {number for fact in facts for number in _numbers(f"{fact.name} {fact.detail} {fact.amount or ''}")}
-    return _numbers(output.answer) <= known
+    known = {number for fact in facts for number in figures(f"{fact.name} {fact.detail} {fact.amount or ''}")}
+    return figures(output.answer) <= known
 
 
-def _numbers(text: str) -> set[str]:
+def figures(text: str) -> set[str]:
     """Figures as bare digits, so 1.200.000.000 and 1200000000 are the same figure."""
     return {re.sub(r"\D", "", found) for found in _DIGITS.findall(text)}

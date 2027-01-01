@@ -5,9 +5,11 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from app.agents.consult import ConsultOutput, ConsultTask
+from app.agents.orchestrator import next_steps
 from app.core.text import TEXT, text
 from app.drafts import mock as mock_drafts
 from app.drafts.schemas import AgentOutput, AgentTask, AskingOutput, DraftRequest, MissingInfo, PreviousDraft
+from app.model.orchestration import Assignment, PlanOutput, PlanTask, Skip, SummaryOutput, SummaryTask
 from app.reviews import mock as mock_reviews
 from app.reviews.schemas import ReviewedDraft, ReviewOutput, ReviewRequest, ReviewTask
 
@@ -24,6 +26,10 @@ class MockLlm:
             return output.model_validate(_review(data).model_dump())
         if isinstance(data, ConsultTask):
             return output.model_validate(_answer(data).model_dump())
+        if isinstance(data, PlanTask):
+            return output.model_validate(_plan(data).model_dump())
+        if isinstance(data, SummaryTask):
+            return output.model_validate(_summary(data).model_dump())
         raise TypeError(f"The mock model has no reply for {type(data).__name__}")
 
 
@@ -63,6 +69,24 @@ def _answer(task: ConsultTask) -> ConsultOutput:
     lines = [" ".join(filter(None, [fact.name, fact.detail, str(fact.amount or "")])) for fact in task.facts]
     used = [fact.name for fact in task.facts]
     return ConsultOutput(found=True, answer=("[Mẫu] " + "; ".join(lines))[:1000], used_facts=used)
+
+
+def _plan(task: PlanTask) -> PlanOutput:
+    """Gives work to every department that has requirements, and warns the ones the scorer found short."""
+    plan = PlanOutput()
+    for agent in task.agents:
+        if not agent.requirements:
+            plan.skip.append(Skip(agent=agent.agent, reason=text("MOCK_PLAN_SKIP")))
+            continue
+        unmet = any(requirement.status == "khong_dat" for requirement in agent.requirements)
+        plan.assign.append(Assignment(agent=agent.agent, brief=text("MOCK_PLAN_UNMET") if unmet else ""))
+    return plan
+
+
+def _summary(task: SummaryTask) -> SummaryOutput:
+    words = text("MOCK_SUMMARY", value=str(task.waiting_decision), found=str(task.waiting_answer),
+                 wanted=str(task.done), limit=task.failed)
+    return SummaryOutput(text=words, next_steps=next_steps(task))
 
 
 def _unmet(task: AgentTask) -> list[str]:
