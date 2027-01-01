@@ -26,7 +26,8 @@ from app.drafts.agent import OWNED
 from app.llm.mock_llm import MockLlm
 from app.model.problem import Problem, ProblemCode
 from app.model.run import (
-    Answered, ReplyAction, RunError, RunErrorCode, Step, TaskState, TaskStatus, TaskView, UserReply, Work,
+    Answered, ReplyAction, RunError, RunErrorCode, RunRequirement, Step, TaskState, TaskStatus, TaskView, UserReply,
+    Work,
 )
 from app.shared import BidContext, Capability, SourcedRequirement
 
@@ -78,9 +79,13 @@ def check_work(team: Team, agent: str, work: Work) -> TaskState:
     """The first state of a task. Raises RunError when the input must not reach a model."""
     if agent not in team.agents:
         raise RunError(RunErrorCode.AGENT_NOT_FOUND)
-    context = _context_for(team.agents[agent], work)
+    owned = [requirement for requirement in work.requirements if requirement.group in team.agents[agent].groups]
+    context = _context_for(team.agents[agent], work, owned)
     problems = _checked_input(team, context, work.notes)
-    return TaskState(agent=agent, context=context, notes=work.notes, input_problems=problems)
+    return TaskState(
+        agent=agent, context=context, notes=work.notes, input_problems=problems,
+        requirement_ids=[requirement.id for requirement in owned], score=work.score,
+    )
 
 
 def start_task(team: Team, thread_id: str, agent: str, work: Work) -> None:
@@ -172,15 +177,11 @@ def _check_declaration(agent: Agent) -> None:
         raise ValueError(f"Tools of {agent.name} need snake_case names that differ: {names}")
 
 
-def _context_for(agent: Agent, work: Work) -> BidContext:
+def _context_for(agent: Agent, work: Work, owned: Sequence[RunRequirement]) -> BidContext:
     """Only the requirements and facts this agent owns."""
     return BidContext(
         tender=work.tender,
-        requirements=[
-            SourcedRequirement(**requirement.model_dump(exclude={"group"}))
-            for requirement in work.requirements
-            if requirement.group in agent.groups
-        ],
+        requirements=[SourcedRequirement(**requirement.model_dump(exclude={"group", "id"})) for requirement in owned],
         capabilities=[fact for fact in work.facts if fact.kind in agent.facts],
     )
 
@@ -211,6 +212,9 @@ def _reply_update(state: TaskState, reply: UserReply) -> dict[str, Any]:
     if reply.action == ReplyAction.APPROVE:
         return {"action": reply.action}
     update = {"action": reply.action, "version": state.version + 1, "writes": 0, "questions": []}
+    if reply.score is not None:
+        # The tools run again before the rewrite, so the new verdict is the one the writer reads.
+        update["score"] = reply.score
     if reply.action == ReplyAction.RETURN:
         return update | {"note": reply.text, "calls": 0, "asked": False}
     # An answer is company data: as a fact, its numbers have a source when the draft is checked.

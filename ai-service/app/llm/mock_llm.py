@@ -32,9 +32,18 @@ def _write(task: AgentTask, output: type[BaseModel]) -> AgentOutput:
         brief = brief.model_copy(update={"previous": previous})
     draft = mock_drafts.draft_with_brief(DraftRequest(kind=task.kind, context=task.context, brief=brief), brief)
     used = [requirement.number for requirement in task.context.requirements]
+    content = "\n".join([draft.content, *(text("MOCK_UNMET", detail=name) for name in _unmet(task))])
     if output is AskingOutput:
-        return AskingOutput(content=draft.content, used_requirements=used, missing=draft.missing)
-    return AgentOutput(content=draft.content, used_requirements=used)
+        return AskingOutput(content=content, used_requirements=used, missing=draft.missing)
+    return AgentOutput(content=content, used_requirements=used)
+
+
+def _unmet(task: AgentTask) -> list[str]:
+    """Names of the requirements the scorer failed. The sample draft marks them, so the path from a failed line
+    to a rewritten draft can be followed without a model."""
+    results = getattr(task, "tool_results", {}).get("score_results") or {}
+    failed = {row["number"] for row in results.get("results", []) if row["status"] == "khong_dat"}
+    return [requirement.name for requirement in task.context.requirements if requirement.number in failed]
 
 
 def _review(task: ReviewTask) -> ReviewOutput:

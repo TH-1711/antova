@@ -6,11 +6,14 @@ import java.util.UUID;
 import vn.antova.company.dto.CapabilityResponse;
 import vn.antova.forecast.dto.TenderResponse;
 
-/** Lệnh mở một lượt agent gửi sang ai-service, khớp StartRun trong ai-service/app/model/run.py. */
+/**
+ * Lệnh mở một lượt agent gửi sang ai-service, khớp StartRun trong ai-service/app/model/run.py.
+ * score là đầu vào chấm của cả gói, đúng như gửi cho /v1/score, để agent đọc kết quả chấm của phần mình.
+ */
 public record AgentRunStart(
         UUID runId, UUID companyId, UUID bidId, Instant closingAt, List<String> agents, TenderResponse tender,
-        List<Requirement> requirements, List<CapabilityResponse> facts) {
+        List<Requirement> requirements, List<CapabilityResponse> facts, ScoreInput score) {
 
-    /** group quyết định agent nào nhận yêu cầu này. */
-    public record Requirement(String group, String name, String condition, int page, String quote) {}
+    /** group quyết định agent nào nhận yêu cầu này. id nối yêu cầu với dòng của nó trong đầu vào chấm. */
+    public record Requirement(UUID id, String group, String name, String condition, int page, String quote) {}
 }

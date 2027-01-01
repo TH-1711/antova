@@ -10,6 +10,7 @@ from pydantic import AwareDatetime, BaseModel, Field, JsonValue, computed_field,
 from app.core.text import text, without_hidden
 from app.drafts.schemas import MissingInfo
 from app.model.problem import Problem, ProblemCode
+from app.model.score import ScoreRequest
 from app.requirements.criteria import Group
 from app.shared import ApiModel, BidContext, Capability, Citation, DraftKind, Mode, SourcedRequirement, Tender
 
@@ -112,9 +113,10 @@ class RunError(Exception):
 
 
 class RunRequirement(SourcedRequirement):
-    """The group decides which agent gets this requirement."""
+    """The group decides which agent gets this requirement. id ties it to its line of the scoring input."""
 
     group: Group
+    id: str | None = Field(default=None, max_length=100)
     # Same limits as Citation: the quote is cited as it is, so a wrong one must fail here and not after paid work.
     quote: str = Field(min_length=1, max_length=2000)
 
@@ -142,6 +144,8 @@ class Work(CleanInput):
     requirements: list[RunRequirement] = Field(min_length=1)
     facts: list[Capability]
     notes: list[Note] = Field(default=[], max_length=10)
+    # What the backend sends to /v1/score, for the whole bid. Agents then read the verdict on their own part.
+    score: ScoreRequest | None = None
 
 
 class StartRun(Work):
@@ -166,6 +170,8 @@ class UserReply(CleanInput):
     text: str = Field(default="", max_length=2000)
     accept_problems: bool = False
     closing_at: ClosingTime | None = None
+    # The scoring input as it is now. A run may wait for hours, and the company may add a figure meanwhile.
+    score: ScoreRequest | None = None
 
     @model_validator(mode="after")
     def need_text(self) -> Self:
@@ -179,6 +185,9 @@ class TaskState(BaseModel):
 
     agent: str
     context: BidContext
+    # One for each requirement of the context, in the same order. None where the backend sent no id.
+    requirement_ids: list[str | None] = []
+    score: ScoreRequest | None = None
     notes: list[str] = []
     note: str | None = None
     input_problems: list[Problem] = []

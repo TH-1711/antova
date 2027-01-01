@@ -125,6 +125,8 @@ def collect(kit: Kit, state: TaskState) -> Update:
         facts=tuple(state.context.capabilities),
         fact_kinds=agent.facts,
         today=datetime.now(VIETNAM).date(),
+        requirement_ids=tuple(state.requirement_ids),
+        score=state.score,
     )
     return {"tool_results": {tool_name(tool): _run_tool(kit, agent, tool, task) for tool in agent.tools}}
 

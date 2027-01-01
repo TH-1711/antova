@@ -5,6 +5,7 @@ from pydantic import JsonValue
 from app.agents.agent import McpTool, Task
 from app.etl.laws import find_law_citations
 from app.mcp.law_server import LAW_VALIDITY, LAWS_SERVER, MAX_CODES
+from app.service.score_request import score_request
 
 
 def list_expired(task: Task) -> list[str]:
@@ -22,6 +23,24 @@ def rank_contracts(task: Task) -> list[str]:
     """Contract names, biggest amount first."""
     contracts = [fact for fact in task.facts if fact.kind == "CONTRACT" and fact.amount is not None]
     return [fact.name for fact in sorted(contracts, key=lambda fact: fact.amount or 0, reverse=True)]
+
+
+def score_results(task: Task) -> JsonValue:
+    """What the scorer says about each requirement of this agent, by the number the writer sees.
+
+    The scorer is code and the same one the dossier table uses, so the agent and the table never disagree.
+    A requirement the backend sent no id for, or did not send to the scorer, has no line.
+    """
+    if task.score is None:
+        return {"scored": False}
+    scored = {row.requirement_id: row for row in score_request(task.score).results}
+    rows: list[JsonValue] = [
+        {"number": number, "status": scored[key].status.value,
+         "severity": scored[key].severity.value if scored[key].severity else None,
+         "reason": scored[key].reason, "missingDocs": list(scored[key].missing_docs)}
+        for number, key in enumerate(task.requirement_ids, 1) if key in scored
+    ]
+    return {"scored": True, "results": rows}
 
 
 def cited_law_codes(task: Task) -> dict[str, JsonValue]:

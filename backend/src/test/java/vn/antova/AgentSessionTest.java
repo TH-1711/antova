@@ -83,6 +83,11 @@ class AgentSessionTest extends DossierTestSupport {
         assertThat(sent.agents()).containsExactly("finance", "technical", "people", "legal");
         assertThat(sent.closingAt()).isNotNull();
         assertThat(sent.tender().id()).isEqualTo(TENDER_ID);
+        // Đầu vào chấm đi kèm, và yêu cầu mang đúng mã của nó trong đầu vào chấm.
+        assertThat(sent.score().dossierId()).isEqualTo(TENDER_ID);
+        assertThat(sent.score().requirements()).extracting(t -> t.id())
+                .contains(sent.requirements().getFirst().id());
+        assertThat(sent.score().requirements()).anySatisfy(t -> assertThat(t.metric()).isEqualTo("avg_revenue"));
     }
 
     @Test
@@ -149,6 +154,7 @@ class AgentSessionTest extends DossierTestSupport {
         assertThat(sent.getValue().action()).isEqualTo("APPROVE");
         assertThat(sent.getValue().version()).isEqualTo(1);
         assertThat(sent.getValue().closingAt()).isEqualTo(started.getFirst().closingAt());
+        assertThat(sent.getValue().score().dossierId()).isEqualTo(TENDER_ID);
     }
 
     @Test

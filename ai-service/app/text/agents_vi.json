@@ -42,5 +42,6 @@
   "EVENT_USER_ASKED_DECISION": "{detail} chờ người dùng quyết định về bản nháp số {value}.",
   "EVENT_USER_REPLIED": "Người dùng {value} của {detail}.",
   "EVENT_TASK_DONE": "{detail}: phần hồ sơ đã được duyệt.",
-  "EVENT_TASK_FAILED": "{detail} dừng vì lỗi: {reason}"
+  "EVENT_TASK_FAILED": "{detail} dừng vì lỗi: {reason}",
+  "MOCK_UNMET": "[Cần bổ sung: {detail} chưa đạt theo kết quả chấm]"
 }

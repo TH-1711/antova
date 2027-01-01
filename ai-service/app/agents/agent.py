@@ -8,6 +8,7 @@ from typing import Literal, Protocol, TypeVar
 from pydantic import BaseModel, ConfigDict, JsonValue
 
 from app.drafts.schemas import CapabilityKind
+from app.model.score import ScoreRequest
 from app.requirements.criteria import Group
 from app.shared import Capability, DraftKind, SourcedRequirement, Tender
 
@@ -31,6 +32,9 @@ class Task(BaseModel):
     facts: tuple[Capability, ...]
     fact_kinds: tuple[CapabilityKind, ...]
     today: date
+    # The id of each requirement, in the same order, and the scoring input of the whole bid when there is one.
+    requirement_ids: tuple[str | None, ...] = ()
+    score: ScoreRequest | None = None
 
 
 @dataclass(frozen=True)

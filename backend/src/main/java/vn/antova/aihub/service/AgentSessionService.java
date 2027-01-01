@@ -16,6 +16,7 @@ import vn.antova.aihub.dto.AgentSessionResponse.Rejected;
 import vn.antova.aihub.dto.AgentSessionResponse.ScoreWarning;
 import vn.antova.aihub.dto.BidContext;
 import vn.antova.aihub.dto.RequirementResponse;
+import vn.antova.aihub.dto.ScoreInput;
 import vn.antova.aihub.entity.AgentSession;
 import vn.antova.aihub.entity.AgentSessionKind;
 import vn.antova.aihub.logic.AgentSessionLogic;
@@ -44,15 +45,17 @@ public class AgentSessionService {
     private final DossierScoreLogic scoreLogic;
     private final BidContextService bidContextService;
     private final BidService bidService;
+    private final ScoreService scoreService;
 
     public AgentSessionService(
             AgentSessionLogic sessionLogic, DraftLogic draftLogic, DossierScoreLogic scoreLogic,
-            BidContextService bidContextService, BidService bidService) {
+            BidContextService bidContextService, BidService bidService, ScoreService scoreService) {
         this.sessionLogic = sessionLogic;
         this.draftLogic = draftLogic;
         this.scoreLogic = scoreLogic;
         this.bidContextService = bidContextService;
         this.bidService = bidService;
+        this.scoreService = scoreService;
     }
 
     /**
@@ -75,7 +78,9 @@ public class AgentSessionService {
         }
         var session = open.orElseGet(() -> sessionLogic.open(
                 user.companyId(), bidId, kind, confirmed.size() - grouped.size()));
-        return new AgentSessionPrepared(session.getId(), startOf(user, session, context, grouped, request.agents()));
+        var score = scoreService.input(user, context.tender().id());
+        return new AgentSessionPrepared(
+                session.getId(), startOf(user, session, context, grouped, request.agents(), score));
     }
 
     public void started(CurrentUser user, UUID id, AiMode mode) {
@@ -102,16 +107,18 @@ public class AgentSessionService {
                 .toList();
     }
 
-    /** Trả lời chỉ gửi được cho phiên còn mở của công ty mình. Giờ đóng thầu lấy mới mỗi lần, vì gói có thể gia hạn. */
+    /** Trả lời chỉ gửi được cho phiên còn mở của công ty mình. Giờ đóng thầu và đầu vào chấm lấy mới mỗi lần. */
     public AgentReply reply(CurrentUser user, UUID id, AgentReplyRequest request) {
         var session = sessionLogic.get(user.companyId(), id);
         if (!session.isOpen() || !session.isStarted()) {
             throw new ApiException(HttpStatus.CONFLICT, "agent_state_changed",
                     "Phiên này không còn nhận trả lời. Tải lại trang để xem trạng thái mới.");
         }
-        var closingAt = bidService.get(user, session.getBidId()).tender().closingAt();
+        var tender = bidService.get(user, session.getBidId()).tender();
         var text = request.text() == null ? "" : request.text();
-        return new AgentReply(request.action(), request.version(), text, request.acceptsProblems(), closingAt);
+        return new AgentReply(
+                request.action(), request.version(), text, request.acceptsProblems(), tender.closingAt(),
+                scoreService.input(user, tender.id()));
     }
 
     /**
@@ -134,19 +141,20 @@ public class AgentSessionService {
 
     private static AgentRunStart startOf(
             CurrentUser user, AgentSession session, BidContext context, List<RequirementResponse> grouped,
-            List<String> agents) {
+            List<String> agents, ScoreInput score) {
         var closingAt = context.tender().closingAt();
         if (closingAt == null) {
             throw new ApiException(HttpStatus.CONFLICT, "no_closing_time",
                     "Gói này chưa có giờ đóng thầu nên agent chưa soạn được.");
         }
         var requirements = grouped.stream()
-                .map(r -> new AgentRunStart.Requirement(r.group(), r.name(), r.condition(), r.page(), r.quote()))
+                .map(r -> new AgentRunStart.Requirement(
+                        r.id(), r.group(), r.name(), r.condition(), r.page(), r.quote()))
                 .toList();
         return new AgentRunStart(
                 session.getId(), user.companyId(), session.getBidId(), closingAt,
                 agents == null || agents.isEmpty() ? TEAM : agents, context.tender(), requirements,
-                context.capabilities());
+                context.capabilities(), score);
     }
 
     private AgentSessionResponse toResponse(AgentSession session, AgentRunView run) {

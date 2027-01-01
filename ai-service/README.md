@@ -248,6 +248,18 @@ Mỗi task trong `GET /v1/agent-runs/{id}` có ba trường do code suy ra từ 
 - `APPROVE` một bản còn lỗi chặn khác giá dự thầu vẫn cần `acceptProblems`, như trước.
 - `POST /v1/agent-runs` nhận `runId` tùy chọn do backend chọn. Mở lại cùng `runId` thì trả lượt đang có, không tạo lượt thứ hai. `runId` mà công ty khác đang dùng thì bị từ chối.
 
+## Agent đọc kết quả chấm
+
+Mỗi agent có tool `score_results` (`app/agents/tools.py`): trước khi viết, nó biết bộ chấm nói gì về từng yêu cầu thuộc phần mình.
+
+- **Đầu vào:** `POST /v1/agent-runs` nhận thêm hai trường tùy chọn: `id` trên từng yêu cầu, và `score` là nguyên thân request của `/v1/score` cho cả gói. Thiếu `score` thì tool trả `{"scored": false}` và agent viết như trước.
+- **Kết quả:** mỗi yêu cầu của agent một dòng, theo `number` mà mô hình đang thấy: `status` (`dat`, `khong_dat`, `chua_ro`), `severity`, `reason`, `missingDocs`. Agent không nhận dòng của phòng khác và không nhận kết luận chung.
+- **Cùng một bộ chấm:** tool gọi đúng `score_request()` của `/v1/score`, nên bảng hồ sơ và agent không bao giờ nói khác nhau. Có test so từng dòng.
+- **Chấm lại khi trả lời:** `POST .../replies` nhận `score` tùy chọn. Có thì lần viết lại dùng kết quả mới. Không có thì giữ đầu vào lúc mở lượt.
+- **Chạy cả ở `mock`:** bộ chấm là code nên vẫn chấm thật. Bản nháp mẫu thêm dòng `[Cần bổ sung: ... chưa đạt theo kết quả chấm]` cho yêu cầu không đạt, để theo được luồng "chưa đạt thì viết lại" mà không cần mô hình.
+- **Quy tắc viết** ở `app/prompts/agents/_rules.md`: yêu cầu `khong_dat` thì không viết rằng công ty đáp ứng, ghi `[Cần bổ sung: ...]` kèm lý do. Với mô hình thật, việc tuân theo quy tắc này chưa được đo.
+- **Giới hạn đã biết:** khi trả lời, chỉ đầu vào chấm được làm mới. Danh sách năng lực công ty mà agent đọc vẫn là bản lúc mở lượt.
+
 ## Nhật ký lượt chạy
 
 `GET /v1/agent-runs/{id}/events?companyId=&after=&limit=` trả các dòng nhật ký của một lượt chạy, cũ trước mới sau. Mỗi dòng có `seq`, `at`, `actor`, `kind`, `text` và `data`. Người đọc giữ `next` của lần trước rồi gửi lại ở `after` để chỉ nhận dòng mới.
