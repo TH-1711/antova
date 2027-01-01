@@ -38,11 +38,7 @@ import vn.antova.common.persistence.AiMode;
 import vn.antova.common.web.ApiException;
 
 /** Phiên làm việc với đội agent soạn hồ sơ: mở, đọc, trả lời, lưu phần đã duyệt. ai-service là bản giả. */
-class AgentSessionTest extends DossierTestSupport {
-
-    static final String GROUP = "tai_chinh";
-    static final String DRAFT_KIND = "{\"kind\":\"DRAFT\"}";
-    static final List<String> DECIDE = List.of("APPROVE", "RETURN");
+class AgentSessionTest extends AgentSessionTestSupport {
 
     private final List<AgentRunStart> started = new ArrayList<>();
 
@@ -277,27 +273,6 @@ class AgentSessionTest extends DossierTestSupport {
     // ---- hàm dùng chung ----
 
     /** Trang 1 có ngưỡng, và có nhóm khi grouped. Trang 3 không bao giờ có nhóm, như HSMT ngắn. */
-    private String extract(String token, boolean grouped) throws Exception {
-        when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(new ExtractResult(AiMode.MOCK, List.of(
-                new ExtractedRequirement("Doanh thu", ">= 5 tỷ", 1, "Doanh thu tối thiểu", "Gây loại",
-                        "avg_revenue", ">=", new BigDecimal("5000000000"), "VND", grouped ? GROUP : null),
-                new ExtractedRequirement("Bảo lãnh dự thầu", ">= 150 ngày", 3, "Hiệu lực 150 ngày", "Gây loại"))));
-        var location = mvc.perform(post(TENDER + "/extractions").header("Authorization", token))
-                .andReturn().getResponse().getHeader("Location");
-        assertThat(waitForStatus(location, token)).isEqualTo("DONE");
-        return location;
-    }
-
-    private List<String> confirmAll(String location, String token) throws Exception {
-        List<String> ids = JsonPath.read(
-                read(location, token).andReturn().getResponse().getContentAsString(), "$.data.requirements[*].id");
-        for (var id : ids) {
-            var confirm = json(patch("/api/v1/requirements/" + id), "{\"confirmed\":true}");
-            mvc.perform(confirm.header("Authorization", token)).andExpect(status().isOk());
-        }
-        return ids;
-    }
-
     private void score(String token, String requirementId, String result) throws Exception {
         var row = new ScoreRow(requirementId, result, "gay_loai", "Doanh thu 4 tỷ, yêu cầu từ 5 tỷ", 1, List.of());
         when(aiClient.score(anyString(), anyList(), anyList()))
@@ -315,46 +290,9 @@ class AgentSessionTest extends DossierTestSupport {
         });
     }
 
-    private ResultActions open(String bid, String token) throws Exception {
-        return mvc.perform(json(bid + "/agent-sessions", DRAFT_KIND).header("Authorization", token));
-    }
-
     private ResultActions reply(String session, String token, String action) throws Exception {
         var body = "{\"agent\":\"finance\",\"action\":\"%s\",\"version\":1}".formatted(action);
         return mvc.perform(json(session + "/replies", body).header("Authorization", token));
     }
 
-    private static String idOf(ResultActions opened) throws Exception {
-        return JsonPath.read(opened.andReturn().getResponse().getContentAsString(), "$.data.id");
-    }
-
-    private static AgentRunView view(UUID id, boolean busy, String interaction, AgentRunView.Task... tasks) {
-        var plan = new AgentRunView.Plan(
-                List.of(new AgentRunView.Assignment("finance", "Viết theo hướng cần bổ sung")),
-                List.of(new AgentRunView.Skip("people", "Không có yêu cầu nhân sự", 0)), false);
-        var summary = new AgentRunView.Summary("Một phần chờ duyệt.", List.of("Xem bản nháp rồi duyệt"), false);
-        return new AgentRunView(id, UUID.randomUUID(), AiMode.MOCK, busy, interaction, List.of(tasks), plan, summary);
-    }
-
-    private static AgentRunView.Task waiting(String agent, String section) {
-        return task(agent, section, "WAITING_USER", "Bản của " + agent, "DECISION", DECIDE, null);
-    }
-
-    private static AgentRunView.Task running(String agent, String section) {
-        return task(agent, section, "RUNNING", null, "NONE", List.of(), "WRITE");
-    }
-
-    private static AgentRunView.Task approved(String agent, String section) {
-        return task(agent, section, "DONE", "Bản của " + agent, "NONE", List.of(), null);
-    }
-
-    private static AgentRunView.Task task(
-            String agent, String section, String status, String draft, String interaction, List<String> actions,
-            String step) {
-        return new AgentRunView.Task(
-                agent, section, status, 1, draft, List.of(new CitationData(20, "Doanh thu tối thiểu")), List.of(),
-                List.of(), null, null, interaction, actions, step,
-                List.of(new AgentRunView.Consult(
-                        "finance", "CONTRACT", "Hợp đồng lớn nhất?", "ANSWERED", "1,2 tỷ", "Tài chính có dữ liệu")));
-    }
 }

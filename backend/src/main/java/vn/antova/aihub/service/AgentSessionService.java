@@ -22,6 +22,7 @@ import vn.antova.aihub.entity.AgentSessionKind;
 import vn.antova.aihub.logic.AgentSessionLogic;
 import vn.antova.aihub.logic.DossierScoreLogic;
 import vn.antova.aihub.logic.DraftLogic;
+import vn.antova.aihub.logic.InfoRequestLogic;
 import vn.antova.common.persistence.AiMode;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.ApiException;
@@ -43,16 +44,19 @@ public class AgentSessionService {
     private final AgentSessionLogic sessionLogic;
     private final DraftLogic draftLogic;
     private final DossierScoreLogic scoreLogic;
+    private final InfoRequestLogic requestLogic;
     private final BidContextService bidContextService;
     private final BidService bidService;
     private final ScoreService scoreService;
 
     public AgentSessionService(
             AgentSessionLogic sessionLogic, DraftLogic draftLogic, DossierScoreLogic scoreLogic,
-            BidContextService bidContextService, BidService bidService, ScoreService scoreService) {
+            InfoRequestLogic requestLogic, BidContextService bidContextService, BidService bidService,
+            ScoreService scoreService) {
         this.sessionLogic = sessionLogic;
         this.draftLogic = draftLogic;
         this.scoreLogic = scoreLogic;
+        this.requestLogic = requestLogic;
         this.bidContextService = bidContextService;
         this.bidService = bidService;
         this.scoreService = scoreService;
@@ -123,7 +127,8 @@ public class AgentSessionService {
 
     /**
      * Ghép ảnh chụp của ai-service vào phiên. Phần người dùng đã duyệt được lưu vào bảng draft ở đây, kể cả lưu
-     * bù cho lần trước bị hỏng. Phiên không còn việc gì thì đóng, để gói mở được phiên mới.
+     * bù cho lần trước bị hỏng. Phiên không còn việc gì thì đóng, để gói mở được phiên mới. Agent nào đang chờ
+     * người trả lời thì có một việc cần bổ sung, và việc tự đóng khi agent không còn chờ.
      */
     public AgentSessionResponse snapshot(CurrentUser user, UUID id, AgentRunView run) {
         var session = sessionLogic.get(user.companyId(), id);
@@ -136,7 +141,14 @@ public class AgentSessionService {
         if (session.isOpen() && run.isFinished()) {
             session.close();
         }
+        requestLogic.sync(session, run);
         return toResponse(session, run);
+    }
+
+    /** ai-service đã nhận trả lời cho agent này: việc đang mở của nó được ghi là do người này trả lời. */
+    public AgentSessionResponse replied(CurrentUser user, UUID id, String agent, AgentRunView run) {
+        requestLogic.answered(user.companyId(), id, agent, user.userId());
+        return snapshot(user, id, run);
     }
 
     private static AgentRunStart startOf(
