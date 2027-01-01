@@ -95,6 +95,16 @@ public class TaskService {
         return task;
     }
 
+    /** Mail của người phụ trách agent, không chỉ định thì của trưởng phòng. null khi phòng chưa có ai. */
+    String representativeEmail(CurrentUser current, TaskActor actor, UUID departmentId) {
+        var owner = actor.owners().get(departmentId);
+        return memberService.list(current).stream()
+                .filter(m -> owner != null
+                        ? m.id().equals(owner)
+                        : m.lead() && departmentId.equals(m.departmentId()))
+                .findFirst().map(m -> m.email()).orElse(null);
+    }
+
     TaskActor actor(CurrentUser current) {
         var me = memberService.current(current);
         var owners = agentLogic.saved(current.companyId()).entrySet().stream()

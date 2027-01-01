@@ -1,5 +1,6 @@
 package vn.antova;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -7,9 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** Đề xuất, duyệt gửi, làm, duyệt kết quả và giới hạn giao tiếp giữa các phòng. */
+@ExtendWith(OutputCaptureExtension.class)
 class TaskApiTest extends RoleTestSupport {
 
     private static final String TASKS = "/api/v1/tasks";
@@ -48,6 +53,20 @@ class TaskApiTest extends RoleTestSupport {
                 .andExpect(jsonPath("$.data.status").value("QUEUED"));
         send(legal, task, "results", "{\"content\":\"Đã bổ sung\"}").andExpect(status().isOk());
         send(admin, task, "reviews", "{\"decision\":\"APPROVE\"}").andExpect(jsonPath("$.data.status").value("DONE"));
+    }
+
+    @Test
+    void guiTaskThiGoiGuiMailMotLan(CapturedOutput output) throws Exception {
+        var task = propose(admin, departments[0], null);
+        assertThat(output).doesNotContain("[MAIL GIẢ LẬP] Task mới gửi người đại diện phòng: Việc");
+
+        send(admin, task, "dispatches", "").andExpect(status().isOk());
+
+        var deadline = System.nanoTime() + WAIT_CEILING.toNanos();
+        while (!output.getOut().contains("[MAIL GIẢ LẬP]") && System.nanoTime() < deadline) {
+            Thread.sleep(50);
+        }
+        assertThat(output.getOut()).containsOnlyOnce("[MAIL GIẢ LẬP]");
     }
 
     @Test

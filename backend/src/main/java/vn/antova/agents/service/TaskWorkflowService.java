@@ -45,8 +45,8 @@ public class TaskWorkflowService {
         queue(task);
         taskLogic.addMessage(task, actor.name(), MessageKind.SYSTEM, "Đã duyệt gửi task.");
         var brief = task.getBrief();
-        events.publishEvent(
-                new TaskDispatched(task.getCompanyId(), task.getId(), brief.departmentId(), brief.title()));
+        var recipient = taskService.representativeEmail(current, actor, brief.departmentId());
+        events.publishEvent(new TaskDispatched(task.getCompanyId(), task.getId(), brief.title(), recipient));
         return taskService.get(current, id);
     }
 
