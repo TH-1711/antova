@@ -32,6 +32,7 @@ export const bidApi = {
         }).toString(),
       { signal },
     ),
+  get: (id: string, signal: AbortSignal) => requestData<Bid>(`/bids/${encodeURIComponent(id)}`, { signal }),
   /** Rỗng khi công ty chưa theo gói này. */
   ofTender: (tenderId: string, signal: AbortSignal) =>
     requestData<Bid[]>(`/tenders/${encodeURIComponent(tenderId)}/bids`, { signal }),

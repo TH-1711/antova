@@ -3,25 +3,38 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { Tag } from '@/components/Tag';
 import { TextAreaField } from '@/components/TextAreaField';
-import { aiHubApi, type Draft } from '@/lib/aiHub';
+import type { Draft } from '@/lib/aiHub';
 import { useAction } from '@/lib/useAction';
 
-const REVIEWS = {
+export const REVIEWS = {
   WAITING: { label: 'Chờ bạn duyệt', tone: 'warning' },
   APPROVED: { label: 'Đã duyệt', tone: 'success' },
   REJECTED: { label: 'Cần sửa', tone: 'danger' },
 } as const;
 
-type Props = { draft: Draft; title: string; onReviewed: () => void };
+type Props = {
+  draft: Draft;
+  title: string;
+  /** Gửi lượt duyệt. Ném lỗi thì lời báo hiện tại chỗ. */
+  onReview: (approved: boolean, note: string) => Promise<unknown>;
+  onReviewed: () => void;
+};
 
-export function DraftReview({ draft, title, onReviewed }: Props) {
+/** Duyệt hoặc trả lại một bản nháp, kèm ghi chú. */
+export function DraftReview({ draft, title, onReview, onReviewed }: Props) {
   const [note, setNote] = useState(draft.reviewNote ?? '');
   const { pending, error, run } = useAction();
   const { label, tone } = REVIEWS[draft.review];
 
   async function review(approved: boolean) {
-    if (await run(() => aiHubApi.reviewDraft(draft.id, { approved, note }))) onReviewed();
+    if (pending) return;
+    await run(() => onReview(approved, note));
+    // Lỗi vẫn đọc lại, vì máy chủ có thể đã lưu lượt duyệt.
+    onReviewed();
   }
+
+  // aria-disabled thay cho disabled, để nút đang giữ focus không bị mất focus khi đang gửi.
+  const busy = { 'aria-disabled': pending, className: 'aria-disabled:opacity-60' };
 
   return (
     <div role="group" aria-label={`Duyệt ${title}`} className="border-line mt-4 grid gap-3 border-t pt-4">
@@ -31,10 +44,10 @@ export function DraftReview({ draft, title, onReviewed }: Props) {
       {error && <Alert>{error}</Alert>}
       <TextAreaField label="Ghi chú duyệt" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="flex flex-wrap gap-3">
-        <Button variant="primary" disabled={pending} onClick={() => void review(true)}>
+        <Button variant="primary" {...busy} onClick={() => void review(true)}>
           Duyệt bản nháp
         </Button>
-        <Button disabled={pending} onClick={() => void review(false)}>
+        <Button {...busy} onClick={() => void review(false)}>
           Đánh dấu cần sửa
         </Button>
       </div>
