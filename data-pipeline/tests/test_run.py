@@ -7,7 +7,7 @@ import pytest
 from antova_data.config import Settings
 from antova_data.errors import MissingKeys, SourceError
 from antova_data.lake import raw_file, read_rows, silver_file
-from antova_data.run import Steps, daily
+from antova_data.run import WAIT_SECONDS, Steps, daily
 
 DAY = date(2027, 1, 2)
 FEED = "https://bao.vn/rss"
@@ -74,7 +74,7 @@ def test_paid_source_is_called_once_and_does_not_block_the_press(tmp_path) -> No
 def test_free_steps_are_retried_then_reported(tmp_path) -> None:
     failed, waits = run_daily(tmp_path, Servers("bao.vn", "backend"))
     assert failed == ["day_vao_backend", "lay_bao_dau_thau"]
-    assert waits == [120] * 4
+    assert waits == [WAIT_SECONDS] * 4
 
 
 def test_source_without_a_key_is_skipped_not_failed(tmp_path) -> None:

@@ -14,7 +14,8 @@ from antova_data.errors import MissingKeys, SourceError
 from antova_data.http import read_json, request
 
 POLL_SECONDS = 10
-RUN_SECONDS = 900
+# Cả lượt chỉ có 300 giây trên Vercel, phải chừa chỗ cho các bước sau.
+RUN_SECONDS = 180
 RUNNING = ("READY", "RUNNING", "TIMING-OUT", "ABORTING")
 
 

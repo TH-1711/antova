@@ -1,10 +1,10 @@
-# Chạy riêng với docker-compose.yml ở gốc và không lên Vercel. Lệnh: npm run data:up
+# Để chạy tay trên máy. Lịch hằng ngày nằm trong vercel.json. Lệnh: npm run data:run
 name: antova-data
 services:
-  cron:
+  job:
     build: .
-    restart: unless-stopped
     environment:
+      ANTOVA_LAKE_DIR: /lake
       ANTOVA_APIFY_TOKEN: ${ANTOVA_APIFY_TOKEN:-}
       ANTOVA_APIFY_URL: ${ANTOVA_APIFY_URL:-}
       ANTOVA_APIFY_MAX_ITEMS: ${ANTOVA_APIFY_MAX_ITEMS:-}

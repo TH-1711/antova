@@ -1,38 +1,48 @@
 # Cụm dữ liệu ANTOVA
 
-Mỗi ngày 6 giờ sáng, cron lấy dữ liệu từ ba nguồn, làm sạch bằng Python, rồi đẩy gói thầu vào backend. Chạy trong một container Docker nhỏ, tách khỏi Vercel.
+Mỗi ngày 6 giờ sáng, Vercel lấy dữ liệu từ ba nguồn, làm sạch bằng Python, rồi đẩy gói thầu vào backend. 7 giờ sáng thì gọi backend tạo lời nhắc hạn đóng thầu.
 
 ```
 Apify (muasamcong) ──► làm sạch gói thầu ──► POST /api/v1/tender-imports
                               │
-RSS Báo Đấu thầu ──►  nối tin với gói thầu   nằm trong kho file
+RSS Báo Đấu thầu ──►  nối tin với gói thầu   ghi ra file
 VNPT vnSocial ─────►
 ```
 
 | Thư mục, file | Là gì |
 |---|---|
-| `crontab` | Lịch: 6 giờ lấy dữ liệu, 7 giờ nhắc hạn đóng thầu |
-| `antova_data/run.py` | Lệnh cron gọi, thứ tự các bước, việc thử lại |
+| `schedules` trong `vercel.json` ở gốc | Lịch. Đến giờ, Vercel chạy một lệnh trong image dựng từ `Dockerfile` |
+| `antova_data/run.py` | Lệnh mà lịch gọi, thứ tự các bước, việc thử lại |
 | `antova_data/sources/` | Ba nguồn: `apify.py`, `press.py` (crawler tự viết), `vnsocial.py` |
 | `antova_data/jobs/` | Làm sạch: `tenders.py`, `mentions.py` |
 
-## Chạy
+## Chạy trên Vercel
 
-Điền các biến ở cuối `.env`, theo `.env.example`. `ANTOVA_IMPORT_KEY` tạo bằng `openssl rand -hex 32`, backend và cụm này dùng cùng một khóa.
+Đặt các biến này trong Settings, Environment Variables của dự án, rồi deploy lại:
+
+| Biến | Cần cho |
+|---|---|
+| `ANTOVA_IMPORT_KEY` | Đẩy gói thầu và nhắc hạn. Backend đọc cùng biến này, tạo bằng `openssl rand -hex 32` |
+| `ANTOVA_APIFY_TOKEN` | Lấy gói thầu |
+| `ANTOVA_VNPT_VNSOCIAL_USERNAME`, `ANTOVA_VNPT_VNSOCIAL_PASSWORD` | Lấy tin vnSocial |
+
+`ANTOVA_BACKEND_URL` do Vercel tự điền. Xem lịch và từng lượt chạy ở Observability, Schedules. Nút **Run Schedule** chạy ngay một lượt, có tính phí Apify nếu đã điền token. Lịch ở bản xem thử (preview) mặc định tắt.
+
+## Chạy trên máy
+
+Điền các biến ở cuối `.env`, theo `.env.example`.
 
 | Lệnh | Làm gì |
 |---|---|
-| `npm run data:up` | Bật lịch. Chỉ chờ tới giờ, không chạy ngay |
-| `npm run data:run` | Chạy một lượt ngay. Có tính phí Apify nếu đã điền token |
-| `npm run data:down` | Tắt lịch |
+| `npm run data:run` | Chạy một lượt ngay, giữ file lại trong volume `lake` |
 | `npm run data:test` | Chạy test |
-| `docker logs antova-data-cron-1` | Xem các lượt do lịch chạy, và bước nào lỗi |
 
 ## Cần biết
 
 - **Thiếu khóa thì bỏ qua nguồn đó**, log ghi "bỏ qua". Không có dữ liệu giả thay vào.
-- **Bước lỗi được thử lại 2 lần**, cách nhau 2 phút, rồi chạy tiếp các nguồn khác. Riêng Apify không thử lại vì mỗi lần đều tính tiền, có trần 50 gói và 0,5 USD.
-- **Máy tắt lúc 6 giờ thì lượt đó mất**, cron không chạy bù. Mỗi lượt chỉ lấy gói đăng từ hôm trước, nên chạy `npm run data:run` ngay trong ngày để bù.
+- **Bước lỗi được thử lại 2 lần**, cách nhau 15 giây, rồi chạy tiếp các nguồn khác. Riêng Apify không thử lại vì mỗi lần đều tính tiền, có trần 50 gói, 0,5 USD và 180 giây.
+- **Mỗi lượt trên Vercel tối đa 300 giây** ở gói miễn phí, và có thể bắt đầu trễ tới 15 phút. Lượt lỗi không được chạy lại. Mỗi lượt chỉ lấy gói đăng từ hôm trước, nên phải bấm Run Schedule ngay trong ngày để bù.
+- **Vercel không giữ file giữa các lượt.** Gói thầu đã vào backend thì còn, còn tin tức và gói bị giữ lại thì mất khi lượt chạy kết thúc.
 - **Không vượt captcha.** Trang tìm kiếm của muasamcong đòi reCAPTCHA, nên crawler tự viết không đọc trang đó.
 - **Gói thiếu dữ liệu bắt buộc**, ví dụ chưa có giá, được giữ ở `silver/tenders_held` kèm lý do và không vào app.
 - **Chạy lại an toàn:** gói đã có được cập nhật theo mã, không sinh bản thứ hai, không xóa gói nào.

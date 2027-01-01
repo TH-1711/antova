@@ -1,4 +1,4 @@
-"""Lệnh mà cron gọi: `python -m antova_data.run daily` hoặc `reminders`.
+"""Lệnh mà lịch trong vercel.json gọi: `python -m antova_data.run daily` hoặc `reminders`.
 
 Nguồn thiếu khóa thì bỏ qua, nguồn lỗi không chặn nguồn khác. Có bước lỗi thì lệnh trả mã 1.
 """
@@ -28,7 +28,8 @@ from antova_data.sources.vnsocial import fetch_posts
 
 log = logging.getLogger("antova_data")
 TRIES = 3
-WAIT_SECONDS = 120
+# Vercel dừng một lượt sau 300 giây, nên chờ ngắn. Vẫn đủ để backend kịp thức dậy.
+WAIT_SECONDS = 15
 
 
 @dataclass
