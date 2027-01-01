@@ -6,6 +6,7 @@ import { RouteSteps, type RouteStep } from '@/components/RouteSteps';
 import { TabLinks } from '@/components/TabLinks';
 import { useBidChoice } from '@/lib/useBidChoice';
 import { LossCasesPanel } from './LossCasesPanel';
+import { NewsPanel } from './NewsPanel';
 import { ScanPanel } from './ScanPanel';
 
 const HOW: readonly RouteStep[] = [
@@ -24,6 +25,7 @@ function ScanTab() {
             <LinkButton to={`/ai-hub?bid=${bid.id}`}>Soạn hồ sơ ở AI Hub</LinkButton>
           </div>
           <ScanPanel key={bid.id} bidId={bid.id} tenderId={bid.tender.id} />
+          <NewsPanel key={`news-${bid.id}`} bidId={bid.id} />
         </>
       )}
     </BidPicker>

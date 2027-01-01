@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -128,6 +129,13 @@ public class AiClient {
 
     public record FactsResult(AiMode mode, List<ProposedFact> facts, int dropped) {}
 
+    /** label và quote trống khi câu trích AI đưa ra không có trong bài. */
+    public record NewsItem(
+            String title, String url, Instant publishedAt, String mention, String label, String quote) {}
+
+    /** since và until là khoảng ngày của các bài đã đọc, trống khi không có bài nào. */
+    public record NewsResult(AiMode mode, List<NewsItem> items, int scanned, Instant since, Instant until) {}
+
     private final RestClient http;
 
     public AiClient(@Value("${antova.ai.base-url}") String baseUrl) {
@@ -198,6 +206,11 @@ public class AiClient {
     /** Chỉ số đề xuất từ một giấy tờ công ty. Người dùng duyệt rồi mới lưu. */
     public FactsResult extractFacts(List<PdfText> pages) {
         return post("/v1/company-facts", Map.of("pages", pages), FactsResult.class);
+    }
+
+    /** Tin báo chí nhắc tới chủ đầu tư hoặc cùng tỉnh. Chỉ gửi hai thông tin công khai của gói. */
+    public NewsResult findNews(String investor, String province) {
+        return post("/v1/investor-news", Map.of("investor", investor, "province", province), NewsResult.class);
     }
 
     private <T> T post(String path, Map<String, Object> body, Class<T> type) {

@@ -126,6 +126,22 @@ class AiClientTest {
     }
 
     @Test
+    void timTinChiGuiChuDauTuVaTinhRoiDocKetQua() {
+        reply.set("""
+                {"mode":"API","scanned":100,"since":"2026-12-07T13:49:41+07:00",
+                 "until":"2026-12-31T22:18:13+07:00","items":[{"title":"Hủy thầu","url":"https://baodauthau.vn/a.html",
+                 "publishedAt":"2026-12-31T22:18:13+07:00","mention":"INVESTOR","label":"CANCELLED","quote":"bị hủy"}]}""");
+
+        var result = client.findNews("Sở A", "Hà Nội");
+
+        Map<String, Object> body = JsonPath.read(sent.get(), "$");
+        assertThat(body).isEqualTo(Map.of("investor", "Sở A", "province", "Hà Nội"));
+        assertThat(result.items().getFirst().publishedAt()).isEqualTo("2026-12-31T15:18:13Z");
+        assertThat(result.items().getFirst().label()).isEqualTo("CANCELLED");
+        assertThat(result.scanned()).isEqualTo(100);
+    }
+
+    @Test
     void lapChiMucGuiTungTrangVaDocSoDem() {
         reply.set("""
                 {"clauses":317,"links":116,"unresolvedLinks":[{"page":47,"quote":"Mục 5"}],"emptyPages":[3]}
