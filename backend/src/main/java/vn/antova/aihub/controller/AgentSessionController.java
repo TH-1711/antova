@@ -100,7 +100,8 @@ public class AgentSessionController {
         var user = CurrentUser.from(jwt);
         var reply = sessionService.reply(user, id, request);
         var run = aiClient.replyAgentRun(id, user.companyId(), request.agent(), reply, AgentRunView.class);
-        return ResponseEntity.accepted().body(new DataResponse<>(sessionService.snapshot(user, id, run)));
+        return ResponseEntity.accepted()
+                .body(new DataResponse<>(sessionService.replied(user, id, request.agent(), run)));
     }
 
     /**

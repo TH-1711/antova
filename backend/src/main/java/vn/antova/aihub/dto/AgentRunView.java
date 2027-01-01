@@ -24,6 +24,7 @@ public record AgentRunView(
 
         public Task {
             citations = citations == null ? List.of() : citations;
+            questions = questions == null ? List.of() : questions;
             consults = consults == null ? List.of() : consults;
         }
 
