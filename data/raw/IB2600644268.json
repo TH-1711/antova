@@ -8,5 +8,16 @@
   "deadline": "2027-01-11T10:30:00+07:00",
   "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-1-tbmt&id=2f0d99e1-4f75-4f02-8e9a-9d48a0a91432&notifyId=2f0d99e1-4f75-4f02-8e9a-9d48a0a91432&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600644268&planNo=PL2600461898&step=tbmt&isInternet=1&bidForm=DTRR",
   "fetched_at": "2027-01-01T21:02:08+07:00",
-  "files": []
+  "files": [
+    {
+      "name": "CHƯƠNG V-KÔNG CHRÔ.pdf",
+      "path": "data/raw/files/IB2600644268/CHƯƠNG V-KÔNG CHRÔ.pdf",
+      "sha256": "b857cb557ffa54950715e1b018c19a43584901e33ddb9f02f9795a52c9648073"
+    },
+    {
+      "name": "MỤC 3 - KÔNG CHRÔ.pdf",
+      "path": "data/raw/files/IB2600644268/MỤC 3 - KÔNG CHRÔ.pdf",
+      "sha256": "701f978b9a0382de5ebf6ae9f726792d94185204f1b4ec8df59fbb83f571c2e4"
+    }
+  ]
 }

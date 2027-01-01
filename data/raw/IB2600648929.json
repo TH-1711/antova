@@ -8,5 +8,16 @@
   "deadline": "2027-01-11T10:00:00+07:00",
   "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-1-tbmt&id=5b99b1c3-bc02-40df-ba22-f9878a16768c&notifyId=5b99b1c3-bc02-40df-ba22-f9878a16768c&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600648929&planNo=PL2600475717&step=tbmt&isInternet=1&bidForm=DTRR",
   "fetched_at": "2027-01-01T21:02:08+07:00",
-  "files": []
+  "files": [
+    {
+      "name": "chuong 3 HVAN.pdf",
+      "path": "data/raw/files/IB2600648929/chuong 3 HVAN.pdf",
+      "sha256": "8aa8cbc94e866c800556d3585a0bc35accd4ac1ffd056767b2cc11a01f757df6"
+    },
+    {
+      "name": "Chuong V HVAN.pdf",
+      "path": "data/raw/files/IB2600648929/Chuong V HVAN.pdf",
+      "sha256": "58091179e7c421367c58f7909de26bbedf834d0513ed00432b7530fc6200253a"
+    }
+  ]
 }

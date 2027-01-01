@@ -8,5 +8,11 @@
   "deadline": "2027-01-08T09:00:00+07:00",
   "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=reoffer-price-step-1&id=7359f867-e8ca-4542-af66-0b851744ce72&notifyId=7359f867-e8ca-4542-af66-0b851744ce72&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600651628&planNo=PL2600484260&step=tbmt&isInternet=1&bidForm=CGTTRG",
   "fetched_at": "2027-01-01T21:02:08+07:00",
-  "files": []
+  "files": [
+    {
+      "name": "Phụ lục Yêu cầu kỹ thuật.pdf",
+      "path": "data/raw/files/IB2600651628/Phụ lục Yêu cầu kỹ thuật.pdf",
+      "sha256": "c37fc64af71673d79128b79e37bfb9d411bcf15f9f94d9daa5debf1c772db991"
+    }
+  ]
 }

@@ -8,5 +8,16 @@
   "deadline": "2027-01-13T09:00:00+07:00",
   "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-1-tbmt&id=f4b0f1ca-5fcf-489d-9000-d1bf56770d27&notifyId=f4b0f1ca-5fcf-489d-9000-d1bf56770d27&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600649175&planNo=PL2600303152&step=tbmt&isInternet=1&bidForm=CHCT",
   "fetched_at": "2027-01-01T21:02:08+07:00",
-  "files": []
+  "files": [
+    {
+      "name": "CHUONG V. YEU CAU KT_QLTC.pdf",
+      "path": "data/raw/files/IB2600649175/CHUONG V. YEU CAU KT_QLTC.pdf",
+      "sha256": "abed2defd780df026314a7c6894f85bc08cb3fdf3e7d8a251d98a26ee0381bef"
+    },
+    {
+      "name": "MUC 3. TCDGKT_QLTC.docx",
+      "path": "data/raw/files/IB2600649175/MUC 3. TCDGKT_QLTC.docx",
+      "sha256": "0cbf01e5d000f4c0dee87ae9632826b73f1647d0c27a5582737e98d0397a3228"
+    }
+  ]
 }

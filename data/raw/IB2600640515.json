@@ -8,5 +8,46 @@
   "deadline": "2027-01-09T09:00:00+07:00",
   "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-1-tbmt&id=adf3880b-0437-4279-8bff-a01a279d0fd8&notifyId=adf3880b-0437-4279-8bff-a01a279d0fd8&processApply=LDT&bidMode=1_HTHS&notifyNo=IB2600640515&planNo=PL2600137608&step=tbmt&isInternet=1&bidForm=DTRR",
   "fetched_at": "2027-01-01T21:02:08+07:00",
-  "files": []
+  "files": [
+    {
+      "name": "Chương III - Camera AI - cập nhật EP.docx",
+      "path": "data/raw/files/IB2600640515/Chương III - Camera AI - cập nhật EP.docx",
+      "sha256": "73e36be8c1a8fec5f170a9e9c585041611fb36335efda1ac3d8c02a4dbfc99b1"
+    },
+    {
+      "name": "Chương V - Camera AI - cập nhật EP_CHỉ dẫn kỹ thuật.docx",
+      "path": "data/raw/files/IB2600640515/Chương V - Camera AI - cập nhật EP_CHỉ dẫn kỹ thuật.docx",
+      "sha256": "05760c080b3a1e2a9295a151361f5c78059200f4824223ed2b104eae7123e761"
+    },
+    {
+      "name": "Chương V - Camera AI - cập nhật EP_Tiến độ thực hiện.docx",
+      "path": "data/raw/files/IB2600640515/Chương V - Camera AI - cập nhật EP_Tiến độ thực hiện.docx",
+      "sha256": "ee61570a737cf7710771c64934df29dbb871e03c27117b7b6eaeb31205f09fb7"
+    },
+    {
+      "name": "Các yêu cầu khác và sơ đồ.docx",
+      "path": "data/raw/files/IB2600640515/Các yêu cầu khác và sơ đồ.docx",
+      "sha256": "cb15dfe11d6c0fd88c6d4806fb47729aebb53be3822bd605a6aea88efdc82c78"
+    },
+    {
+      "name": "Phu_luc_hop_dong_Camera_AI_EP.docx",
+      "path": "data/raw/files/IB2600640515/Phu_luc_hop_dong_Camera_AI_EP.docx",
+      "sha256": "a28c147a9b8b5477abb0bf4f1b030b6de63a418b3f62a29a1460a9659e5c4d47"
+    },
+    {
+      "name": "THỎA THUẬN HỢP ĐỒNG.docx",
+      "path": "data/raw/files/IB2600640515/THỎA THUẬN HỢP ĐỒNG.docx",
+      "sha256": "5a3b49c7702814ad6484fbb2db4b119ec1aa5b611f35078881ac9f74869be9a5"
+    },
+    {
+      "name": "ĐIỀU KIỆN CHUNG.docx",
+      "path": "data/raw/files/IB2600640515/ĐIỀU KIỆN CHUNG.docx",
+      "sha256": "5fe533b327bec57ffe66e62e2590127bae84f1b71ccea7d2316ebb84154556ad"
+    },
+    {
+      "name": "ĐIỀU KIỆN CỤ THỂ.docx",
+      "path": "data/raw/files/IB2600640515/ĐIỀU KIỆN CỤ THỂ.docx",
+      "sha256": "e16791624875dc42ebb14a5edff78bcff39d930759c1abc0e9cb8cc8fdeb6ee1"
+    }
+  ]
 }

@@ -8,5 +8,16 @@
   "deadline": "2027-01-09T09:30:00+07:00",
   "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-1-tbmt&id=124c31dd-e8f5-40e4-8118-de7f01675a7a&notifyId=124c31dd-e8f5-40e4-8118-de7f01675a7a&processApply=LDT&bidMode=1_HTHS&notifyNo=IB2600643948&planNo=PL2600463742&step=tbmt&isInternet=1&bidForm=DTRR",
   "fetched_at": "2027-01-01T21:02:08+07:00",
-  "files": []
+  "files": [
+    {
+      "name": "Chương 3.pdf",
+      "path": "data/raw/files/IB2600643948/Chương 3.pdf",
+      "sha256": "8ef320fe77373bd49e0cbcd4a79d5b3b13123a3d447016bc4273ca142455f1ee"
+    },
+    {
+      "name": "Chương 5.pdf",
+      "path": "data/raw/files/IB2600643948/Chương 5.pdf",
+      "sha256": "124271c9cb432cb4dd102359936e41a4fea5067bdef43eda260e2e94237eb6b7"
+    }
+  ]
 }

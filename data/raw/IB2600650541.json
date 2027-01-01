@@ -8,5 +8,16 @@
   "deadline": "2027-01-11T16:30:00+07:00",
   "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-1-tbmt&id=873c4cb5-3622-4927-8129-55e795ff9e47&notifyId=873c4cb5-3622-4927-8129-55e795ff9e47&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600650541&planNo=PL2600468514&step=tbmt&isInternet=1&bidForm=CHCT",
   "fetched_at": "2027-01-01T21:02:08+07:00",
-  "files": []
+  "files": [
+    {
+      "name": "2. Mục 3. Tiêu chuẩn đánh giá về kỹ thuật.pdf",
+      "path": "data/raw/files/IB2600650541/2. Mục 3. Tiêu chuẩn đánh giá về kỹ thuật.pdf",
+      "sha256": "db1a9361f439884ccb9c619f73d3204f15f87d27bbc3ec59f40861711986e3f8"
+    },
+    {
+      "name": "4. Chương V. YÊU CẦU VỀ KỸ THUẬT.pdf",
+      "path": "data/raw/files/IB2600650541/4. Chương V. YÊU CẦU VỀ KỸ THUẬT.pdf",
+      "sha256": "13c57b6520b6aba6abdc65ab97cef69545cdece5d841c7cde5a964ae685ff60f"
+    }
+  ]
 }
