@@ -23,6 +23,15 @@ export const BID_STATUS = {
   LOST: { label: 'Trượt thầu', tone: 'danger' },
 } as const satisfies Record<BidStatus, { label: string; tone: string }>;
 
+/** Gói đang theo sắp đóng thầu. daysMark là mốc đã nhắc: còn tối đa 1, 3 hoặc 7 ngày. */
+export type DeadlineReminder = {
+  bidId: string;
+  tenderId: string;
+  tenderName: string;
+  closingAt: string;
+  daysMark: number;
+};
+
 /** Mở đầu của câu báo hồ sơ đang khóa, theo đúng lý do. */
 export function lockedBecause(bid: Bid) {
   return bid.lockReason === 'LOCKED' ? 'Hồ sơ đang được khóa' : 'Hồ sơ đã khóa vì gói đã nộp';
@@ -40,6 +49,7 @@ export const bidApi = {
       { signal },
     ),
   get: (id: string, signal: AbortSignal) => requestData<Bid>(`/bids/${encodeURIComponent(id)}`, { signal }),
+  reminders: (signal: AbortSignal) => requestData<DeadlineReminder[]>('/deadline-reminders', { signal }),
   /** Rỗng khi công ty chưa theo gói này. */
   ofTender: (tenderId: string, signal: AbortSignal) =>
     requestData<Bid[]>(`/tenders/${encodeURIComponent(tenderId)}/bids`, { signal }),

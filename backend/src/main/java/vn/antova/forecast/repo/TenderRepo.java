@@ -37,6 +37,8 @@ public interface TenderRepo extends BaseRepo<Tender, UUID> {
 
     List<Tender> findByIdIn(Collection<UUID> ids);
 
+    List<Tender> findByCodeIn(Collection<String> codes);
+
     @Query(FOUND + " and " + ACCEPTED + ORDERED)
     Page<Tender> searchAccepted(String pattern, String category, TenderCriteria criteria, Pageable pageable);
 

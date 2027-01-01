@@ -9,6 +9,7 @@ import { TabLinks } from '@/components/TabLinks';
 import { BID_STATUS, bidApi } from '@/lib/bids';
 import { useQuery } from '@/lib/useQuery';
 import { BidTable } from './BidTable';
+import { DeadlineReminders } from './DeadlineReminders';
 import { useBidFilters } from './useBidFilters';
 
 export function BidManagementScreen() {
@@ -28,6 +29,7 @@ export function BidManagementScreen() {
   return (
     <>
       <PageHeader title="Quản lý dự thầu" description="Gói vừa cập nhật nằm ở trên." />
+      <DeadlineReminders />
       <TabLinks label="Lọc theo trạng thái" tabs={tabs} />
       <Panel>
         {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}

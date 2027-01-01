@@ -10,4 +10,5 @@ __pycache__/
 .vscode/
 *.log
 .DS_Store
+data-pipeline/lake/
 .neon
