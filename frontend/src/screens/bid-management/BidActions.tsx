@@ -1,5 +1,6 @@
 import { Button } from '@/components/Button';
 import { ConfirmButton } from '@/components/ConfirmButton';
+import { Tag } from '@/components/Tag';
 import { bidApi, type Bid, type BidStatus } from '@/lib/bids';
 
 /** Chữ trên nút khi chuyển tới từng trạng thái. */
@@ -34,14 +35,18 @@ export function BidActions({ bid, busy, onChange }: Props) {
           {moveLabel(bid.status, next)}
         </Button>
       ))}
-      <ConfirmButton
-        label={`Bỏ theo dõi ${bid.tender.name}`}
-        question="Bỏ theo dõi gói này? Bản nháp, câu hỏi và kết quả quét rủi ro của gói sẽ mất hẳn."
-        busy={busy}
-        onConfirm={() => onChange(() => bidApi.remove(bid.id))}
-      >
-        Bỏ theo dõi
-      </ConfirmButton>
+      {bid.dossierLocked ? (
+        <Tag tone="warning">Đã khóa</Tag>
+      ) : (
+        <ConfirmButton
+          label={`Bỏ theo dõi ${bid.tender.name}`}
+          question="Bỏ theo dõi gói này? Bản nháp, câu hỏi và kết quả quét rủi ro của gói sẽ mất hẳn."
+          busy={busy}
+          onConfirm={() => onChange(() => bidApi.remove(bid.id))}
+        >
+          Bỏ theo dõi
+        </ConfirmButton>
+      )}
     </div>
   );
 }

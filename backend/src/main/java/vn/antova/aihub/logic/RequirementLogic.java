@@ -28,7 +28,7 @@ public class RequirementLogic {
         // Ném lỗi sau khi ghi vào entity là an toàn: transaction được hủy nên không có gì được lưu.
         if (requirement.isConfirmed() && !requirement.isUsable()) {
             throw new ApiException(HttpStatus.CONFLICT, "requirement_guard",
-                    "Yêu cầu này không đạt cổng kiểm tra. Đối chiếu trang HSMT và sửa lại rồi mới xác nhận được.");
+                    "Yêu cầu này không đạt cổng kiểm tra. Đối chiếu trang HSMT và sửa điều kiện rồi mới xác nhận được.");
         }
         return requirement;
     }

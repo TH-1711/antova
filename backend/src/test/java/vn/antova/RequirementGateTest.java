@@ -76,6 +76,19 @@ class RequirementGateTest extends RequirementTestSupport {
     }
 
     @Test
+    void chiDoiTenThiVanBiChanVaTraDieuKienCuThiChanLai() throws Exception {
+        var token = register(newEmail());
+        var id = requirementId(extractWith(token, passed(), wrong()), 1, token);
+
+        review(id, text("name", "Tên khác"), token)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("requirement_guard"));
+        review(id, text("condition", ">= 90 ngày"), token).andExpect(status().isOk());
+        review(id, text("condition", ">= 99 ngày"), token).andExpect(status().isConflict());
+        assertThat(stored(id, token)).containsEntry("condition", ">= 90 ngày");
+    }
+
+    @Test
     void cauTruotChiVaoNguCanhAiSauKhiSuaVaXacNhan() throws Exception {
         var token = register(newEmail());
         var location = extractWith(token, passed(), wrong());

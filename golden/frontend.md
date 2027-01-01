@@ -41,6 +41,7 @@ Token nằm trong [tokens.css](../frontend/src/styles/tokens.css):
 | Thẻ số liệu nổi bật ở đầu trang | [StatCard](../frontend/src/components/StatCard.tsx) |
 | Đang làm hồ sơ cho gói nào: tên gói, chủ đầu tư, giá | [TenderBrief](../frontend/src/components/TenderBrief.tsx) |
 | Nhãn trạng thái | [Tag](../frontend/src/components/Tag.tsx) |
+| Đánh dấu yêu cầu trượt cổng chống bịa | [GuardTag](../frontend/src/components/GuardTag.tsx) |
 | Duyệt hoặc trả lại một bản nháp AI | [DraftReview](../frontend/src/components/DraftReview.tsx) |
 | Nút tải file cần đăng nhập | [DownloadButton](../frontend/src/components/DownloadButton.tsx) |
 | Nhãn dữ liệu mẫu hay AI thật, có ở mọi kết quả AI | [AiModeTag](../frontend/src/components/AiModeTag.tsx) |

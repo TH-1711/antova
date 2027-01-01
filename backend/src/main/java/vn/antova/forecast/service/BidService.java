@@ -73,7 +73,16 @@ public class BidService {
     /** dossierLocked đúng khi đã nộp hoặc đang có khóa hồ sơ. */
     private static BidResponse toResponse(Bid bid, TenderResponse tender, boolean locked) {
         var next = bid.getStatus().next().stream().map(Enum::name).toList();
+        var reason = lockReason(bid, locked);
         return new BidResponse(bid.getId(), tender, bid.getStatus().name(), next,
-                locked || bid.getStatus().locksDossier(), bid.getUpdatedAt());
+                reason != null, reason, bid.getUpdatedAt());
+    }
+
+    /** Bản khóa được ưu tiên, vì đổi trạng thái không mở được nó. */
+    private static String lockReason(Bid bid, boolean locked) {
+        if (locked) {
+            return "LOCKED";
+        }
+        return bid.getStatus().locksDossier() ? "SUBMITTED" : null;
     }
 }

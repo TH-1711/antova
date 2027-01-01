@@ -1,3 +1,4 @@
+import { GuardTag } from '@/components/GuardTag';
 import { Tag } from '@/components/Tag';
 import type { Requirement } from '@/lib/api';
 
@@ -8,12 +9,12 @@ function GuardNotice({ requirement }: { requirement: Requirement }) {
   if (requirement.guardPassed) return null;
   return (
     <div className="rounded-control bg-danger/5 grid justify-items-start gap-2 p-3">
-      <Tag tone="danger">Không đạt cổng</Tag>
+      <GuardTag />
       {requirement.guardReason && <p>{requirement.guardReason}</p>}
       <p className="text-muted">
         {requirement.edited
           ? 'Câu trích vẫn chưa được chứng minh. Đối chiếu trang gốc trước khi dùng.'
-          : 'Đối chiếu trang gốc và sửa lại rồi mới xác nhận được.'}
+          : 'Đối chiếu trang gốc và sửa điều kiện rồi mới xác nhận được.'}
       </p>
     </div>
   );

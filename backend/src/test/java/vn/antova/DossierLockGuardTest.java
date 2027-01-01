@@ -97,6 +97,25 @@ class DossierLockGuardTest extends DossierTestSupport {
         read(bid + "/score", token).andExpect(jsonPath("$.data.conclusion").value("chua_nop_duoc"));
     }
 
+    @Test
+    void lyDoKhoaPhanBietBanKhoaVoiTrangThaiDaNop() throws Exception {
+        var token = register(newEmail());
+        var bid = saveBid(token);
+        read(bid, token).andExpect(jsonPath("$.data.lockReason").isEmpty());
+
+        var user = DossierLockTest.userOf(token);
+        var lockId = lock(user, bid);
+        read(bid, token).andExpect(jsonPath("$.data.lockReason").value("LOCKED"));
+        locks.unlock(user, DossierLockTest.bidId(bid), lockId, "Nộp gói");
+
+        for (var next : List.of("PREPARING", "SUBMITTED")) {
+            var body = "{\"status\":\"%s\"}".formatted(next);
+            mvc.perform(json(patch(bid), body).header("Authorization", token)).andExpect(status().isOk());
+        }
+        read(bid, token).andExpect(jsonPath("$.data.lockReason").value("SUBMITTED"))
+                .andExpect(jsonPath("$.data.dossierLocked").value(true));
+    }
+
     private UUID lock(CurrentUser user, String bid) {
         return locks.lock(user, DossierLockTest.bidId(bid), "manifest").id();
     }

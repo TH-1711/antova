@@ -59,9 +59,14 @@ public class Requirement {
         this.guardReason = reason == null ? null : reason.substring(0, Math.min(reason.length(), MAX_REASON));
     }
 
-    /** Dùng làm căn cứ cho AI được khi đạt cổng, hoặc người dùng đã tự sửa và xác nhận. */
+    /** Dùng làm căn cứ cho AI được khi đạt cổng, hoặc người dùng đã tự sửa điều kiện và xác nhận. */
     public boolean isUsable() {
-        return guardPassed || (edited && confirmed);
+        return guardPassed || (confirmed && isConditionRewritten());
+    }
+
+    /** Điều kiện đã khác bản AI trích. Đổi tên không tính. */
+    private boolean isConditionRewritten() {
+        return !isThresholdCurrent();
     }
 
     /** Ngưỡng AI đọc cùng điều kiện. */

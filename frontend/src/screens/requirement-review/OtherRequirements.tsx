@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Icon } from '@/components/Icon';
-import { Tag } from '@/components/Tag';
+import { GuardTag } from '@/components/GuardTag';
 import type { Requirement } from '@/lib/api';
 
 type Props = { requirements: Requirement[]; selectedId: string; onPick: () => void };
@@ -22,7 +22,7 @@ export function OtherRequirements({ requirements, selectedId, onPick }: Props) {
               className="rounded-control border-line hover:border-primary flex min-h-11 items-center justify-between gap-3 border px-3 py-2"
             >
               <span className="min-w-0 wrap-break-word">
-                {r.name} {!r.guardPassed && <Tag tone="danger">Không đạt cổng</Tag>}
+                {r.name} {!r.guardPassed && <GuardTag />}
               </span>
               <span className={`flex shrink-0 items-center gap-1 tabular-nums ${r.confirmed ? 'text-success font-semibold' : 'text-muted'}`}>
                 {r.confirmed ? <Icon name="check" /> : <span aria-hidden="true">○</span>}

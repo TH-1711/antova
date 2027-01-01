@@ -10,6 +10,8 @@ export type Bid = {
   nextStatuses: BidStatus[];
   /** Đã nộp thì file và kết quả chấm đã lưu không đổi được. */
   dossierLocked: boolean;
+  /** LOCKED: đang có bản khóa hồ sơ. SUBMITTED: khóa do gói đã nộp. */
+  lockReason: 'LOCKED' | 'SUBMITTED' | null;
   updatedAt: string;
 };
 
@@ -20,6 +22,11 @@ export const BID_STATUS = {
   WON: { label: 'Trúng thầu', tone: 'success' },
   LOST: { label: 'Trượt thầu', tone: 'danger' },
 } as const satisfies Record<BidStatus, { label: string; tone: string }>;
+
+/** Mở đầu của câu báo hồ sơ đang khóa, theo đúng lý do. */
+export function lockedBecause(bid: Bid) {
+  return bid.lockReason === 'LOCKED' ? 'Hồ sơ đang được khóa' : 'Hồ sơ đã khóa vì gói đã nộp';
+}
 
 export const bidApi = {
   list: (query: { status: string; page: number; perPage: number }, signal: AbortSignal) =>

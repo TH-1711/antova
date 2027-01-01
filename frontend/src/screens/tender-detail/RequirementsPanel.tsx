@@ -3,6 +3,7 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
+import { GuardTag } from '@/components/GuardTag';
 import { Panel } from '@/components/Panel';
 import { Tag } from '@/components/Tag';
 import type { Extraction, Requirement } from '@/lib/api';
@@ -11,7 +12,17 @@ import { ReadingBar } from './ReadingBar';
 import { useExtraction } from './useExtraction';
 
 const COLUMNS: Column<Requirement>[] = [
-  { key: 'name', header: 'Yêu cầu', cell: (r) => <span className="font-semibold">{r.name}</span> },
+  {
+    key: 'name',
+    header: 'Yêu cầu',
+    cell: (r) => (
+      <div className="grid justify-items-start gap-1">
+        <span className="font-semibold">{r.name}</span>
+        {!r.guardPassed && <GuardTag />}
+        {!r.guardPassed && <span className="text-muted text-sm">{r.guardReason}</span>}
+      </div>
+    ),
+  },
   { key: 'condition', header: 'Điều kiện', cell: (r) => r.condition },
   {
     key: 'source',

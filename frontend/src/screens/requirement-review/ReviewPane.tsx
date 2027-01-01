@@ -58,7 +58,7 @@ export function ReviewPane({ requirements, selected, selection, redoing, aiMode,
             id={selected.id}
             confirmed={selected.confirmed}
             locked={redoing}
-            mustEdit={!selected.guardPassed && !selected.edited}
+            mustEdit={!selected.guardPassed && !conditionRewritten(selected)}
             titleId={titleId}
             onSaved={onSaved}
             onSelect={() => selection.select(selected.id)}
@@ -76,7 +76,12 @@ export function ReviewPane({ requirements, selected, selection, redoing, aiMode,
   );
 }
 
-type NavProps = { requirements: Requirement[]; selected: Requirement; onSelect: (id: string) => void };
+/** Cùng quy tắc với backend: chỉ điều kiện đã khác bản AI trích mới tính là sửa câu trượt cổng. */
+function conditionRewritten({ edited, condition, originalCondition }: Requirement) {
+  return edited && originalCondition?.trim() !== condition.trim();
+}
+
+type NavProps ={ requirements: Requirement[]; selected: Requirement; onSelect: (id: string) => void };
 
 /** Vị trí i/N và hai nút lùi, tới. Đi hết danh sách thì quay vòng. */
 function PaneNav({ requirements, selected, onSelect }: NavProps) {

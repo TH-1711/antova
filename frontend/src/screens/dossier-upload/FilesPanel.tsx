@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { IconBadge } from '@/components/IconBadge';
 import { LinkButton } from '@/components/LinkButton';
 import { Panel } from '@/components/Panel';
-import { bidApi, type Bid } from '@/lib/bids';
+import { bidApi, lockedBecause, type Bid } from '@/lib/bids';
 import { formatSize, type BidFile } from '@/lib/dossiersApi';
 import { useQuery } from '@/lib/useQuery';
 import { useDossierFiles } from './useDossierFiles';
@@ -55,7 +55,7 @@ function BidFiles({ bid, tenderId }: { bid: Bid; tenderId: string }) {
   return (
     <div className="grid grid-cols-1 gap-4">
       {bid.dossierLocked ? (
-        <p className="text-warning font-semibold">Hồ sơ đã khóa vì gói đã nộp, không thêm hay xóa file được.</p>
+        <p className="text-warning font-semibold">{lockedBecause(bid)}, không thêm hay xóa file được.</p>
       ) : (
         <FilePicker
           multiple
