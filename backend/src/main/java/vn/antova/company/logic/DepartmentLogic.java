@@ -1,6 +1,7 @@
 package vn.antova.company.logic;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
@@ -31,6 +32,12 @@ public class DepartmentLogic {
         departmentRepo.saveAll(IntStream.range(0, DEFAULTS.size())
                 .mapToObj(i -> new Department(companyId, DEFAULTS.get(i)[0], DEFAULTS.get(i)[1], i + 1))
                 .toList());
+    }
+
+    public Department create(UUID companyId, String name) {
+        var code = "CUSTOM_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        var position = list(companyId).size() + 1;
+        return departmentRepo.save(new Department(companyId, code, name, position));
     }
 
     public List<Department> list(UUID companyId) {
