@@ -25,7 +25,7 @@ function columns(bidId: string): Column<Task>[] {
         </Link>
       ),
     },
-    { key: 'agent', header: 'Người soạn', cell: (t) => t.agent },
+    { key: 'agent', header: 'Phòng đóng góp', cell: (t) => t.agent },
     { key: 'version', header: 'Phiên bản', cell: (t) => versionsOf(t).length || '—' },
     {
       key: 'state',
@@ -49,7 +49,7 @@ function columns(bidId: string): Column<Task>[] {
   ];
 }
 
-/** Toàn bộ hồ sơ mà đội agent soạn, xem một chỗ thay vì mở từng agent. */
+/** Toàn bộ hồ sơ dự thầu, ghép từ kết quả task đã duyệt. */
 export function DocumentList({ bid, drafts }: { bid: Bid; drafts: Draft[] }) {
   const tasks = tasksOf(drafts);
   const approved = tasks.filter((t) => t.state === 'APPROVED').length;

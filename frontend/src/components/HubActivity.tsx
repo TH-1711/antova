@@ -34,7 +34,7 @@ export function HubActivity({ closingAt, tasks }: { closingAt: string; tasks: Ta
             </div>
           </li>
         ))}
-        {events.length === 0 && <li className="text-muted">Đội agent chưa chạy lần nào.</li>}
+        {events.length === 0 && <li className="text-muted">Chưa có mục nào được đưa vào hồ sơ.</li>}
       </ol>
     </Panel>
   );
