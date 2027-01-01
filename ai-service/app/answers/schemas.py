@@ -1,10 +1,15 @@
+from typing import Annotated, ClassVar
+
 from pydantic import Field
 
+from app.core.labels import Label, Purpose
 from app.shared import ApiModel, BidContext, Citation, Mode, Page
 
 
 class AnswerRequest(ApiModel):
-    question: str = Field(min_length=1, max_length=1000)
+    sent_for: ClassVar[Purpose | None] = Purpose.ANSWER
+
+    question: Annotated[str, Label.FREE_TEXT] = Field(min_length=1, max_length=1000)
     context: BidContext
     pages: list[Page] = []
 

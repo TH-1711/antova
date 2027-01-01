@@ -4,7 +4,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -23,6 +23,7 @@ from app.drafts.schemas import (
     PreviousDraft,
     PreviousIssue,
 )
+from app.core.labels import Label
 from app.core.text import without_hidden
 from app.model.problem import Problem, ProblemCode
 from app.model.run import Answered, ReplyAction, TaskState, TaskStatus, problem_text
@@ -42,7 +43,7 @@ Update = dict[str, Any]
 class WriteTask(AgentTask):
     """What the writer gets: the numbered bid, the brief, what the tools found and what the user answered."""
 
-    tool_results: dict[str, JsonValue]
+    tool_results: Annotated[dict[str, JsonValue], Label.COMPANY]
     answers: list[Answered]
 
 

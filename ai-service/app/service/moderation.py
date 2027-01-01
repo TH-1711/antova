@@ -5,7 +5,9 @@ It can only add findings. What the patterns found stays, because the model reads
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from typing import ClassVar
 
+from app.core.labels import Purpose
 from app.core.rules import GUARDRAIL, Rule
 from app.errors import ModelError, ModelTimeout
 from app.etl.evidence import MIN_QUOTE, normalize
@@ -44,6 +46,8 @@ class ModerationOutput(ApiModel):
 
 
 class ModerationInput(ApiModel):
+    sent_for: ClassVar[Purpose | None] = Purpose.MODERATE
+
     pages: list[Page]
 
 

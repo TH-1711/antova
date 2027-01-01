@@ -17,6 +17,12 @@ class ModelTimeout(AiError):
     status = 504
 
 
+class PriceInText(AiError):
+    """Người dùng gõ giá dự thầu vào nội dung sắp gửi cho mô hình. Không gửi gì cả."""
+
+    status = 422
+
+
 class MissingDocument(AiError):
     """Chế độ api cần HSMT mà backend chưa gửi trang nào."""
 

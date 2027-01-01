@@ -2,12 +2,14 @@
 
 import logging
 import time
+from typing import ClassVar
 
 import httpx
 import pytest
 from pydantic import BaseModel
 
 from app.config import Settings, load_settings
+from app.core.labels import Label, Purpose
 from app.errors import ModelError, ModelTimeout
 from app.llm import fallback
 from app.llm.client import TIMEOUT, ClaudeLlm
@@ -15,6 +17,9 @@ from app.llm.fallback import claude_models, with_fallback
 
 
 class Reply(BaseModel):
+    data_label: ClassVar[Label] = Label.PUBLIC
+    sent_for: ClassVar[Purpose] = Purpose.EXTRACT
+
     answer: str
 
 

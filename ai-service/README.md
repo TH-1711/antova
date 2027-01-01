@@ -36,7 +36,7 @@ Biến môi trường, đặt trong `.env` ở thư mục gốc:
 | `ANTOVA_LLM_API_KEY` | Bắt buộc với `--llm api` |
 | `ANTOVA_LLM_MODEL` | Để trống thì dùng mô hình mặc định trong `app/config.py` |
 
-Lệnh này luôn gọi mô hình thật, bất kể `ANTOVA_AI_MODE`, và gửi phần HSMT đọc được ra ngoài sau khi che số điện thoại, email và số căn cước. Chỉ dùng với HSMT công khai.
+Lệnh này luôn gọi mô hình thật, bất kể `ANTOVA_AI_MODE`, và gửi phần HSMT đọc được ra ngoài sau khi che số điện thoại, email và số giấy tờ tùy thân. Chỉ dùng với HSMT công khai.
 
 ## Kết quả
 

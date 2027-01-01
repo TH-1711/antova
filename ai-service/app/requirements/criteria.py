@@ -1,9 +1,10 @@
 """Dạng một tiêu chí trích từ HSMT để bộ chấm đọc được. File kết quả giữ tên trường snake_case."""
 
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field
 
+from app.core.labels import Label
 from app.shared import ApiModel, Citation
 
 Group = Literal[
@@ -37,6 +38,8 @@ SEVERITIES: dict[Severity, str] = {
 
 class Criterion(ApiModel):
     """Phần mô hình phải trả. Không có mức hậu quả, vì mức đó do code gán."""
+
+    data_label: ClassVar[Label | None] = Label.PUBLIC
 
     name: str = Field(min_length=1, max_length=300)
     group: Group

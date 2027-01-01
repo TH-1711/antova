@@ -19,6 +19,16 @@ from app.shared import Citation, Page
     ("Số tài khoản\n123.456.789.012", f"Số tài khoản\n{MASK}"),
     ('{"name":"Số tài khoản","detail":"19012345678"}', f'{{"name":"Số tài khoản","detail":"{MASK}"}}'),
     (r"Liên hệ:\n0912345678", rf"Liên hệ:\n{MASK}"),
+    ("ĐT (028) 3823 4567", f"ĐT {MASK}"),
+    ("ĐT 0236 3822 123, +84 24 3823 4567", f"ĐT {MASK}, {MASK}"),
+    ("ĐT 02363.822.123", f"ĐT {MASK}"),
+    ("CCCD 001 099 012 345", f"CCCD {MASK}"),
+    ("CMND của ông A số 123456789", f"CMND của ông A số {MASK}"),
+    ("Hộ chiếu số B1234567", f"Hộ chiếu số {MASK}"),
+    ("Sinh ngày 12/03/1985 tại Huế", f"Sinh ngày {MASK} tại Huế"),
+    ("ông A (sinh năm 1985)", f"ông A (sinh năm {MASK})"),
+    ("Sinh ngày 12 tháng 3 năm 1985", f"Sinh ngày {MASK}"),
+    ('{"name":"Ngày sinh","detail":"12/03/1985"}', f'{{"name":"Ngày sinh","detail":"{MASK}"}}'),
 ])
 def test_labeled_numbers_are_hidden(text: str, hidden: str) -> None:
     assert mask(text) == hidden
@@ -32,6 +42,11 @@ def test_labeled_numbers_are_hidden(text: str, hidden: str) -> None:
     "Doanh thu 1900000000, hợp đồng 1801234567",
     '{"name":"Số tài khoản","amount":1900000000}',
     "Nguyễn Văn A, trang 12345678",
+    "Chi phí phát sinh năm 2026, học sinh năm 2026, vệ sinh ngày 12/03/2027",
+    "Ngày 02.12.2026 100 triệu",
+    "CCCD còn hạn tới 12/03/2027, hộ chiếu còn hạn 6 tháng",
+    "Bản sao CCCD, giá trị 900000000 đồng",
+    "Máy in model B1234567",
 ])
 def test_other_numbers_are_kept(text: str) -> None:
     assert mask(text) == text
@@ -50,6 +65,12 @@ PAGE = Page(page=2, text="Mã số thuế: 1801234567, STK 19012345678 tại ng�
 def test_part_of_a_page_with_hidden_numbers_is_found(quote: str) -> None:
     assert ungrounded([Citation(page=2, quote=quote)], [PAGE]) == []
     assert Evidence([PAGE]).problem(2, quote) is None
+
+
+@pytest.mark.parametrize("quote", [f"ĐT {MASK}, hộ chiếu {MASK}", f"sinh ngày {MASK}."])
+def test_a_quote_with_a_hidden_phone_passport_or_birthday_is_found(quote: str) -> None:
+    page = Page(page=2, text="Liên hệ ĐT (028) 3823 4567, hộ chiếu B1234567, sinh ngày 12/03/1985.")
+    assert ungrounded([Citation(page=2, quote=quote)], [page]) == []
 
 
 @pytest.mark.parametrize("quote", ["1801234568, STK", f"giá trị {MASK} VND", "9012345678 tại ngân hàng A"])
