@@ -1,59 +1,95 @@
-import { Link } from 'react-router';
+import { useState } from 'react';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
+import { LinkButton } from '@/components/LinkButton';
 import { PageHeader } from '@/components/PageHeader';
-import { Pagination } from '@/components/Pagination';
 import { Panel } from '@/components/Panel';
-import { TabLinks } from '@/components/TabLinks';
-import { BID_STATUS, bidApi } from '@/lib/bids';
+import { SelectField } from '@/components/SelectField';
+import { aiHubApi } from '@/lib/aiHub';
+import { BID_STATUS } from '@/lib/bids';
+import { companyBids } from '@/lib/opportunities';
 import { useQuery } from '@/lib/useQuery';
-import { BidTable } from './BidTable';
-import { useBidFilters } from './useBidFilters';
+import { PortfolioTable } from './PortfolioTable';
+import { blockersOf, type Execution } from '@/lib/bidStage';
 
-export function BidManagementScreen() {
-  const { status, page, setPage } = useBidFilters();
-  const { data, error, loading, reload } = useQuery(`${status}|${page}`, (signal) =>
-    bidApi.list({ status, page, perPage: 20 }, signal),
-  );
-  const tabs = [
-    { to: '/bids', label: 'Tất cả', active: !status },
-    ...Object.entries(BID_STATUS).map(([value, { label }]) => ({
-      to: `/bids?status=${value}`,
-      label,
-      active: value === status,
-    })),
+const RANKS = { SAVED: 0, PREPARING: 0, SUBMITTED: 1, WON: 2, LOST: 2 };
+
+/** Chỉ gói đã quyết định tham gia. Đang soạn đứng trước, gói đóng sớm ở trên. */
+async function loadPortfolio(signal: AbortSignal): Promise<Execution[]> {
+  const joined = (await companyBids(signal))
+    .filter((b) => b.status !== 'SAVED')
+    .sort((a, b) => RANKS[a.status] - RANKS[b.status] || a.tender.closingAt.localeCompare(b.tender.closingAt));
+  return Promise.all(joined.map(async (bid) => ({ bid, drafts: await aiHubApi.drafts(bid.id, signal) })));
+}
+
+function Stats({ rows }: { rows: Execution[] }) {
+  const items = [
+    { label: 'Đang thực hiện', value: rows.filter((r) => r.bid.status === 'PREPARING').length },
+    { label: 'Có blocker', value: rows.filter((r) => blockersOf(r).length > 0).length },
+    { label: 'Chờ kết quả', value: rows.filter((r) => r.bid.status === 'SUBMITTED').length },
+    { label: 'Trúng thầu', value: rows.filter((r) => r.bid.status === 'WON').length },
   ];
+  return (
+    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {items.map((s) => (
+        <li key={s.label} className="rounded-panel border-line bg-surface flex items-baseline gap-3 border px-4 py-2">
+          <span className="text-2xl font-semibold tabular-nums">{s.value}</span>
+          <span className="text-muted">{s.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
+function Portfolio({ rows }: { rows: Execution[] }) {
+  const [status, setStatus] = useState('');
+  const shown = rows.filter((r) => !status || r.bid.status === status);
+  const joined = (['PREPARING', 'SUBMITTED', 'WON', 'LOST'] as const).map((s) => ({ value: s, label: BID_STATUS[s].label }));
+  const options = [{ value: '', label: 'Tất cả gói thầu' }, ...joined];
   return (
     <>
-      <PageHeader title="Quản lý dự thầu" description="Gói vừa cập nhật nằm ở trên." />
-      <TabLinks label="Lọc theo trạng thái" tabs={tabs} />
+      <Stats rows={rows} />
       <Panel>
-        {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
-        {!data && !error && (
-          <p role="status" className="text-muted py-12 text-center">
-            Đang tải gói dự thầu…
-          </p>
-        )}
-        {data?.data.length === 0 && (
-          <EmptyState
-            title={status ? `Không có gói nào ${BID_STATUS[status].label.toLowerCase()}` : 'Chưa có gói nào đang dự thầu'}
-            description="Mở một gói trong Thông tin thầu rồi bấm Thêm vào dự thầu."
-            action={
-              <Link to="/tenders" className="text-primary font-semibold underline">
-                Đến Thông tin thầu
-              </Link>
-            }
-          />
-        )}
-        {data && data.data.length > 0 && (
-          <div aria-busy={loading} className="aria-busy:opacity-60">
-            <BidTable rows={data.data} onChanged={reload} />
-            <Pagination page={data.meta.page} totalPages={data.meta.totalPages} onChange={setPage} />
+        <div className="grid gap-3">
+          <div className="max-w-64">
+            <SelectField label="Trạng thái" value={status} onChange={(e) => setStatus(e.target.value)} options={options} />
           </div>
-        )}
+          {shown.length > 0 ? <PortfolioTable rows={shown} /> : <EmptyState title="Không có gói nào ở trạng thái này" />}
+        </div>
       </Panel>
+    </>
+  );
+}
+
+function Content() {
+  const { data, error, reload } = useQuery('portfolio', loadPortfolio);
+  if (error) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
+  if (!data) {
+    return (
+      <p role="status" className="text-muted py-12 text-center">
+        Đang tải gói dự thầu…
+      </p>
+    );
+  }
+  if (data.length === 0) {
+    return (
+      <Panel>
+        <EmptyState
+          title="Chưa có gói nào được quyết định tham gia"
+          action={<LinkButton to="/tenders?view=decide">Xem gói đang chờ quyết định</LinkButton>}
+        />
+      </Panel>
+    );
+  }
+  return <Portfolio rows={data} />;
+}
+
+export function BidManagementScreen() {
+  return (
+    <>
+      <PageHeader title="Quản lý dự thầu" description="Tiến độ hồ sơ và kết quả của các gói đã tham gia." />
+      <Content />
     </>
   );
 }

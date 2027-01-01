@@ -2,7 +2,7 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { CheckPanel } from './CheckPanel';
 import { TodoPanel } from './TodoPanel';
-import type { useScore } from './useScore';
+import type { useScore } from '@/lib/useScore';
 
 type Props = {
   tenderId: string;

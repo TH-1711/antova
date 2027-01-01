@@ -144,9 +144,13 @@ export const api = {
   register: (body: { fullName: string; email: string; password: string; companyName: string; inviteCode: string }) =>
     request<Data<Session>>('/auth/register', { method: 'POST', body }).then((r) => r.data),
   me: (signal: AbortSignal) => requestData<Me>('/auth/me', { signal }),
-  tenders: (query: { q: string; category: string; page: number }, signal: AbortSignal) =>
+  tenders: (
+    { q, category, page, perPage = 20 }: { q: string; category: string; page: number; perPage?: number },
+    signal: AbortSignal,
+  ) =>
     request<Page<Tender>>(
-      '/tenders?' + new URLSearchParams({ ...query, page: String(query.page) }).toString(),
+      '/tenders?' +
+        new URLSearchParams({ q, category, page: String(page), perPage: String(perPage) }).toString(),
       { signal },
     ),
   tender: (id: string, signal: AbortSignal) =>

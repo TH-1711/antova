@@ -1,48 +1,13 @@
 import { AiModeTag } from '@/components/AiModeTag';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
-import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
-import { Tag } from '@/components/Tag';
 import { formatDateTime } from '@/lib/format';
-import { riskApi, type RiskScan, type RiskWarning } from '@/lib/risks';
+import { riskApi, type RiskScan } from '@/lib/risks';
 import { useRuns } from '@/lib/useRuns';
-
-const SEVERITIES = {
-  HIGH: { label: 'Cao', tone: 'danger' },
-  MEDIUM: { label: 'Trung bình', tone: 'warning' },
-  LOW: { label: 'Thấp', tone: 'neutral' },
-} as const;
-
-const COLUMNS: Column<RiskWarning>[] = [
-  {
-    key: 'severity',
-    header: 'Mức độ',
-    cell: (w) => <Tag tone={SEVERITIES[w.severity].tone}>{SEVERITIES[w.severity].label}</Tag>,
-  },
-  {
-    key: 'title',
-    header: 'Cảnh báo',
-    cell: (w) => (
-      <>
-        <span className="font-semibold">{w.title}</span>
-        <p>{w.detail}</p>
-      </>
-    ),
-  },
-  { key: 'case', header: 'Ca trượt cũ', cell: (w) => w.lossCaseTitle },
-  {
-    key: 'source',
-    header: 'Căn cứ',
-    cell: (w) => (
-      <>
-        Trang {w.page}
-        <p className="text-muted text-sm">“{w.quote}”</p>
-      </>
-    ),
-  },
-];
+import { RiskCards } from './RiskCards';
+import { RiskSummary } from './RiskSummary';
 
 function ScanResult({ scan }: { scan: RiskScan }) {
   return (
@@ -55,7 +20,7 @@ function ScanResult({ scan }: { scan: RiskScan }) {
           description="Kết quả này chỉ dựa trên các ca đã có. Bạn vẫn cần tự kiểm tra hồ sơ trước khi nộp."
         />
       ) : (
-        <DataTable caption="Cảnh báo rủi ro" columns={COLUMNS} rows={scan.warnings} rowKey={(w) => w.id} />
+        <RiskCards warnings={scan.warnings} />
       )}
     </div>
   );
@@ -67,29 +32,35 @@ export function ScanPanel({ bidId }: { bidId: string }) {
   const ready = runs.find((s) => s.status === 'DONE');
 
   return (
-    <Panel
-      title="Cảnh báo rủi ro"
-      action={
-        <Button
-          variant="primary"
-          busy={running}
-          busyLabel="AI đang quét…"
-          onClick={() => void start(() => riskApi.requestScan(bidId))}
-        >
-          {latest ? 'Quét lại' : 'Quét rủi ro'}
-        </Button>
-      }
-    >
-      <div aria-live="polite" className="grid gap-4">
-        {error && <Alert>{error}</Alert>}
-        {!error && latest?.status === 'FAILED' && (
-          <Alert>{latest.failureReason ?? 'AI chưa quét được. Kiểm tra dịch vụ AI rồi chạy lại.'}</Alert>
-        )}
-        {loaded && !latest && !error && (
-          <EmptyState title="Chưa quét lần nào" description="Mỗi cảnh báo sẽ kèm ca trượt cũ và câu trích trong HSMT." />
-        )}
-        {ready && <ScanResult scan={ready} />}
-      </div>
-    </Panel>
+    <>
+      <RiskSummary scan={ready} />
+      <Panel
+        title="Cảnh báo rủi ro"
+        action={
+          <Button
+            variant="primary"
+            busy={running}
+            busyLabel="AI đang quét…"
+            onClick={() => void start(() => riskApi.requestScan(bidId))}
+          >
+            {latest ? 'Quét lại' : 'Quét rủi ro'}
+          </Button>
+        }
+      >
+        <div aria-live="polite" className="grid gap-4">
+          {error && <Alert>{error}</Alert>}
+          {!error && latest?.status === 'FAILED' && (
+            <Alert>{latest.failureReason ?? 'AI chưa quét được. Kiểm tra dịch vụ AI rồi chạy lại.'}</Alert>
+          )}
+          {loaded && !latest && !error && (
+            <EmptyState
+              title="Chưa quét lần nào"
+              description="Mỗi cảnh báo sẽ kèm ca trượt cũ và câu trích trong HSMT."
+            />
+          )}
+          {ready && <ScanResult scan={ready} />}
+        </div>
+      </Panel>
+    </>
   );
 }

@@ -41,7 +41,7 @@ function Meter({ stage }: { stage: DossierStage }) {
   );
 }
 
-/** Giai đoạn của một hồ sơ trong danh sách. Mỗi dòng tự tải, lỗi dòng nào báo ở dòng đó. */
+/** Giai đoạn của một hồ sơ trong danh sách gói dự thầu. Mỗi dòng tự tải, lỗi dòng nào báo ở dòng đó. */
 export function StageMeter({ bid }: { bid: Bid }) {
   const { data, error, reload } = useQuery(`stage:${bid.id}:${bid.status}`, (signal) =>
     dossiersApi.stage(bid.id, signal),
