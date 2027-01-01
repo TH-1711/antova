@@ -1,25 +1,56 @@
 import { useSearchParams } from 'react-router';
 import { Alert } from '@/components/Alert';
-import { BackLink } from '@/components/BackLink';
+import { BidPicker } from '@/components/BidPicker';
+import { LinkButton } from '@/components/LinkButton';
+import { PageHeader } from '@/components/PageHeader';
+import { TabLinks } from '@/components/TabLinks';
+import { aiHubApi } from '@/lib/aiHub';
+import type { Bid } from '@/lib/bids';
 import { useBidChoice } from '@/lib/useBidChoice';
-import { HubList } from './HubList';
-import { HubWorkspace } from './HubWorkspace';
+import { useRuns } from '@/lib/useRuns';
+import { DraftBoard } from './DraftBoard';
+import { Office } from './Office';
 
-function HubDetail() {
-  const { selected, bids, error } = useBidChoice();
+function Documents({ bid }: { bid: Bid }) {
+  const hub = useRuns(bid.id, (signal) => aiHubApi.drafts(bid.id, signal));
+  if (hub.error && !hub.loaded) return <Alert>{hub.error}</Alert>;
+  if (!hub.loaded) {
+    return (
+      <p role="status" className="text-muted py-12 text-center">
+        Đang tải tài liệu…
+      </p>
+    );
+  }
+  return <DraftBoard bid={bid} hub={hub} />;
+}
+
+function Workspace({ bid }: { bid: Bid }) {
+  const [params] = useSearchParams();
+  const docs = params.get('tab') === 'docs';
   return (
     <>
-      <BackLink to="/ai-hub">Tất cả AI Hub</BackLink>
-      {error && <Alert>{error}</Alert>}
-      {!bids && !error && <p role="status">Đang tải gói dự thầu…</p>}
-      {bids && !selected && <p>Chưa có gói nào đang dự thầu.</p>}
-      {selected && <HubWorkspace key={selected.id} bid={selected} />}
+      <TabLinks
+        label="Phần của AI Hub"
+        tabs={[
+          { to: `/ai-hub?bid=${bid.id}`, label: 'Phòng làm việc', active: !docs },
+          { to: `/ai-hub?bid=${bid.id}&tab=docs`, label: 'Tài liệu', active: docs },
+        ]}
+      />
+      {docs ? <Documents bid={bid} /> : <Office bid={bid} />}
     </>
   );
 }
 
-/** Không có ?bid thì hiện danh mục Hub, có thì mở Hub của gói đó. */
 export function AiHubScreen() {
-  const [params] = useSearchParams();
-  return params.has('bid') ? <HubDetail /> : <HubList />;
+  const choice = useBidChoice();
+  return (
+    <>
+      <PageHeader
+        title="AI Hub"
+        description="Mỗi phòng ban có một agent. Bạn giao việc, agent chuẩn bị, bạn duyệt."
+        action={<LinkButton to="/ai-hub/agents">Cấu hình agent</LinkButton>}
+      />
+      <BidPicker {...choice}>{(bid) => <Workspace key={bid.id} bid={bid} />}</BidPicker>
+    </>
+  );
 }

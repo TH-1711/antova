@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { Alert } from '@/components/Alert';
+import { Button } from '@/components/Button';
+import type { Bid } from '@/lib/bids';
+import { AgentDesk } from './AgentDesk';
+import { tasksFor, todos } from './deskState';
+import { ManagerPanel } from './ManagerPanel';
+import { NewTaskForm } from './NewTaskForm';
+import { TodoPanel } from './TodoPanel';
+import { useOffice } from './useOffice';
+
+/** Phòng làm việc của các agent: bàn của từng phòng, bên phải là việc cần người xử lý. */
+export function Office({ bid }: { bid: Bid }) {
+  const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState(false);
+  const { data, error, reload } = useOffice(bid.id);
+  const dept = params.get('dept');
+
+  if (error && !data) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
+  if (!data) {
+    return (
+      <p role="status" className="text-muted py-12 text-center">
+        Đang tải phòng làm việc…
+      </p>
+    );
+  }
+
+  const linkTo = (departmentId: string, taskId?: string) =>
+    `/ai-hub?${new URLSearchParams({ bid: bid.id, dept: departmentId, ...(taskId && { task: taskId }) }).toString()}`;
+  // Phòng đã tắt chỉ còn hiện khi còn task của gói này.
+  const desks = data.agents.filter((a) => a.departmentActive || tasksFor(data.tasks, a.departmentId).length > 0);
+
+  return (
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid min-w-0 gap-4">
+        {error && <Alert>{error}</Alert>}
+        <ManagerPanel bidId={bid.id} tasks={data.tasks} onChanged={reload} onNewTask={() => setAdding(true)} />
+        {adding && (
+          <NewTaskForm
+            bidId={bid.id}
+            agents={data.agents}
+            onClose={() => setAdding(false)}
+            onCreated={(task) => {
+              setAdding(false);
+              reload();
+              setParams({ bid: bid.id, dept: task.departmentId, task: task.id });
+            }}
+          />
+        )}
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {desks.map((agent) => (
+            <AgentDesk
+              key={agent.departmentId}
+              agent={agent}
+              tasks={tasksFor(data.tasks, agent.departmentId)}
+              to={linkTo(agent.departmentId)}
+              selected={dept === agent.departmentId}
+            />
+          ))}
+        </ul>
+      </div>
+      <div className="grid min-w-0 gap-4">
+        <TodoPanel todos={todos(data.tasks)} agents={data.agents} linkTo={linkTo} />
+      </div>
+    </div>
+  );
+}
