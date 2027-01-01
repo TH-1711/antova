@@ -8,6 +8,8 @@ type Props = {
   id: string;
   confirmed: boolean;
   locked: boolean;
+  /** Trượt cổng mà chưa sửa: server từ chối xác nhận, nên chỉ còn cách sửa. */
+  mustEdit: boolean;
   titleId: string;
   onSelect: () => void;
   onEdit: () => void;
@@ -18,7 +20,7 @@ type Props = {
 };
 
 /** Nút xác nhận hoặc bỏ xác nhận, và nút sửa. Mở form hay đổi yêu cầu thì khối này bị gỡ, nên lỗi cũ không còn. */
-export function RequirementActions({ id, confirmed, locked, titleId, onSelect, onEdit, onSaved, onToggled, onShowSummary }: Props) {
+export function RequirementActions({ id, confirmed, locked, mustEdit, titleId, onSelect, onEdit, onSaved, onToggled, onShowSummary }: Props) {
   const { pending, error, run } = useAction();
   const mounted = useMounted();
 
@@ -38,10 +40,13 @@ export function RequirementActions({ id, confirmed, locked, titleId, onSelect, o
           Xem tổng kết
         </Button>
       )}
-      <Button variant={confirmed ? 'secondary' : 'primary'} disabled={locked} busy={pending} busyLabel="Đang lưu…" aria-describedby={titleId} onClick={() => void toggle()}>
-        {confirmed ? 'Bỏ xác nhận' : 'Xác nhận và sang yêu cầu sau'}
-      </Button>
+      {!mustEdit && (
+        <Button variant={confirmed ? 'secondary' : 'primary'} disabled={locked} busy={pending} busyLabel="Đang lưu…" aria-describedby={titleId} onClick={() => void toggle()}>
+          {confirmed ? 'Bỏ xác nhận' : 'Xác nhận và sang yêu cầu sau'}
+        </Button>
+      )}
       <Button
+        variant={mustEdit ? 'primary' : 'secondary'}
         disabled={locked || pending}
         aria-describedby={titleId}
         onClick={() => {

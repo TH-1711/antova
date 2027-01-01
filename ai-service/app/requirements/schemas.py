@@ -19,15 +19,11 @@ class Requirement(ApiModel):
     severity: str = Field(min_length=1, max_length=50)
 
 
-class ExtractionOutput(ApiModel):
-    """Phần mô hình phải trả."""
-
-    requirements: list[Requirement]
-
-
 class ExtractedRequirement(Requirement):
-    """Phần thêm cho bộ chấm. Chỉ có mặt khi HSMT dài, được đọc theo từng phần."""
+    """Thêm kết quả cổng chống bịa và phần cho bộ chấm."""
 
+    guard_passed: bool = True
+    guard_reason: str | None = None
     group: Group | None = None
     metric: Metric | None = None
     op: Op | None = None
@@ -39,7 +35,7 @@ class ExtractedRequirement(Requirement):
 
 
 class Unproven(ApiModel):
-    """Yêu cầu có câu trích không tìm thấy ở trang đã ghi, hoặc lấy từ trang scan. Không lưu như yêu cầu thật."""
+    """Yêu cầu có câu trích không tìm thấy ở trang đã ghi, hoặc lấy từ trang scan. Backend lưu với guard_passed là false."""
 
     name: str
     page: int

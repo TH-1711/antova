@@ -9,7 +9,10 @@ from app.shared import Page
 
 # Câu trích ngắn hơn mức này thì chỗ nào cũng có, không chứng minh được gì.
 MIN_QUOTE = 8
+# Từ phủ định một chữ. Kho kiến thức dùng để giữ lại từ đứng ngay trước một điều khoản.
 NEGATIONS = {"không", "chưa", "chẳng", "trừ"}
+# Phủ định đứng ngay trước câu trích, kể cả dạng hai ba chữ như "không được", "không phải", "không được phép".
+_NEGATION = re.compile(r"(?<!\S)(?:(?:không|chưa|chẳng)(?: (?:được|phải|cần|phép)){0,2}|trừ)\s*$")
 
 _INLINE_EXAMPLE = re.compile(r"\((?:ví|Ví) dụ[^)]*\)?|Ví dụ.*$")
 _NUMBERED_EXAMPLE = re.compile(r"^\W*Ví dụ \d+\s*:")
@@ -108,9 +111,9 @@ def _cut_problem(text: str, span: Span) -> str | None:
     before, quote, after = text[: span[0]], text[span[0]:span[1]], text[span[1]:]
     if _cuts_token(before, quote) or _cuts_token(quote, after):
         return "Câu trích cắt giữa một từ hoặc một con số."
-    words = before.split()
-    if words and words[-1] in NEGATIONS:
-        return f'Câu trích bỏ mất chữ "{words[-1]}" đứng ngay trước.'
+    negation = _NEGATION.search(before)
+    if negation:
+        return f'Câu trích bỏ mất chữ "{negation[0].strip()}" đứng ngay trước.'
     return None
 
 

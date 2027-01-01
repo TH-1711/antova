@@ -3,6 +3,7 @@ from app.requirements.schemas import Requirement
 
 def requirements(tender_code: str) -> list[Requirement]:
     """GIẢ LẬP: luôn trả hai yêu cầu mẫu, không đọc HSMT."""
+    # TODO: dữ liệu mẫu không qua cổng chống bịa, nên luôn được coi là đạt.
     return [
         Requirement(
             name="[Mẫu] Giá trị hợp đồng tương tự",

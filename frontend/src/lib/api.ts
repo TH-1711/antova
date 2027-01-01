@@ -31,6 +31,9 @@ export type Requirement = {
   /** Giá trị AI trích ban đầu, null khi chưa sửa. */
   originalName: string | null;
   originalCondition: string | null;
+  /** false: câu trích hoặc ngưỡng chưa được chứng minh. Giữ false cả khi người dùng đã sửa và xác nhận. */
+  guardPassed: boolean;
+  guardReason: string | null;
 };
 
 /** Phần chung của mọi lần chạy AI. aiMode là MOCK khi kết quả chỉ là dữ liệu mẫu. */

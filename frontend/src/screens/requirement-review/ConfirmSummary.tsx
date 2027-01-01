@@ -48,7 +48,8 @@ export function ConfirmSummary({ tenderId, closingAt, requirements, redoing, aiM
           <li key={r.id}>
             <Link to={{ search: `?r=${r.id}` }} className="hover:bg-wash flex min-h-11 items-center justify-between gap-3 px-1 py-2">
               <span className="min-w-0 wrap-break-word">
-                {r.name} · {r.condition} {r.edited && <Tag tone="info">Đã sửa</Tag>}
+                {r.name} · {r.condition} {r.edited && <Tag tone="info">Đã sửa</Tag>}{' '}
+                {!r.guardPassed && <Tag tone="danger">Không đạt cổng</Tag>}
               </span>
               <span className="text-muted shrink-0 tabular-nums">tr. {r.page}</span>
             </Link>

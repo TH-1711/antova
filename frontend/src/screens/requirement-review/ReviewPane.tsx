@@ -58,6 +58,7 @@ export function ReviewPane({ requirements, selected, selection, redoing, aiMode,
             id={selected.id}
             confirmed={selected.confirmed}
             locked={redoing}
+            mustEdit={!selected.guardPassed && !selected.edited}
             titleId={titleId}
             onSaved={onSaved}
             onSelect={() => selection.select(selected.id)}

@@ -83,6 +83,9 @@ def test_wrong_threshold_with_a_real_quote_asks_the_user_to_read_again(client: T
     assert doubtful["severity"] == "Cần làm rõ"
     assert doubtful["condition"].startswith("Cần đọc lại trang gốc")
     assert "value" not in doubtful
+    assert doubtful["guardPassed"] is False
+    assert "99" in doubtful["guardReason"]
+    assert [r["guardPassed"] for r in body["requirements"]] == [True, False, True]
 
 
 def test_one_broken_section_fails_the_whole_run(client: TestClient) -> None:

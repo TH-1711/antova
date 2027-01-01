@@ -5,10 +5,15 @@ from fastapi.testclient import TestClient
 PAGES = [{"page": 3, "text": "Bảo lãnh dự thầu có\n hiệu lực 150 ngày. Liên hệ a@b.vn"}]
 
 
-def extraction(page: int, quote: str) -> dict:
-    return {"requirements": [
-        {"name": "Bảo lãnh", "condition": "150 ngày", "page": page, "quote": quote, "severity": "Gây loại"},
-    ]}
+def criterion(page: int, quote: str, **changes: object) -> dict:
+    return {"name": "Bảo lãnh", "group": "bao_dam_du_thau", "metric": "bid_security_validity", "op": ">=",
+            "value": 150, "unit": "ngay", "applies_to": [], "documents": [], "left_blank": False,
+            "page": page, "quote": quote} | changes
+
+
+def extraction(*criteria: dict) -> dict:
+    """fixes rỗng: lúc bị hỏi lại, mô hình giả không sửa được câu nào."""
+    return {"criteria": list(criteria), "fixes": []}
 
 
 def extract(client: TestClient, pages: list) -> object:
@@ -16,27 +21,39 @@ def extract(client: TestClient, pages: list) -> object:
 
 
 def test_quote_on_the_right_page_is_accepted(client: TestClient, use_llm) -> None:
-    use_llm(extraction(3, "bảo lãnh dự thầu có hiệu lực 150 ngày"))
+    use_llm(extraction(criterion(3, "bảo lãnh dự thầu có hiệu lực 150 ngày")))
     body = extract(client, PAGES).json()
     assert body["mode"] == "API"
-    assert body["requirements"][0]["page"] == 3
+    [found] = body["requirements"]
+    assert (found["page"], found["condition"], found["guardPassed"]) == (3, ">= 150 ngày", True)
 
 
 def test_masked_quote_is_accepted(client: TestClient, use_llm) -> None:
-    use_llm(extraction(3, "Liên hệ [đã che]"))
-    assert extract(client, PAGES).status_code == 200
+    use_llm(extraction(criterion(3, "Liên hệ [đã che]", op=None, value=None, unit=None)))
+    assert [r["guardPassed"] for r in extract(client, PAGES).json()["requirements"]] == [True]
 
 
-def test_invented_quote_or_wrong_page_is_rejected(client: TestClient, use_llm) -> None:
-    for reply in (extraction(3, "hiệu lực 180 ngày"), extraction(4, "hiệu lực 150 ngày")):
-        use_llm(reply)
-        response = extract(client, PAGES)
-        assert response.status_code == 502
-        assert "câu trích" in response.json()["detail"]
+def test_one_bad_quote_in_a_short_document_keeps_the_others(client: TestClient, use_llm) -> None:
+    good = criterion(3, "hiệu lực 150 ngày")
+    invented = criterion(3, "hiệu lực 180 ngày", name="Bịa", value=180)
+    wrong_page = criterion(4, "hiệu lực 150 ngày", name="Sai trang")
+    use_llm(extraction(good, invented, wrong_page))
+    body = extract(client, PAGES).json()
+    assert [(r["name"], r["guardPassed"]) for r in body["requirements"]] == [("Bảo lãnh", True)]
+    assert [item["name"] for item in body["needsReview"]] == ["Bịa", "Sai trang"]
+    assert all("câu trích" in item["reason"] for item in body["needsReview"])
+
+
+def test_wrong_number_in_a_short_document_fails_the_gate(client: TestClient, use_llm) -> None:
+    use_llm(extraction(criterion(3, "hiệu lực 150 ngày", value=180)))
+    [found] = extract(client, PAGES).json()["requirements"]
+    assert found["guardPassed"] is False
+    assert "180" in found["guardReason"]
+    assert "value" not in found or found["value"] is None
 
 
 def test_missing_document_is_reported(client: TestClient, use_llm) -> None:
-    use_llm(extraction(3, "x"))
+    use_llm(extraction(criterion(3, "x")))
     response = extract(client, [])
     assert response.status_code == 422
     assert "HSMT" in response.json()["detail"]

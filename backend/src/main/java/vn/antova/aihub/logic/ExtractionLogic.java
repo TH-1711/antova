@@ -74,11 +74,16 @@ public class ExtractionLogic {
         return extractionRepo.findTop20ByCompanyIdAndTenderIdOrderByCreatedAtDesc(companyId, tenderId);
     }
 
-    /** Yêu cầu của lần trích thành công mới nhất. Rỗng khi chưa trích lần nào. */
+    /**
+     * Yêu cầu làm căn cứ được, của lần trích thành công mới nhất. Câu trượt cổng chưa sửa và xác nhận không
+     * nằm ở đây, nên không vào soạn nháp, hỏi đáp, quét rủi ro hay chấm. Rỗng khi chưa trích lần nào.
+     */
     public List<Requirement> latestRequirements(UUID companyId, UUID tenderId) {
         return extractionRepo.findFirstByCompanyIdAndTenderIdAndStatusOrderByCreatedAtDesc(
                         companyId, tenderId, ExtractionStatus.DONE)
-                .map(e -> requirementRepo.findByExtractionIdInOrderByPageNumberAscNameAsc(List.of(e.getId())))
+                .map(e -> requirementRepo.findByExtractionIdInOrderByPageNumberAscNameAsc(List.of(e.getId())).stream()
+                        .filter(Requirement::isUsable)
+                        .toList())
                 .orElse(List.of());
     }
 
@@ -105,7 +110,11 @@ public class ExtractionLogic {
     private static Requirement toRequirement(UUID extractionId, RequirementData r) {
         var requirement =
                 new Requirement(extractionId, r.name(), r.condition(), r.page(), r.quote(), r.severity());
-        requirement.measure(r.metric(), r.op(), r.value(), r.unit());
+        if (r.guardPassed()) {
+            requirement.measure(r.metric(), r.op(), r.value(), r.unit());
+        } else {
+            requirement.rejectByGuard(r.guardReason());
+        }
         return requirement;
     }
 

@@ -15,8 +15,8 @@ from app.llm.client import ClaudeLlm
 from app.llm.deps import get_llm
 from app.llm.smartbot import SmartBotLlm
 from app.main import app
-from app.requirements.schemas import ExtractionOutput
 from app.shared import Page
+from tests.test_llm import ExtractionOutput
 
 DATA = Page(page=1, text="Nội dung mật của hồ sơ")
 USAGE = {"input_tokens": 120, "output_tokens": 8}

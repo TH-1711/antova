@@ -30,13 +30,23 @@ public class AiClient {
 
     public record ExtractedRequirement(
             String name, String condition, int page, String quote, String severity,
-            String metric, String op, BigDecimal value, String unit) {
+            String metric, String op, BigDecimal value, String unit, Boolean guardPassed, String guardReason) {
 
-        /** HSMT ngắn: chưa đọc được ngưỡng. */
+        /** Yêu cầu đạt cổng, không có ngưỡng. */
         public ExtractedRequirement(String name, String condition, int page, String quote, String severity) {
             this(name, condition, page, quote, severity, null, null, null, null);
         }
+
+        /** Yêu cầu đạt cổng. */
+        public ExtractedRequirement(
+                String name, String condition, int page, String quote, String severity,
+                String metric, String op, BigDecimal value, String unit) {
+            this(name, condition, page, quote, severity, metric, op, value, unit, true, null);
+        }
     }
+
+    /** Câu trượt cổng chống bịa hoặc đọc từ trang scan: chỉ có tên, trang, câu trích và lý do. */
+    public record Unproven(String name, int page, String quote, String reason) {}
 
     /** Hợp đồng SCORE dùng snake_case, giống frontend đang đọc. */
     public record ScoreRow(
@@ -57,7 +67,16 @@ public class AiClient {
         }
     }
 
-    public record ExtractResult(AiMode mode, List<ExtractedRequirement> requirements) {}
+    public record ExtractResult(AiMode mode, List<ExtractedRequirement> requirements, List<Unproven> needsReview) {
+
+        public ExtractResult {
+            needsReview = needsReview == null ? List.of() : needsReview;
+        }
+
+        public ExtractResult(AiMode mode, List<ExtractedRequirement> requirements) {
+            this(mode, requirements, List.of());
+        }
+    }
 
     public record DraftResult(AiMode mode, String content, List<Source> citations) {}
 
