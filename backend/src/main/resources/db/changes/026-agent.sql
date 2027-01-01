@@ -6,6 +6,7 @@ create table agent_config (
     id uuid primary key,
     company_id uuid not null references company (id),
     department_id uuid not null references department (id),
+    name varchar(100) not null,
     icon varchar(30) not null,
     description varchar(1000) not null,
     actions varchar(200) not null,

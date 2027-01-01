@@ -28,6 +28,11 @@ public class DepartmentService {
         return departmentLogic.list(current.companyId()).stream().map(DepartmentService::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
+    public DepartmentResponse get(CurrentUser current, UUID id) {
+        return toResponse(departmentLogic.get(id, current.companyId()));
+    }
+
     public DepartmentResponse create(CurrentUser current, DepartmentRequest request) {
         return toResponse(departmentLogic.create(current.companyId(), request.name().strip()));
     }

@@ -31,14 +31,15 @@ public class AgentLogic {
                 .collect(Collectors.toMap(AgentConfig::getDepartmentId, config -> config.getProfile()));
     }
 
-    public AgentProfile defaults(String departmentCode) {
-        return AgentDefaults.of(departmentCode);
+
+    public AgentProfile profileOrDefault(Map<UUID, AgentProfile> saved, UUID departmentId, String code, String name) {
+        var profile = saved.get(departmentId);
+        return profile != null ? profile : AgentDefaults.of(code, name);
     }
 
-    public AgentProfile profile(UUID companyId, UUID departmentId, String departmentCode) {
-        return agentRepo.findByCompanyIdAndDepartmentId(companyId, departmentId)
-                .map(AgentConfig::getProfile)
-                .orElseGet(() -> AgentDefaults.of(departmentCode));
+    /** Sửa agent: Bid Manager sửa mọi agent, trưởng phòng chỉ sửa agent phòng mình. */
+    public boolean canEdit(boolean admin, boolean lead, UUID ownDepartment, UUID departmentId) {
+        return admin || lead && departmentId.equals(ownDepartment);
     }
 
     public void save(UUID companyId, UUID departmentId, AgentProfile profile) {

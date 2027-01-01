@@ -29,9 +29,9 @@ public final class AgentDefaults {
             "PROJECT", new Preset("calendar", "Tiến độ thực hiện và kế hoạch triển khai.",
                     List.of("A09"), List.of("FIND_LOSS_CASES", "ASK_DOCUMENT")));
 
-    public static AgentProfile of(String departmentCode) {
+    public static AgentProfile of(String departmentCode, String departmentName) {
         var preset = PRESETS.getOrDefault(departmentCode, OTHER);
-        return new AgentProfile(preset.icon(), preset.description(), preset.actions(),
+        return new AgentProfile("Agent " + departmentName, preset.icon(), preset.description(), preset.actions(),
                 List.of("CAPABILITY", "TENDER_DOCUMENT", "KNOWLEDGE"), preset.tools(), AgentCatalog.STEPS,
                 "", null, true);
     }

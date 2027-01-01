@@ -12,6 +12,7 @@ import java.util.UUID;
  */
 @Embeddable
 public record AgentProfile(
+        String name,
         String icon,
         String description,
         @Convert(converter = StringListConverter.class) List<String> actions,

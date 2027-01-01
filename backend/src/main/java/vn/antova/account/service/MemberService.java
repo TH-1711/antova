@@ -34,6 +34,11 @@ public class MemberService {
     }
 
     @Transactional(readOnly = true)
+    public MemberResponse get(CurrentUser current, UUID id) {
+        return toResponse(memberLogic.get(id, current.companyId()));
+    }
+
+    @Transactional(readOnly = true)
     public List<MemberResponse> list(CurrentUser current) {
         return memberLogic.list(current.companyId()).stream().map(MemberService::toResponse).toList();
     }
