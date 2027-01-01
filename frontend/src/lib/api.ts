@@ -47,11 +47,15 @@ export type AiRun = {
 
 export type ExtractionStep = 'QUEUED' | 'READING' | 'SAVING' | 'DONE' | 'FAILED';
 
+export type DocumentChange = { label: string; page: number; status: 'ADDED' | 'CHANGED' | 'REMOVED' };
+
 export type Extraction = AiRun & {
   tenderId: string;
   requirements: Requirement[];
   step: ExtractionStep;
   percent: number;
+  /** Mục HSMT khác bản trích trước. null khi lần này đọc cả HSMT. */
+  changes: DocumentChange[] | null;
 };
 
 /** Màn hình chỉ dùng lần trích xong mới nhất. Danh sách xếp mới nhất trước. */

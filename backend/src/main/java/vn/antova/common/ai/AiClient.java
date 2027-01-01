@@ -106,6 +106,13 @@ public class AiClient {
     /** Chỉ giữ các số backend lưu lại, phần còn lại của response bỏ qua. */
     public record IndexResult(Integer clauses, Integer links) {}
 
+    public record ChangedPage(int page, String text) {}
+
+    public record ChangedPart(String label, int page, String status) {}
+
+    /** keptPages theo thứ tự quotes đã gửi: số trang mới, hoặc null khi phần đó đã đổi. */
+    public record DiffResult(List<ChangedPart> changes, List<ChangedPage> changedPages, List<Integer> keptPages) {}
+
     private record ErrorBody(Object detail) {}
 
     private final RestClient http;
@@ -123,6 +130,17 @@ public class AiClient {
     public ExtractResult extractRequirements(String tenderCode, List<?> pages) {
         return post("/v1/requirement-extractions", Map.of("tenderCode", tenderCode, "pages", pages),
                 ExtractResult.class);
+    }
+
+    /** pages chỉ là các mục đã đổi của bản HSMT sửa đổi. */
+    public ExtractResult extractChanged(String tenderCode, List<?> pages) {
+        return post("/v1/requirement-extractions",
+                Map.of("tenderCode", tenderCode, "pages", pages, "partial", true), ExtractResult.class);
+    }
+
+    public DiffResult diffDocument(List<?> before, List<?> after, List<String> quotes) {
+        return post("/v1/document-diffs", Map.of("before", before, "after", after, "quotes", quotes),
+                DiffResult.class);
     }
 
     public DraftResult writeDraft(String kind, Object context, List<?> lossCases) {

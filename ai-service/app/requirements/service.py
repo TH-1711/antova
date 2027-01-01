@@ -10,7 +10,7 @@ def extract(request: ExtractionRequest, llm: Llm | None) -> ExtractionResult:
         return ExtractionResult(mode="MOCK", requirements=_as_result(mock.requirements(request.tender_code)))
     if not request.pages:
         raise MissingDocument("Chưa có nội dung HSMT. Nạp HSMT cho gói thầu rồi trích lại.")
-    return extract_document(request.pages, llm)
+    return extract_document(request.pages, llm, request.partial)
 
 
 def _as_result(requirements: list[Requirement]) -> list[ExtractedRequirement]:

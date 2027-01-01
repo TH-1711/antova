@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** step là QUEUED, READING, SAVING, DONE hoặc FAILED. aiMode trống khi chưa xong. failureReason trống khi không có lời giải thích cụ thể. */
+/** changes trống khi lần trích đọc cả HSMT. step là QUEUED, READING, SAVING, DONE hoặc FAILED. aiMode trống khi chưa xong. failureReason trống khi không có lời giải thích cụ thể. */
 public record ExtractionResponse(
         UUID id,
         UUID tenderId,
@@ -14,4 +14,5 @@ public record ExtractionResponse(
         Instant createdAt,
         List<RequirementResponse> requirements,
         String step,
-        int percent) {}
+        int percent,
+        List<DocumentChange> changes) {}

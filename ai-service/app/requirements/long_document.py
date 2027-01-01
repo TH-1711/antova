@@ -30,19 +30,21 @@ DEADLINE_SECONDS = 55
 RETRY_UNTIL_SECONDS = 35
 
 
-def extract_document(pages: list[Page], llm: Llm) -> ExtractionResult:
+def extract_document(pages: list[Page], llm: Llm, partial: bool = False) -> ExtractionResult:
+    """partial: pages are the changed clauses of an amendment. They have no chapters and may hold no requirement."""
     tidy = tidy_pages(pages)
-    sections = _sections(tidy)
+    sections = split_plain("HSMT", tidy, SECTION_CHARS) if partial else _sections(tidy)
     numbers = {page.page for section in sections for page in section.pages}
     evidence = Evidence([page for page in tidy if page.page in numbers])
     items = _read_all(sections, evidence, llm)
     # Merged apart, so a sign misread on a scan never changes a requirement from a text page.
     from_text, from_scan = split_scanned(items, pages, lambda item: item.criterion.page)
-    if not items:
+    if not items and not partial:
         raise ModelError("AI không tìm thấy yêu cầu nào trong HSMT đã nạp. Kiểm tra lại nội dung.")
     result = _to_result(merge(from_text, evidence), evidence)
     result.needs_review += for_review(merge(from_scan, evidence))
-    result.not_found = _not_found(items)
+    if not partial:
+        result.not_found = _not_found(items)
     return result
 
 

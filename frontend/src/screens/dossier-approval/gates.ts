@@ -10,9 +10,9 @@ import {
 import type { Draft } from '@/lib/aiHub';
 import type { BidFile, SavedScore } from '@/lib/dossiersApi';
 
-/** Mã các yêu cầu chưa đạt, null khi hồ sơ chưa được chấm. */
+/** Mã các yêu cầu chưa đạt, null khi hồ sơ chưa được chấm hoặc điểm đã cũ. */
 export const unmetOf = (score: SavedScore | null) =>
-  score && score.results.filter((r) => r.status !== 'dat').map((r) => r.requirement_id);
+  score && !score.stale ? score.results.filter((r) => r.status !== 'dat').map((r) => r.requirement_id) : null;
 
 export const planGate = (approvals: Approvals, score: SavedScore | null) =>
   gateState(approvals[2], planFingerprint(unmetOf(score)));

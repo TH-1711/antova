@@ -69,7 +69,9 @@ public class DossierService {
         var rows = scoreLogic.checks(user.companyId(), bidId).stream()
                 .map(DossierService::toRow)
                 .toList();
-        return new SavedScoreResponse(tender.id().toString(), rows, score.getConclusion(), score.getScoredAt());
+        var stale = extractionService.readAgainAfter(user, tender.id(), score.getScoredAt());
+        return new SavedScoreResponse(
+                tender.id().toString(), rows, score.getConclusion(), score.getScoredAt(), stale);
     }
 
     @Transactional(readOnly = true)

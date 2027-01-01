@@ -53,6 +53,21 @@ public class Requirement {
         this.severity = severity;
     }
 
+    /** Bản chép cho lần trích mới, giữ cả phần người dùng đã sửa và xác nhận. */
+    public Requirement carryTo(UUID newExtractionId, int newPage) {
+        // 0: dịch vụ AI không định vị được câu trích, nên giữ số trang đang có.
+        var page = newPage == 0 ? pageNumber : newPage;
+        var copy = new Requirement(newExtractionId, name, condition, page, quote, severity);
+        copy.confirmed = confirmed;
+        copy.edited = edited;
+        copy.originalName = originalName;
+        copy.originalCondition = originalCondition;
+        copy.measure(metric, op, thresholdValue, thresholdUnit);
+        copy.guardPassed = guardPassed;
+        copy.guardReason = guardReason;
+        return copy;
+    }
+
     /** Trượt cổng chống bịa: câu trích hoặc ngưỡng chưa được chứng minh. */
     public void rejectByGuard(String reason) {
         this.guardPassed = false;

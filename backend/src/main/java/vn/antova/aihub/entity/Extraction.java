@@ -44,6 +44,12 @@ public class Extraction {
     /** Lần đổi bước cuối. Lâu không đổi nghĩa là job đã bỏ dở. */
     private Instant updatedAt;
 
+    /** HSMT dạng chữ lúc yêu cầu trích, để lần sau so xem mục nào đổi. */
+    private String sourceContent;
+
+    /** Các mục đã đổi, dạng JSON. Trống khi đọc cả HSMT. */
+    private String changes;
+
     protected Extraction() {}
 
     public Extraction(UUID companyId, UUID tenderId, Instant createdAt) {
@@ -54,6 +60,26 @@ public class Extraction {
         this.running = true;
         this.step = ExtractionStep.QUEUED;
         this.updatedAt = createdAt;
+    }
+
+    public void readFrom(String content) {
+        this.sourceContent = content;
+    }
+
+    public void amended(String changesJson) {
+        this.changes = changesJson;
+    }
+
+    public String getSourceContent() {
+        return sourceContent;
+    }
+
+    public String getChanges() {
+        return changes;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 
     public void done(AiMode mode) {

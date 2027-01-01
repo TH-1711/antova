@@ -10,6 +10,7 @@ import { formatDateTime } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
 import { GateTag } from './GateTag';
 import { planGate, unmetOf } from './gates';
+import type { SavedScore } from '@/lib/dossiersApi';
 import type { ApprovalData } from './useApprovalData';
 
 export function PlanGate({ bid, data }: { bid: Bid; data: ApprovalData }) {
@@ -39,11 +40,13 @@ export function PlanGate({ bid, data }: { bid: Bid; data: ApprovalData }) {
   );
 }
 
-function UnmetCount({ unmet, tenderId }: { unmet: string[] | null; tenderId: string }) {
+function UnmetCount({ unmet, score, tenderId }: { unmet: string[] | null; score: SavedScore | null; tenderId: string }) {
   if (unmet === null) {
     return (
       <p>
-        Hồ sơ chưa được chấm, nên chưa biết còn yêu cầu nào chưa đạt.{' '}
+        {score?.stale
+          ? 'Yêu cầu đã được trích lại sau lần chấm, nên điểm đã cũ.'
+          : 'Hồ sơ chưa được chấm, nên chưa biết còn yêu cầu nào chưa đạt.'}{' '}
         <Link to={`/tenders/${tenderId}/dossier`} className="text-primary inline-flex min-h-11 items-center underline">
           Chấm ở Bảng hồ sơ
         </Link>
@@ -72,7 +75,7 @@ function PlanStatus({ bid, data }: { bid: Bid; data: ApprovalData }) {
 
   return (
     <>
-      <UnmetCount unmet={unmet} tenderId={bid.tender.id} />
+      <UnmetCount unmet={unmet} score={score} tenderId={bid.tender.id} />
       {!bid.dossierLocked && (
         <div ref={status} tabIndex={-1}>
           <GateTag state={state} />

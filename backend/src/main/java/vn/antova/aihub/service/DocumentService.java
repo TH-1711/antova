@@ -68,6 +68,12 @@ public class DocumentService {
         return documentLogic.pages(user.companyId(), tenderId);
     }
 
+    /** Nội dung gốc, dấu ngắt trang còn nguyên. */
+    @Transactional(readOnly = true)
+    public String content(CurrentUser user, UUID tenderId) {
+        return documentLogic.find(user.companyId(), tenderId).map(TenderDocument::getContent).orElse(null);
+    }
+
     private DocumentResponse toResponse(TenderDocument d) {
         var status = documentLogic.indexStatusOf(d);
         return new DocumentResponse(

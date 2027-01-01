@@ -7,6 +7,7 @@ import { GuardTag } from '@/components/GuardTag';
 import { Panel } from '@/components/Panel';
 import { Tag } from '@/components/Tag';
 import type { Extraction, Requirement } from '@/lib/api';
+import { ChangedParts } from './ChangedParts';
 import { ExtractionSummary } from './ExtractionSummary';
 import { PreliminaryScore } from './PreliminaryScore';
 import { ReadingBar } from './ReadingBar';
@@ -70,6 +71,7 @@ export function RequirementsPanel({ tenderId }: { tenderId: string }) {
             description="AI sẽ trích từng yêu cầu kèm số trang và câu trích để bạn kiểm tra lại."
           />
         )}
+        <ChangedParts latest={latest} />
         {reviewable && <ExtractionSummary tenderId={tenderId} requirements={found} />}
         <PreliminaryScore tenderId={tenderId} requirements={found} />
         <RequirementTable latest={latest} />

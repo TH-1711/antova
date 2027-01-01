@@ -7,7 +7,8 @@ export type BidFile = { id: string; fileName: string; contentType: string; sizeB
 const bidPath = (bidId: string) => `/bids/${encodeURIComponent(bidId)}`;
 const filePath = (bidId: string, fileId: string) => `${bidPath(bidId)}/files/${encodeURIComponent(fileId)}`;
 
-export type SavedScore = Score & { scoredAt: string };
+/** stale: yêu cầu đã được trích lại sau lúc chấm. */
+export type SavedScore = Score & { scoredAt: string; stale: boolean };
 
 /** Giai đoạn và file của một hồ sơ. Hồ sơ là một gói đang dự thầu. */
 export const dossiersApi = {

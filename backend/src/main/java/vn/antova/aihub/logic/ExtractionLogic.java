@@ -8,11 +8,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import vn.antova.aihub.dto.ExtractionOutcome;
+import vn.antova.aihub.dto.PreviousReading;
 import vn.antova.aihub.dto.RequirementData;
 import vn.antova.aihub.entity.Extraction;
 import vn.antova.aihub.entity.ExtractionStatus;
@@ -43,11 +46,18 @@ public class ExtractionLogic {
                 companyId, tenderId, ExtractionStatus.PENDING, Instant.now().minus(STALE_AFTER));
     }
 
-    /** Hai request tới cùng lúc đều qua được findRunning, nên ràng buộc trong database mới là chốt chặn cuối. */
+    /** Lần trích không kèm HSMT: lần sau đọc lại cả bản. */
     public Extraction start(UUID companyId, UUID tenderId) {
+        return start(companyId, tenderId, null);
+    }
+
+    /** Hai request tới cùng lúc đều qua được findRunning, nên ràng buộc trong database mới là chốt chặn cuối. */
+    public Extraction start(UUID companyId, UUID tenderId, String content) {
         releaseStale(companyId, tenderId);
         try {
-            return extractionRepo.saveAndFlush(new Extraction(companyId, tenderId, Instant.now()));
+            var extraction = new Extraction(companyId, tenderId, Instant.now());
+            extraction.readFrom(content);
+            return extractionRepo.saveAndFlush(extraction);
         } catch (DataIntegrityViolationException e) {
             throw new ApiException(HttpStatus.CONFLICT, "extraction_running",
                     "AI đang đọc HSMT của gói này. Tải lại trang để xem kết quả.");
@@ -79,8 +89,7 @@ public class ExtractionLogic {
      * nằm ở đây, nên không vào soạn nháp, hỏi đáp, quét rủi ro hay chấm. Rỗng khi chưa trích lần nào.
      */
     public List<Requirement> latestRequirements(UUID companyId, UUID tenderId) {
-        return extractionRepo.findFirstByCompanyIdAndTenderIdAndStatusOrderByCreatedAtDesc(
-                        companyId, tenderId, ExtractionStatus.DONE)
+        return latestDone(companyId, tenderId)
                 .map(e -> requirementRepo.findByExtractionIdInOrderByPageNumberAscNameAsc(List.of(e.getId())).stream()
                         .filter(Requirement::isUsable)
                         .toList())
@@ -94,17 +103,53 @@ public class ExtractionLogic {
     }
 
     /** Chỉ giữ yêu cầu có đủ số trang và câu trích. Có câu nào thiếu căn cứ thì cả lần trích là lỗi. */
-    public void complete(UUID extractionId, AiMode mode, List<RequirementData> items) {
+    public void complete(UUID extractionId, ExtractionOutcome outcome, String changesJson) {
         var extraction = byId(extractionId);
         if (extraction.getStatus() != ExtractionStatus.PENDING) {
             return;
         }
+        var items = outcome.items();
         if (!items.stream().allMatch(ExtractionLogic::hasSource)) {
             extraction.fail("AI trả kết quả thiếu số trang hoặc câu trích.");
             return;
         }
-        requirementRepo.saveAll(items.stream().map(r -> toRequirement(extractionId, r)).toList());
-        extraction.done(mode);
+        var kept = carried(extractionId, outcome.kept());
+        var known = kept.stream().map(r -> r.getName() + "\n" + r.getQuote()).collect(Collectors.toSet());
+        var fresh = items.stream().filter(r -> !known.contains(r.name() + "\n" + r.quote()));
+        requirementRepo.saveAll(Stream.concat(kept.stream(), fresh.map(r -> toRequirement(extractionId, r))).toList());
+        extraction.amended(changesJson);
+        extraction.done(outcome.mode());
+    }
+
+    /** Chép lúc lưu, để xác nhận người dùng vừa bấm trong lúc AI đọc cũng được giữ. */
+    private List<Requirement> carried(UUID extractionId, Map<UUID, Integer> kept) {
+        return requirementRepo.findByIdIn(kept.keySet()).stream()
+                .map(r -> r.carryTo(extractionId, kept.get(r.getId())))
+                .toList();
+    }
+
+    /** Lần trích xong gần nhất còn lưu HSMT đã đọc. Trống thì phải đọc cả HSMT. */
+    public Optional<PreviousReading> previousReading(UUID companyId, UUID tenderId) {
+        return latestDone(companyId, tenderId)
+                .filter(e -> e.getSourceContent() != null)
+                .map(e -> {
+                    var old = requirementRepo.findByExtractionIdInOrderByPageNumberAscNameAsc(List.of(e.getId()));
+                    return new PreviousReading(
+                            DocumentLogic.splitPages(e.getSourceContent()),
+                            old.stream().map(Requirement::getId).toList(),
+                            old.stream().map(Requirement::getQuote).toList(),
+                            e.getAiMode());
+                });
+    }
+
+    /** Yêu cầu đã được trích xong lại sau thời điểm này. */
+    public boolean readAgainAfter(UUID companyId, UUID tenderId, Instant moment) {
+        return latestDone(companyId, tenderId).map(e -> e.getUpdatedAt().isAfter(moment)).orElse(false);
+    }
+
+    private Optional<Extraction> latestDone(UUID companyId, UUID tenderId) {
+        return extractionRepo.findFirstByCompanyIdAndTenderIdAndStatusOrderByCreatedAtDesc(
+                companyId, tenderId, ExtractionStatus.DONE);
     }
 
     private static Requirement toRequirement(UUID extractionId, RequirementData r) {
