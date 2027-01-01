@@ -13,10 +13,11 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app.config import SmartReaderKeys, load_smart_reader_keys
+from app.config import SmartReaderKeys, load_smart_reader_keys, load_smartbot_keys
+from app.clients.smart_reader import UPLOAD, SmartReaderClient
 from app.etl import ocr, smart_reader
 from app.etl.html_table import table_rows
-from app.etl.smart_reader import PLACEHOLDER, SmartReader
+from app.etl.smart_reader import PLACEHOLDER
 from app.main import app
 from app.router.document_router import get_smart_reader
 from tests.pdf import text, write_pdf
@@ -57,7 +58,7 @@ class FakeVnpt:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.headers.append(request.headers)
-        if request.url.path == smart_reader.UPLOAD:
+        if request.url.path == UPLOAD:
             pdf = re.search(rb"%PDF-.*%%EOF", request.read(), re.DOTALL)
             labels = _labels(pdf[0])
             count = len(labels)
@@ -72,7 +73,7 @@ class FakeVnpt:
 def vnpt(client: TestClient):
     def install(reply: Reply) -> FakeVnpt:
         fake = FakeVnpt(reply)
-        reader = SmartReader(KEYS, transport=httpx.MockTransport(fake))
+        reader = SmartReaderClient(KEYS, transport=httpx.MockTransport(fake))
         app.dependency_overrides[get_smart_reader] = lambda: reader
         return fake
 
@@ -212,3 +213,13 @@ def test_table_cells_keep_their_column_and_signs() -> None:
                       "<tr><td colspan=2><Nhà thầu> ký</td></tr></table>") == [
         ["a", "b"], ["", "x<201 & y>5"], ["<Nhà thầu> ký", ""],
     ]
+
+
+def test_table_row_that_starts_before_a_cell_was_closed() -> None:
+    assert table_rows("<table><tr><td>a<tr><td>b</td></tr></table>") == [["a"], ["b"]]
+
+
+def test_smartbot_and_smart_reader_keys_are_cleaned_the_same_way() -> None:
+    env = {f"ANTOVA_VNPT_SMARTBOT_{name}": '"Bearer abc"' for name in ("ACCESS_TOKEN", "TOKEN_ID", "TOKEN_KEY", "BOT_ID")}
+    keys = load_smartbot_keys(env)
+    assert (keys.access_token, keys.bot_id) == ("abc", "Bearer abc")

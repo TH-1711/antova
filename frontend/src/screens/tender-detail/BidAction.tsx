@@ -2,37 +2,70 @@ import { Link } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { Tag } from '@/components/Tag';
-import { BID_STATUS, bidApi } from '@/lib/bids';
+import { BID_STATUS, bidApi, type Bid } from '@/lib/bids';
+import { noGoApi } from '@/lib/matching';
 import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
 
-/** Đưa gói vào Quản lý dự thầu, hoặc cho biết gói đang ở bước nào. */
-export function BidAction({ tenderId }: { tenderId: string }) {
-  const { data, error, reload } = useQuery(tenderId, (signal) => bidApi.ofTender(tenderId, signal));
-  const { pending, error: saveError, run } = useAction();
-  const bid = data?.[0];
+function BidState({ bid }: { bid: Bid }) {
+  return (
+    <p className="flex flex-wrap items-center gap-3">
+      <Tag tone={BID_STATUS[bid.status].tone}>{BID_STATUS[bid.status].label}</Tag>
+      <Link to={`/ai-hub?bid=${bid.id}`} className="text-primary inline-flex min-h-11 items-center font-semibold hover:underline">
+        Soạn hồ sơ
+      </Link>
+    </p>
+  );
+}
 
-  async function save() {
-    if (await run(() => bidApi.create(tenderId))) reload();
+type ChoiceProps = { noGo: boolean; pending: boolean; onGo: () => void; onNoGo: (value: boolean) => void };
+
+/** GO đưa gói vào dự thầu. NO GO mới là dữ liệu mẫu và đổi lại được. */
+function Choice({ noGo, pending, onGo, onNoGo }: ChoiceProps) {
+  if (noGo) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <Tag tone="danger">NO GO</Tag>
+        <Tag tone="warning">Dữ liệu mẫu</Tag>
+        <Button onClick={() => onNoGo(false)}>Bỏ NO GO</Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap gap-3">
+      <Button variant="primary" busy={pending} busyLabel="Đang xử lý…" onClick={onGo}>
+        GO: Thêm vào dự thầu
+      </Button>
+      <Button disabled={pending} onClick={() => onNoGo(true)}>
+        NO GO: Bỏ qua gói
+      </Button>
+    </div>
+  );
+}
+
+/** Quyết định GO hay NO GO, hoặc cho biết gói đang ở bước dự thầu nào. */
+export function BidAction({ tenderId }: { tenderId: string }) {
+  const { data, error, reload } = useQuery(tenderId, async (signal) => {
+    const [bids, noGo] = await Promise.all([bidApi.ofTender(tenderId, signal), noGoApi.has(tenderId)]);
+    return { bid: bids[0], noGo };
+  });
+  const { pending, error: saveError, run } = useAction();
+
+  async function act(action: () => Promise<unknown>) {
+    if (await run(action)) reload();
   }
 
   if (error) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
   if (!data) return null;
-  if (bid) {
-    return (
-      <p className="flex flex-wrap items-center gap-3">
-        <Tag tone={BID_STATUS[bid.status].tone}>{BID_STATUS[bid.status].label}</Tag>
-        <Link to={`/ai-hub?bid=${bid.id}`} className="text-primary inline-flex min-h-11 items-center font-semibold hover:underline">
-          Soạn hồ sơ
-        </Link>
-      </p>
-    );
-  }
+  if (data.bid) return <BidState bid={data.bid} />;
   return (
     <div className="grid gap-2">
-      <Button busy={pending} busyLabel="Đang thêm…" onClick={() => void save()}>
-        Thêm vào dự thầu
-      </Button>
+      <Choice
+        noGo={data.noGo}
+        pending={pending}
+        onGo={() => void act(() => bidApi.create(tenderId))}
+        onNoGo={(value) => void act(() => noGoApi.set(tenderId, value))}
+      />
       {saveError && <Alert>{saveError}</Alert>}
     </div>
   );

@@ -20,6 +20,7 @@ from langgraph.types import StateSnapshot
 from langsmith import tracing_context
 
 from app.agents.agent import Agent, Ask, Level, McpTool, RemoteTools, Task, tool_name
+from app.agents.worker import CheckDraft, build_worker, make_kit, to_json
 from app.core.text import text
 from app.drafts.agent import OWNED
 from app.llm.mock_llm import MockLlm
@@ -27,12 +28,11 @@ from app.model.problem import Problem, ProblemCode
 from app.model.run import (
     Answered, ReplyAction, RunError, RunErrorCode, TaskState, TaskStatus, TaskView, UserReply, Work,
 )
-from app.service.worker import CheckDraft, build_worker, make_kit, to_json
 from app.shared import BidContext, Capability, SourcedRequirement
 
 __all__ = [
     "Agent", "McpTool", "Task", "Team", "WorkLost", "check_agent", "check_reply", "check_work", "forget_task", "make_team",
-    "read_task", "reply_task", "run_task", "start_task",
+    "read_task", "reply_task", "run_task", "save_task", "start_task",
 ]
 
 
@@ -80,11 +80,14 @@ def check_work(team: Team, agent: str, work: Work) -> TaskState:
     return TaskState(agent=agent, context=context, notes=work.notes, input_problems=problems)
 
 
-def start_task(team: Team, thread_id: str, agent: str, work: Work) -> TaskView:
-    """Save a new task. No model call yet, that is run_task."""
-    state = to_json(check_work(team, agent, work).model_dump())
-    team.worker.update_state(_config(thread_id), state, as_node=START)
-    return read_task(team, thread_id)
+def start_task(team: Team, thread_id: str, agent: str, work: Work) -> None:
+    """Check and save a new task. No model call yet, that is run_task."""
+    save_task(team, thread_id, check_work(team, agent, work))
+
+
+def save_task(team: Team, thread_id: str, state: TaskState) -> None:
+    """Save a state that check_work returned, for a caller that checks every agent before it saves any."""
+    team.worker.update_state(_config(thread_id), to_json(state.model_dump()), as_node=START)
 
 
 def check_reply(team: Team, thread_id: str, reply: UserReply) -> TaskState:

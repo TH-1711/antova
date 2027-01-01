@@ -1,42 +1,14 @@
-import { Link } from 'react-router';
 import { Button } from '@/components/Button';
-import { DataTable, type Column } from '@/components/DataTable';
+import { DataTable } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
+import { LinkButton } from '@/components/LinkButton';
 import { Pagination } from '@/components/Pagination';
-import type { Page, Tender } from '@/lib/api';
-import { daysLeft, formatDateTime, formatMoney } from '@/lib/format';
-
-const COLUMNS: Column<Tender>[] = [
-  {
-    key: 'name',
-    header: 'Gói thầu',
-    cell: (t) => (
-      <>
-        <Link to={`/tenders/${t.id}`} className="text-primary font-semibold hover:underline">
-          {t.name}
-        </Link>
-        <p className="text-muted text-sm">{t.code}</p>
-      </>
-    ),
-  },
-  { key: 'investor', header: 'Chủ đầu tư', cell: (t) => t.investor },
-  { key: 'category', header: 'Lĩnh vực', cell: (t) => t.category },
-  { key: 'price', header: 'Giá gói', align: 'right', cell: (t) => formatMoney(t.estimatedPrice) },
-  {
-    key: 'closing',
-    header: 'Đóng thầu',
-    align: 'right',
-    cell: (t) => (
-      <>
-        {formatDateTime(t.closingAt)}
-        <p className="text-muted text-sm">{daysLeft(t.closingAt)}</p>
-      </>
-    ),
-  },
-];
+import type { MatchList, MatchView } from '@/lib/matching';
+import { columnsFor } from './columns';
 
 type Props = {
-  result: Page<Tender>;
+  result: MatchList;
+  view: MatchView;
   /** Đang tải bộ lọc mới: giữ bảng cũ và làm mờ. */
   loading: boolean;
   isFiltered: boolean;
@@ -44,19 +16,32 @@ type Props = {
   onClear: () => void;
 };
 
-export function TenderResults({ result: { data, meta }, loading, isFiltered, onPage, onClear }: Props) {
-  if (data.length === 0) {
-    return (
-      <EmptyState
-        title="Không có gói thầu phù hợp"
-        action={isFiltered && <Button onClick={onClear}>Xóa bộ lọc</Button>}
-      />
-    );
+function Empty({ view, isFiltered, onClear }: Pick<Props, 'view' | 'isFiltered' | 'onClear'>) {
+  if (isFiltered) {
+    return <EmptyState title="Không có gói thầu phù hợp" action={<Button onClick={onClear}>Xóa bộ lọc</Button>} />;
   }
+  if (view === 'rejected') return <EmptyState title="Không có gói nào bị loại" />;
+  return (
+    <EmptyState
+      title="Không có gói nào hợp khẩu vị"
+      description="Nới lĩnh vực, địa bàn hoặc khoảng giá để thấy thêm gói."
+      action={<LinkButton to="/taste-profile">Sửa khẩu vị</LinkButton>}
+    />
+  );
+}
+
+export function TenderResults({ result, view, loading, isFiltered, onPage, onClear }: Props) {
+  const { data, meta } = result;
   return (
     <div aria-busy={loading} className="aria-busy:opacity-60">
-      <DataTable caption="Danh sách gói thầu" columns={COLUMNS} rows={data} rowKey={(t) => t.id} />
-      <Pagination page={meta.page} totalPages={meta.totalPages} onChange={onPage} />
+      {data.length === 0 ? (
+        <Empty view={view} isFiltered={isFiltered} onClear={onClear} />
+      ) : (
+        <>
+          <DataTable caption="Danh sách gói thầu" columns={columnsFor(view)} rows={data} rowKey={(t) => t.id} />
+          <Pagination page={meta.page} totalPages={meta.totalPages} onChange={onPage} />
+        </>
+      )}
     </div>
   );
 }

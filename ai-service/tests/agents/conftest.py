@@ -49,10 +49,10 @@ def storage(request: pytest.FixtureRequest) -> Iterator[tuple[Any, Any]]:
 def open_service(storage: tuple[Any, Any]) -> Iterator[Any]:
     services = []
 
-    def open_one(model: Any, mode: Any = "MOCK") -> RunService:
+    def open_one(model: Any, mode: Any = "MOCK", moderator: Any = None) -> RunService:
         # A service in api mode needs the gateway: an agent has a tool of an MCP server.
         remote = law_tools() if mode == "API" else None
-        services.append(RunService(mode, {"fast": model, "smart": model}, *storage, remote))
+        services.append(RunService(mode, {"fast": model, "smart": model}, *storage, moderator, remote))
         return services[-1]
 
     yield open_one

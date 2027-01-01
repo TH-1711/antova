@@ -10,6 +10,11 @@ public enum BidStatus {
     WON,
     LOST;
 
+    /** Đã nộp thì hồ sơ khóa: file và kết quả chấm giữ nguyên. Lùi về đang soạn thì mở lại. */
+    public boolean locksDossier() {
+        return this == SUBMITTED || this == WON || this == LOST;
+    }
+
     /** Các bước được chuyển tới. Luôn có đường lùi một bước để sửa khi bấm nhầm. */
     public List<BidStatus> next() {
         return switch (this) {

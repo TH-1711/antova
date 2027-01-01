@@ -17,30 +17,7 @@ export type Score = {
   results: ScoreResult[];
   conclusion: Exclude<Conclusion, 'cho_xac_nhan'>;
 };
-export type Extract = {
-  dossier_id: string;
-  requirements: { id: string; label: string; condition: string; quote: string; page: number; confirmed: true }[];
-  facts: unknown[];
-};
 export type TodoItem = { requirement: Requirement; result: CheckResult; label: string; fatal: boolean };
-
-/** Đầu vào của API chấm. Chỉ gửi yêu cầu đã xác nhận, facts còn rỗng vì chưa đọc file. */
-export function buildExtract(tenderId: string, requirements: Requirement[]): Extract {
-  return {
-    dossier_id: tenderId,
-    requirements: requirements
-      .filter((r) => r.confirmed)
-      .map(({ id, name, condition, quote, page }) => ({
-        id,
-        label: name,
-        condition,
-        quote,
-        page,
-        confirmed: true,
-      })),
-    facts: [],
-  };
-}
 
 const unscored = ({ id, page }: Requirement): ScoreResult => ({
   requirement_id: id,
@@ -56,7 +33,7 @@ export function rowsFromScore(requirements: Requirement[], score: Score): CheckR
   return requirements.map((requirement) => ({
     requirement,
     result: requirement.confirmed
-      ? { ...(byId.get(requirement.id) ?? unscored(requirement)), company_value: null }
+      ? (byId.get(requirement.id) ?? unscored(requirement))
       : null,
   }));
 }
@@ -125,17 +102,4 @@ export function readScore(body: unknown): Score {
     throw new Error('Bộ chấm trả dữ liệu không đúng mẫu.');
   }
   return score as Score;
-}
-
-/** null khi máy chủ chưa có API chấm. Lỗi khác vẫn ném ra cho màn hình báo. */
-export async function scoreOrNull(
-  extract: Extract,
-  post: (extract: Extract) => Promise<Score>,
-): Promise<Score | null> {
-  try {
-    return await post(extract);
-  } catch (e) {
-    if ((e as { code?: unknown } | null)?.code === 'not_found') return null;
-    throw e;
-  }
 }

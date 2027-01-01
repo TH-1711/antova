@@ -7,8 +7,10 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.antova.company.service.TasteProfileService;
 import vn.antova.forecast.dto.TenderResponse;
 import vn.antova.forecast.entity.Tender;
+import vn.antova.forecast.logic.TasteFilterLogic;
 import vn.antova.forecast.logic.TenderLogic;
 
 @Service
@@ -16,13 +18,21 @@ import vn.antova.forecast.logic.TenderLogic;
 public class TenderService {
 
     private final TenderLogic tenderLogic;
+    private final TasteFilterLogic tasteFilterLogic;
+    private final TasteProfileService tasteProfileService;
 
-    public TenderService(TenderLogic tenderLogic) {
+    public TenderService(
+            TenderLogic tenderLogic, TasteFilterLogic tasteFilterLogic, TasteProfileService tasteProfileService) {
         this.tenderLogic = tenderLogic;
+        this.tasteFilterLogic = tasteFilterLogic;
+        this.tasteProfileService = tasteProfileService;
     }
 
-    public Page<TenderResponse> search(String keyword, String category, int page, int perPage) {
-        return tenderLogic.search(keyword, category, page, perPage).map(TenderService::toResponse);
+    /** Chỉ những gói qua được lọc cứng theo khẩu vị của công ty. */
+    public Page<TenderResponse> search(UUID companyId, String keyword, String category, int page, int perPage) {
+        var criteria = tasteFilterLogic.criteria(tasteProfileService.get(companyId));
+        return tenderLogic.searchAccepted(keyword, category, criteria, page, perPage)
+                .map(TenderService::toResponse);
     }
 
     public TenderResponse get(UUID id) {

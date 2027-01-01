@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from app.model.score import CheckResult, Condition, Conclusion, FilePage, Reason
+from app.model.score import CheckedReading, CheckResult, Condition, Conclusion, FilePage, Reading, Reason
 from app.service.company_reading import read_company
 from app.service.scoring import score
 from tests.conftest import FakeLlm
@@ -120,3 +120,16 @@ def test_doubtful_requirement_is_not_scored_and_not_asked() -> None:
 
 def test_no_requirement_is_not_ready() -> None:
     assert score([], {}).conclusion == Conclusion.INCOMPLETE
+
+
+def test_a_number_given_for_a_requirement_without_one_is_not_two_files_that_disagree() -> None:
+    content = "Tiến độ cung cấp hàng hóa: 30 ngày, có bản scan kèm theo"
+    row = check(words_only(), [page(content)], reading(content, 30, conditionId="R06"))
+    assert (row.status, row.reason_code) == ("chua_ro", Reason.NOT_PROVEN)
+    assert "khác nhau" not in row.reason
+
+
+def test_readings_without_a_number_never_pass_a_measured_requirement() -> None:
+    usable = CheckedReading(reading=Reading.model_validate(reading("Hiệu lực của bảo lãnh: 120 ngày", None)))
+    [row] = score([days()], {"R02": [usable]}).results
+    assert (row.status, row.reason_code) == ("chua_ro", Reason.NOT_PROVEN)

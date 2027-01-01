@@ -10,11 +10,13 @@
   "score.OTHER_START": "Hồ sơ ghi {found} nhưng tính từ {start}, không phải mốc HSMT dùng.",
   "score.BLANK_IN_TENDER": "HSMT để trống con số này, tra E-TBMT.",
   "score.REQUIREMENT_DOUBTFUL": "Yêu cầu này chưa chắc đúng, đọc lại trang gốc của HSMT trước khi chấm.",
+  "score.NOT_COMPARABLE": "Yêu cầu này chưa có ngưỡng và chỉ số tương ứng để so tự động, cần người xem.",
+  "score.NO_FACT": "Kho năng lực chưa có chỉ số đã xác nhận cho yêu cầu này.",
+  "score.FACT_EXPIRED": "Chỉ số trong kho năng lực đã hết hạn.",
+  "score.FACTS_DISAGREE": "Các mục trong kho năng lực cho kết quả khác nhau: {found}, yêu cầu {wanted}.",
+  "score.MISSING_DOCS": "Hồ sơ ghi {found}, đủ so với {wanted} nhưng còn thiếu giấy chứng minh.",
   "reading.UNKNOWN_FILE": "Không có file {file} trong hồ sơ.",
   "reading.VALUE_NOT_IN_QUOTE": "Con số {value} không có trong câu trích.",
   "reading.VALUE_MISSING": "Không đọc được con số.",
-  "WORDS_FOREIGN_MONEY": "usd|eur|jpy|cny|đô la|đô la mỹ|euro|yên|nhân dân tệ",
-  "WORDS_COUNTED_FROM": "kể từ",
-  "WORDS_CLOSING": "đóng thầu",
-  "WORDS_TENDER_CODE": "ib\\d{10}"
+  "reading.VERDICT_MISSING": "Không đọc được giấy tờ đã đáp ứng hay chưa."
 }

@@ -15,6 +15,7 @@ from app.mcp.law_server import LAWS_SERVER, law_server
 from app.mcp.server import local_client
 from app.model.run import RunView, StartRun, Work
 from app.reviews.schemas import ReviewTask
+from app.service.moderation import ModerationOutput
 from app.service.run_service import RunService
 
 BLOCKER = {"level": "BLOCKER", "text": "Say which contract", "page": 22}
@@ -72,6 +73,19 @@ class StubbornLlm(RecordingLlm):
     def ask(self, instructions: str, data: Any, output: Any) -> Any:
         answer = super().ask(instructions, data, output)
         return output.model_validate({"issues": [BLOCKER]}) if isinstance(data, ReviewTask) else answer
+
+
+class Moderator:
+    """Stands in for the model that reads the tender pages. Answers with the findings it was given, or fails."""
+
+    def __init__(self, *findings: dict[str, Any], error: Exception | None = None) -> None:
+        self.findings, self.error, self.asked = list(findings), error, []
+
+    def ask(self, instructions: str, data: Any, output: Any) -> Any:
+        self.asked.append((instructions, data))
+        if self.error:
+            raise self.error
+        return ModerationOutput.model_validate({"findings": self.findings})
 
 
 def wait_idle(service: RunService, run_id: UUID, company_id: UUID) -> RunView:

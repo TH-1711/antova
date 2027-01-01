@@ -49,7 +49,7 @@ def _offices(storage: Storage) -> Iterator[OpenOffice]:
     def open_one(model: Any, mode: Any = "MOCK") -> Office:
         # A service in api mode needs the gateway: an agent has a tool of an MCP server.
         remote = law_tools() if mode == "API" else None
-        offices.append(Office(RunService(mode, {"fast": model, "smart": model}, *storage, remote)))
+        offices.append(Office(RunService(mode, {"fast": model, "smart": model}, *storage, remote=remote)))
         return offices[-1]
 
     yield open_one

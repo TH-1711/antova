@@ -1,14 +1,12 @@
 """Kiểm tra request gửi tới Claude và cách đọc trả lời, không ra mạng."""
 
 import json
-import subprocess
 
 import httpx
 import pytest
 
 from app.config import Settings, load_settings
 from app.errors import ModelError, ModelTimeout
-from app.llm.claude_cli import ClaudeCliLlm
 from app.llm.client import ClaudeLlm, LlmCall
 from app.llm.json_reply import BadReply, parse
 from app.llm.masking import mask
@@ -39,6 +37,7 @@ def test_request_is_masked_and_structured() -> None:
     body = json.loads(seen[0].content)
     assert seen[0].headers["x-api-key"] == "khoa-gia"
     assert "0912" not in body["messages"][0]["content"]
+    assert body["model"] == "claude-sonnet-5-6"
     assert body["output_config"]["format"]["type"] == "json_schema"
 
 
@@ -116,32 +115,3 @@ def test_bad_json_names_the_field_but_not_its_content() -> None:
         parse('{"requirements": [{"name": "Tên mật"}]}', ExtractionOutput)
     assert "requirements.0.quote" in str(error.value)
     assert "Tên mật" not in str(error.value)
-
-
-def run_cli(monkeypatch: pytest.MonkeyPatch, *replies: dict) -> list[dict]:
-    """Thay lệnh claude thật bằng các câu trả lời dặn trước."""
-    seen, queue = [], list(replies)
-
-    def fake_run(command: list[str], **options: object) -> subprocess.CompletedProcess:
-        seen.append({"command": command, "input": options["input"]})
-        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(queue.pop(0)), stderr="")
-
-    monkeypatch.setattr(subprocess, "run", fake_run)
-    return seen
-
-
-def test_cli_masks_data_and_asks_again_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[LlmCall] = []
-    usage = {"input_tokens": 2, "cache_read_input_tokens": 100, "output_tokens": 5}
-    seen = run_cli(monkeypatch, {"result": "Xin lỗi", "usage": usage},
-                   {"result": '{"requirements": []}', "usage": usage})
-    assert ClaudeCliLlm("m", calls.append).ask("Trích", DATA, ExtractionOutput).requirements == []
-    assert "0912" not in seen[0]["input"]
-    assert "sai mẫu" in seen[1]["command"][-1]
-    assert [call.input_tokens for call in calls] == [102, 102]
-
-
-def test_cli_login_error_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
-    run_cli(monkeypatch, {"is_error": True, "result": "Failed to authenticate"})
-    with pytest.raises(ModelError, match="đăng nhập"):
-        ClaudeCliLlm("m").ask("Trích", DATA, ExtractionOutput)

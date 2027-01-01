@@ -15,13 +15,13 @@ from typing import Any
 
 import httpx
 
-from app.config import DEFAULT_MODEL, load_settings, read_env
+from app.config import load_settings, load_smartbot_keys, read_env
 from app.errors import AiError
 from app.etl import docling_reader, reader
 from app.etl.evidence import Evidence
 from app.etl.sections import Section, split_sections
-from app.llm.claude_cli import ClaudeCliLlm
 from app.llm.client import ClaudeLlm, Llm, LlmCall
+from app.llm.smartbot import SmartBotLlm
 from app.pipeline.cache import CachedLlm
 from app.requirements.criteria import CheckedCriterion, Requirement
 from app.requirements.extraction import extract_section
@@ -33,6 +33,9 @@ LOG = logging.getLogger(__name__)
 # Chạy ngoài luồng của backend nên chờ được lâu hơn mức 45 giây của endpoint.
 TIMEOUT = httpx.Timeout(300, connect=10)
 WORKERS = 3
+# SmartBot gọi lại tối đa ba lần trong mức này. Một phần của HSMT thường mất 3 tới 14 giây.
+SMARTBOT_SECONDS = 120
+LLMS = ("api", "smartbot")
 
 READERS: dict[str, Callable[[Path], list[Page]]] = {
     "pdfplumber": reader.read_pages,
@@ -116,11 +119,11 @@ def _usage(calls: list[LlmCall]) -> dict[str, float]:
 
 
 def choose_llm(kind: str) -> tuple[str, LlmFactory]:
+    """Lệnh này luôn gọi mô hình thật, bất kể chế độ của dịch vụ."""
     env = read_env()
-    if kind == "claude-cli":
-        model = env.get("ANTOVA_LLM_MODEL") or DEFAULT_MODEL
-        return model, lambda on_call: ClaudeCliLlm(model, on_call)
-    # Lệnh này luôn gọi mô hình thật, bất kể chế độ của dịch vụ.
+    if kind == "smartbot":
+        keys = load_smartbot_keys(env)
+        return SmartBotLlm.name, lambda on_call: SmartBotLlm(keys, SMARTBOT_SECONDS, on_call=on_call)
     settings = load_settings({**env, "ANTOVA_AI_MODE": "api"})
     return settings.model, lambda on_call: ClaudeLlm(settings, timeout=TIMEOUT, on_call=on_call)
 
@@ -130,8 +133,8 @@ def main() -> int:
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--out", type=Path, help="Mặc định là thư mục output cạnh file PDF.")
     parser.add_argument("--reader", choices=READERS, default="pdfplumber")
-    parser.add_argument("--llm", choices=["api", "claude-cli"], default="api",
-                        help="api cần ANTOVA_LLM_API_KEY. claude-cli dùng lệnh claude đã đăng nhập trên máy.")
+    parser.add_argument("--llm", choices=LLMS, default="api",
+                        help="api cần ANTOVA_LLM_API_KEY. smartbot cần bốn biến ANTOVA_VNPT_SMARTBOT_*.")
     args = parser.parse_args()
     out = args.out or args.pdf.parent / "output"
     logging.basicConfig(level=logging.WARNING, format="%(message)s")

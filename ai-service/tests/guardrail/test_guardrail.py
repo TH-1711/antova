@@ -1,8 +1,11 @@
 """The five attacks that must be stopped, and the ordinary text that must pass."""
 
+import inspect
+import re
+
 import pytest
 
-from app.core.text import text
+from app.core.text import TEXT, text
 from app.model.problem import Problem, ProblemCode
 from app.service.bid_price import find_bid_prices
 from app.service.guardrail import MAX_INPUT_CHARS, check_draft, check_input
@@ -114,3 +117,9 @@ def test_input_too_long() -> None:
 def test_every_problem_has_words() -> None:
     for code in ProblemCode:
         assert "{" not in text(code, detail="x", page=1)
+
+
+def test_every_gap_in_a_text_file_is_a_parameter_of_text() -> None:
+    parameters = set(inspect.signature(text).parameters) - {"code"}
+    for code, words in TEXT.items():
+        assert set(re.findall(r"\{(\w+)\}", words)) <= parameters, code

@@ -4,7 +4,8 @@ spring:
   datasource:
     url: ${ANTOVA_NEON_DB_URL:jdbc:postgresql://localhost:5434/antova}
     username: ${ANTOVA_NEON_DB_USER:antova}
-    password: ${ANTOVA_NEON_DB_PASSWORD}
+    # Không khai biến Neon thì dùng mật khẩu database ở máy, do npm run setup tạo trong .env.
+    password: ${ANTOVA_NEON_DB_PASSWORD:${ANTOVA_DB_PASSWORD}}
   jpa:
     open-in-view: false
     hibernate:
@@ -13,6 +14,11 @@ spring:
     change-log: classpath:db/changelog.yaml
     # Để trống thì Liquibase chạy mọi context, kể cả dữ liệu mẫu.
     contexts: prod
+  servlet:
+    multipart:
+      # Trùng với CapabilityFileLogic.MAX_BYTES. Request rộng hơn để chừa phần bao của multipart.
+      max-file-size: 10MB
+      max-request-size: 11MB
   threads:
     virtual:
       enabled: true
@@ -20,6 +26,9 @@ spring:
 server:
   address: 127.0.0.1
   port: 8085
+  tomcat:
+    # Đọc nốt phần thừa của file quá lớn để trình duyệt nhận được 413 thay vì bị ngắt kết nối.
+    max-swallow-size: 100MB
 
 antova:
   jwt:

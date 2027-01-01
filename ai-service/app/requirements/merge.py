@@ -15,7 +15,7 @@ ONCE_PER_TENDER: set[Metric] = {
     "vendor_authorization", "manufacturer_support_letter",
 }
 # Hai chỉ tiêu nói về cùng một giấy tờ nhưng HSMT có thể quy định hậu quả khác nhau.
-OVERLAPPING: list[tuple[Metric, Metric]] = [("vendor_authorization", "manufacturer_support_letter")]
+OVERLAPPING: frozenset[Metric] = frozenset({"vendor_authorization", "manufacturer_support_letter"})
 TIME_UNITS: set[Unit] = {"gio", "ngay", "thang", "nam"}
 
 
@@ -51,9 +51,7 @@ def _measure(criterion: Criterion) -> Hashable:
 def _key(item: CheckedCriterion) -> Hashable:
     criterion = item.criterion
     threshold = (item.check, criterion.op, criterion.value, criterion.unit)
-    if criterion.metric in ONCE_PER_TENDER:
-        return criterion.metric, *threshold
-    if criterion.value is not None and criterion.metric != "other":
+    if criterion.metric in ONCE_PER_TENDER or (criterion.value is not None and criterion.metric != "other"):
         return criterion.metric, *threshold
     return criterion.metric, *threshold, normalize(criterion.name)
 
@@ -87,9 +85,8 @@ def _sources(group: list[CheckedCriterion], evidence: Evidence) -> list[Citation
 def _flag_conflicts(requirements: list[Requirement]) -> None:
     usable = [item for item in requirements if item.check == "ok"]
     for left, right in combinations(usable, 2):
-        pair = (left.metric, right.metric)
         same = left.metric == right.metric and left.metric in ONCE_PER_TENDER and _differ(left, right)
-        if same or pair in OVERLAPPING or pair[::-1] in OVERLAPPING:
+        if same or {left.metric, right.metric} == OVERLAPPING:
             for item, other in ((left, right), (right, left)):
                 item.check, item.severity = "can_nguoi_xem", "can_lam_ro"
                 item.notes.append(f'Đối chiếu với "{other.name}" ở trang {other.sources[0].page}: có thể mâu thuẫn.')

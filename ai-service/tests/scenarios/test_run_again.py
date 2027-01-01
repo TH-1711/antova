@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 
 from app.errors import ModelError
-from app.service import worker
+from app.agents import worker
 from tests.scenarios.models import FakeLlm
 from tests.scenarios.office import ACCEPTED, ALL, Desk, bid, outcome
 

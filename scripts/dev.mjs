@@ -1,4 +1,5 @@
-// Một lệnh chạy cả backend và frontend, có hot reload. Thêm --ai để chạy kèm FastAPI.
+// Một lệnh chạy cả backend và frontend, có hot reload. Thêm --ai để chạy kèm FastAPI,
+// --local để dùng database trong Docker dù .env đang trỏ sang Neon.
 //
 // Backend: chạy thẳng `java` trên target-dev/classes. Khi file đổi, mvnd biên dịch lại; biên dịch xong
 // mới chạm .reloadtrigger để Spring DevTools restart, nên lỗi cú pháp không làm sập app đang chạy.
@@ -50,8 +51,8 @@ const isOpen = (port) => new Promise((resolve) => {
 });
 
 async function ensureDatabase(env) {
-  // Tự khai ANTOVA_DB_URL nghĩa là dùng database khác, không đụng tới Docker.
-  if (env.ANTOVA_DB_URL || (await isOpen(5434))) return;
+  // Tự khai ANTOVA_NEON_DB_URL nghĩa là dùng database khác, không đụng tới Docker.
+  if (env.ANTOVA_NEON_DB_URL || (await isOpen(5434))) return;
   if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
     fail('Database chưa chạy. Mở Docker Desktop, chờ báo sẵn sàng rồi chạy lại.');
   }
@@ -76,6 +77,10 @@ async function ensureEmbedder(env) {
 
 createEnv();
 const env = loadEnv();
+// --local: bỏ cấu hình Neon trong .env để backend dùng PostgreSQL trong Docker.
+if (process.argv.includes('--local')) {
+  for (const name of Object.keys(env)) if (name.startsWith('ANTOVA_NEON_DB_')) delete env[name];
+}
 if (!existsSync(at('frontend/node_modules')) || (withAi && !existsSync(python()))) {
   fail('Chưa cài thư viện. Chạy: npm run setup');
 }

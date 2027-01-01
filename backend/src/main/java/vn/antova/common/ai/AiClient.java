@@ -1,5 +1,7 @@
 package vn.antova.common.ai;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
@@ -16,7 +18,8 @@ import tools.jackson.databind.JsonNode;
 import vn.antova.common.persistence.AiMode;
 
 /**
- * Cửa duy nhất gọi sang FastAPI. Chỉ lớp job được dùng, vì lệnh gọi có thể mất hàng chục giây.
+ * Cửa duy nhất gọi sang FastAPI. Lệnh gọi có thể mất hàng chục giây, nên chỉ controller và job được dùng:
+ * hai lớp này không mở transaction. Service, logic và repo không được dùng.
  * Tham số kiểu Object là DTO của module, vì common không được biết module nào. JSON của chúng phải khớp
  * ai-service/app/shared.py, và được kiểm tra bằng test hợp đồng trong ai-service/tests.
  */
@@ -25,7 +28,23 @@ public class AiClient {
 
     private static final int MAX_REASON = 300;
 
-    public record ExtractedRequirement(String name, String condition, int page, String quote, String severity) {}
+    public record ExtractedRequirement(
+            String name, String condition, int page, String quote, String severity,
+            String metric, String op, BigDecimal value, String unit) {
+
+        /** HSMT ngắn: chưa đọc được ngưỡng. */
+        public ExtractedRequirement(String name, String condition, int page, String quote, String severity) {
+            this(name, condition, page, quote, severity, null, null, null, null);
+        }
+    }
+
+    /** Hợp đồng SCORE dùng snake_case, giống frontend đang đọc. */
+    public record ScoreRow(
+            @JsonProperty("requirement_id") String requirementId, String status, String severity, String reason,
+            int page, @JsonProperty("missing_docs") List<String> missingDocs) {}
+
+    public record ScoreResult(
+            @JsonProperty("dossier_id") String dossierId, List<ScoreRow> results, String conclusion) {}
 
     public record Source(int page, String quote) {}
 
@@ -100,6 +119,11 @@ public class AiClient {
     public RiskResult scanRisks(Object context, List<?> drafts, List<?> lossCases) {
         return post("/v1/risk-scans", Map.of("context", context, "drafts", drafts, "lossCases", lossCases),
                 RiskResult.class);
+    }
+
+    public ScoreResult score(String dossierId, List<?> requirements, List<?> facts) {
+        return post("/v1/score", Map.of("dossierId", dossierId, "requirements", requirements, "facts", facts),
+                ScoreResult.class);
     }
 
     private <T> T post(String path, Map<String, Object> body, Class<T> type) {

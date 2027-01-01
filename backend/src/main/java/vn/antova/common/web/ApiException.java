@@ -18,6 +18,11 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.NOT_FOUND, "not_found", message);
     }
 
+    /** Dùng chung cho giới hạn của Spring và giới hạn kiểm trong logic. */
+    public static ApiException fileTooLarge() {
+        return new ApiException(HttpStatus.CONTENT_TOO_LARGE, "file_too_large", "File tối đa 10 MB.");
+    }
+
     public HttpStatus status() {
         return status;
     }

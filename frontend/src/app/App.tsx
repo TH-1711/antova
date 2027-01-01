@@ -3,15 +3,18 @@ import { AiHubScreen } from '@/screens/ai-hub/AiHubScreen';
 import { BidManagementScreen } from '@/screens/bid-management/BidManagementScreen';
 import { CompanyProfileScreen } from '@/screens/company-profile/CompanyProfileScreen';
 import { DossierBoardScreen } from '@/screens/dossier-board/DossierBoardScreen';
+import { DossierListScreen } from '@/screens/dossier-list/DossierListScreen';
 import { DossierUploadScreen } from '@/screens/dossier-upload/DossierUploadScreen';
 import { LoginScreen } from '@/screens/login/LoginScreen';
+import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { RegisterScreen } from '@/screens/register/RegisterScreen';
 import { RequirementReviewScreen } from '@/screens/requirement-review/RequirementReviewScreen';
 import { RiskRadarScreen } from '@/screens/risk-radar/RiskRadarScreen';
 import { TenderDetailScreen } from '@/screens/tender-detail/TenderDetailScreen';
+import { TasteProfileScreen } from '@/screens/taste-profile/TasteProfileScreen';
 import { TenderListScreen } from '@/screens/tender-list/TenderListScreen';
 import { TovabotScreen } from '@/screens/tovabot/TovabotScreen';
-import { GuestOnly, SignedInLayout } from './guards';
+import { AdminOnly, GuestOnly, SignedInLayout } from './guards';
 
 // Mỗi screen một route. Thêm screen: tạo thư mục trong src/screens rồi khai báo ở đây.
 const router = createBrowserRouter([
@@ -31,8 +34,11 @@ const router = createBrowserRouter([
       { path: '/tenders/:tenderId/requirements', element: <RequirementReviewScreen /> },
       { path: '/tenders/:tenderId/dossier', element: <DossierBoardScreen /> },
       { path: '/tenders/:tenderId/dossier/upload', element: <DossierUploadScreen /> },
+      { path: '/taste-profile', element: <TasteProfileScreen /> },
       { path: '/bids', element: <BidManagementScreen /> },
-      { path: '/company', element: <CompanyProfileScreen /> },
+      { path: '/dossiers', element: <DossierListScreen /> },
+      { element: <AdminOnly />, children: [{ path: '/company', element: <CompanyProfileScreen /> }] },
+      { path: '/profile', element: <ProfileScreen /> },
       { path: '/risk-radar', element: <RiskRadarScreen /> },
       { path: '/ai-hub', element: <AiHubScreen /> },
     ],

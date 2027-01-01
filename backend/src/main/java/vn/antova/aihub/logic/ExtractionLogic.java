@@ -98,10 +98,15 @@ public class ExtractionLogic {
             extraction.fail("AI trả kết quả thiếu số trang hoặc câu trích.");
             return;
         }
-        requirementRepo.saveAll(items.stream()
-                .map(r -> new Requirement(extractionId, r.name(), r.condition(), r.page(), r.quote(), r.severity()))
-                .toList());
+        requirementRepo.saveAll(items.stream().map(r -> toRequirement(extractionId, r)).toList());
         extraction.done(mode);
+    }
+
+    private static Requirement toRequirement(UUID extractionId, RequirementData r) {
+        var requirement =
+                new Requirement(extractionId, r.name(), r.condition(), r.page(), r.quote(), r.severity());
+        requirement.measure(r.metric(), r.op(), r.value(), r.unit());
+        return requirement;
     }
 
     public void fail(UUID extractionId, String reason) {

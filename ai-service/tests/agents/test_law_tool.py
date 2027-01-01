@@ -88,7 +88,7 @@ def test_without_the_gateway_the_writer_reads_the_sample_which_has_the_shape_of_
 
 def test_a_run_in_api_mode_gives_the_legal_agent_the_answer_of_the_law_server() -> None:
     model = RecordingLlm()
-    service = RunService("API", {"fast": model, "smart": model}, MemoryRuns(), InMemorySaver(), law_tools(store()))
+    service = RunService("API", {"fast": model, "smart": model}, MemoryRuns(), InMemorySaver(), remote=law_tools(store()))
     asked = request("legal", requirements=[*sample()["requirements"], CITING])
 
     run = service.start_run(asked)

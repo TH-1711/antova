@@ -9,7 +9,7 @@ import pytest
 from app.config import load_settings
 from app.mcp.client import McpClient, McpError, ToolFailed, ToolInfo
 from app.mcp.gateway import MAX_ARGUMENT_CHARS, MAX_RESULT_CHARS, McpGateway, open_gateway
-from app.service.injection import LIMIT, rule_score
+from app.service.injection import has_instruction
 from tests.mcp_server import FakeMcpServer
 
 SECRET = "0312345678"
@@ -39,7 +39,7 @@ class Server:
 
 
 def gateway_of(server: Server) -> McpGateway:
-    gateway = McpGateway({"luat": server}, lambda text: rule_score(text) >= LIMIT)
+    gateway = McpGateway({"luat": server}, has_instruction)
     gateway.attach("legal", "luat", "tra_van_ban")
     return gateway
 

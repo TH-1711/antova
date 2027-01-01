@@ -1,5 +1,7 @@
 """What reaches the model, and which files are left out."""
 
+import pytest
+
 from app.service import company_reading
 from app.service.company_reading import hide_bid_prices, other_tender_files, read_company
 from tests.conftest import FakeLlm
@@ -39,3 +41,11 @@ def test_no_files_means_no_call() -> None:
     llm = FakeLlm({"readings": []})
     assert read_company([days()], [], llm) == {}
     assert llm.data == []
+
+
+@pytest.mark.parametrize(("content", "hidden"), [
+    ("Giá dự thầu 1 900 000 000 đồng (giá dự thầu)", "Giá dự thầu [đã che] (giá dự thầu)"),
+    ("Chúng tôi giảm giá 5% giá gói thầu cho chủ đầu tư", "Chúng tôi giảm giá [đã che] cho chủ đầu tư"),
+])
+def test_an_amount_found_by_two_patterns_is_hidden_once(content: str, hidden: str) -> None:
+    assert hide_bid_prices([page(content)], [])[0].text == hidden

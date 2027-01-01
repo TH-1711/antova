@@ -8,7 +8,6 @@ import re
 import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Sequence
-from decimal import Decimal
 from itertools import batched
 
 from app.core.text import text
@@ -19,15 +18,13 @@ from app.llm.masking import MASK, find_quote
 from app.model.score import CheckedReading, Condition, FilePage, Finding, Reading
 from app.requirements.criteria import Unit
 from app.service.bid_price import find_bid_prices
-from app.service.numbers import Number, find_numbers
+from app.service.numbers import number_in_quote
 from app.shared import ApiModel
 
 CONDITIONS_PER_CALL = 20
 CHARS_PER_CALL = 20_000
 # Not \b: file names put the code after an underscore, which counts as a letter.
 _TENDER_CODE = re.compile(rf"(?<![^\W_]){words('WORDS_TENDER_CODE')}(?!\d)", re.IGNORECASE)
-# "một trăm hai mươi (120) ngày": the brackets would separate the number from its unit.
-_BRACKETS = re.compile(r"\((\d[\d.,]*)\)")
 _START = re.compile(rf"{words('WORDS_COUNTED_FROM')}\s+([^.,;)\n]+)")
 START_WITHIN = 80
 
@@ -112,27 +109,6 @@ def _checker(by_id: dict[str, Condition], pages: Sequence[FilePage]) -> Callable
     return check
 
 
-def number_in_quote(reading: Reading) -> Number | None:
-    """The number as written in the quote. Its unit and scale come from the quote, never from the model."""
-    if reading.value is None:
-        return None
-    wanted = _plain(reading.value)
-    numbers = find_numbers(_BRACKETS.sub(r"\1", reading.quote))
-    matches = [number for number in numbers if wanted in _ways_to_say(number)]
-    # "100 days" beats a lone 100 elsewhere in the same quote.
-    return max(matches, key=lambda number: number.bare is not None, default=None)
-
-
-def _ways_to_say(number: Number) -> set[str]:
-    """A model reading "115 triệu" may answer 115.000.000 or 115."""
-    first = find_numbers(number.text.split()[0])
-    return {number.key[1], *([number.bare[1]] if number.bare else []), *(part.key[1] for part in first)}
-
-
-def _plain(value: float) -> str:
-    return f"{Decimal(str(value)).normalize():f}"
-
-
 def _counted_from(reading: Reading, pages: Sequence[FilePage]) -> str | None:
     """The day a duration starts, such as "ngày đóng thầu". Read from the page, as the quote may stop before it."""
     page = next((p for p in pages if (p.file, p.page) == (reading.file, reading.page)), None)
@@ -155,11 +131,14 @@ def _problem(reading: Reading, condition: Condition, sources: dict[str, Evidence
     if reading.file not in sources:
         return text("reading.UNKNOWN_FILE", file=reading.file)
     problem = sources[reading.file].problem(reading.page, reading.quote)
-    if problem or not condition.measured:
+    if problem:
         return problem
+    if not condition.measured:
+        # A number answers nothing here. Counted as an answer, it would look like two files that disagree.
+        return text("reading.VERDICT_MISSING") if reading.finding == Finding.VALUE else None
     if reading.finding != Finding.VALUE or reading.value is None:
         return text("reading.VALUE_MISSING")
-    return None if number_in_quote(reading) else text("reading.VALUE_NOT_IN_QUOTE", value=f"{reading.value:g}")
+    return None if number_in_quote(reading.value, reading.quote) else text("reading.VALUE_NOT_IN_QUOTE", value=f"{reading.value:g}")
 
 
 def _parts(pages: Sequence[FilePage]) -> list[list[FilePage]]:

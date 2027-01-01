@@ -8,12 +8,25 @@ from typing import Any
 FOLDER = Path(__file__).resolve().parents[1] / "text"
 TEXT: dict[str, str] = {}
 for file in sorted(FOLDER.glob("*_vi.json")):
-    TEXT.update(json.loads(file.read_text(encoding="utf-8")))
+    words = json.loads(file.read_text(encoding="utf-8"))
+    if TEXT.keys() & words.keys():
+        # The later file used to win without a word, so the text shown depended on the file names.
+        raise ValueError(f"{file.name} repeats codes of another text file: {sorted(TEXT.keys() & words.keys())}")
+    TEXT.update(words)
 
 
-def text(code: str, **values: object) -> str:
-    """Words shown to the user for a code."""
-    return TEXT[code].format(**values)
+def text(
+    code: str, *, page: int | str | None = None, pages: int | None = None, limit: int | None = None,
+    detail: str | None = None, reason: str | None = None, file: str | None = None, value: str | None = None,
+    found: str | None = None, wanted: str | None = None, start: str | None = None,
+) -> str:
+    """Words shown to the user for a code. Every gap a text file may have is a parameter here, so a misspelled
+    one fails where it is written. A new gap in a file needs a new parameter."""
+    given = {
+        "page": page, "pages": pages, "limit": limit, "detail": detail, "reason": reason, "file": file,
+        "value": value, "found": found, "wanted": wanted, "start": start,
+    }
+    return TEXT[code].format_map({name: value for name, value in given.items() if value is not None})
 
 
 def without_hidden(value: Any) -> Any:

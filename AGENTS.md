@@ -42,7 +42,7 @@ Chỉ commit khi người dùng yêu cầu.
 
 1. Backend đi đúng `controller → service → logic → repo`. Service, logic và repo đều có `@Transactional`.
 2. Chỉ Spring Boot ghi bảng nghiệp vụ. FastAPI chỉ được ghi schema `ai`.
-3. Chỉ lớp `job` gọi FastAPI, và luôn ngoài transaction.
+3. Chỉ lớp `controller` hoặc `job` gọi FastAPI, và luôn ngoài transaction. Frontend chỉ gọi Spring Boot.
 4. Dữ liệu riêng của công ty phải có `company_id`, lấy từ token, không lấy từ request.
 5. Frontend chia theo screen. Phần dùng từ hai screen trở lên nằm trong `components/`.
 6. Chỉ dùng mẫu và token có trong repo này, không đọc hay chép từ thư mục bên ngoài.

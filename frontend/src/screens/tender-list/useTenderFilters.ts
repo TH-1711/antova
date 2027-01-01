@@ -1,25 +1,32 @@
 import { useSearchParams } from 'react-router';
+import type { MatchQuery, MatchView } from '@/lib/matching';
 
-export type TenderFilterValues = { q: string; category: string; page: number };
+/** Giá trị mặc định thì không ghi lên URL. */
+const isDefault = (key: string, value: string | number) =>
+  !value || (key === 'page' && value === 1) || (key === 'view' && value === 'matched');
 
-/** Bộ lọc nằm trên URL để tải lại hoặc bấm quay về vẫn giữ nguyên. */
+const toSearch = (filters: MatchQuery): [string, string][] =>
+  Object.entries(filters)
+    .filter(([key, value]) => !isDefault(key, value))
+    .map(([key, value]) => [key, String(value)]);
+
+/** Bộ lọc và nhóm đang mở nằm trên URL để tải lại hoặc bấm quay về vẫn giữ nguyên. */
 export function useTenderFilters() {
   const [params, setParams] = useSearchParams();
-  const filters: TenderFilterValues = {
+  const filters: MatchQuery = {
     q: params.get('q') ?? '',
     category: params.get('category') ?? '',
     page: Math.max(1, Number(params.get('page')) || 1),
+    view: params.get('view') === 'rejected' ? 'rejected' : 'matched',
   };
 
   /** Đổi từ khóa hay lĩnh vực thì quay về trang 1. */
-  function update(next: Partial<TenderFilterValues>) {
-    const merged = { ...filters, page: 1, ...next };
-    setParams(
-      Object.entries(merged)
-        .filter(([key, value]) => value && !(key === 'page' && value === 1))
-        .map(([key, value]): [string, string] => [key, String(value)]),
-    );
-  }
+  const update = (next: Partial<MatchQuery>) => setParams(toSearch({ ...filters, page: 1, ...next }));
 
-  return { filters, update, clear: () => setParams({}) };
+  return {
+    filters,
+    update,
+    clear: () => update({ q: '', category: '' }),
+    linkTo: (view: MatchView) => `/tenders?${new URLSearchParams(toSearch({ ...filters, page: 1, view })).toString()}`,
+  };
 }

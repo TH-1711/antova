@@ -1,27 +1,49 @@
 import { useState } from 'react';
-import { addDossierFile, removeDossierFile, type DossierFile } from '@/lib/dossierFiles';
+import { dossiersApi } from '@/lib/dossiersApi';
+import { useAction } from '@/lib/useAction';
+import { useQuery } from '@/lib/useQuery';
 
-async function readFile(file: File) {
-  try {
-    const item = { name: file.name, text: await file.text() };
-    return { item, error: addDossierFile([], item).error };
-  } catch {
-    return { item: null, error: `Không đọc được ${file.name}. Kiểm tra file rồi chọn lại.` };
+/** Gửi lần lượt từng file. File lỗi không chặn file còn lại; trả lời báo của các file lỗi. */
+async function uploadEach(bidId: string, picked: File[]) {
+  const failed: string[] = [];
+  for (const file of picked) {
+    try {
+      await dossiersApi.upload(bidId, file);
+    } catch (e) {
+      failed.push(`${file.name}: ${e instanceof Error ? e.message : 'Không tải lên được.'}`);
+    }
   }
+  return failed.join(' ');
 }
 
-/** Danh sách file đã chọn, và lời báo cho những file không dùng được ở lần chọn gần nhất. */
-export function useDossierFiles() {
-  const [files, setFiles] = useState<DossierFile[]>([]);
-  const [error, setError] = useState('');
+/** File của hồ sơ trên máy chủ, cùng việc tải lên và xóa. */
+export function useDossierFiles(bidId: string) {
+  const { data: files, error: loadError, reload } = useQuery(bidId, (signal) => dossiersApi.files(bidId, signal));
+  const action = useAction();
+  const [uploadError, setUploadError] = useState('');
+  const [uploading, setUploading] = useState(false);
 
   async function add(picked: File[]) {
-    const read = await Promise.all(picked.map(readFile));
-    setFiles((list) => read.reduce((all, r) => (r.item ? addDossierFile(all, r.item).files : all), list));
-    setError(read.map((r) => r.error).filter(Boolean).join(' '));
+    setUploading(true);
+    setUploadError('');
+    setUploadError(await uploadEach(bidId, picked));
+    setUploading(false);
+    reload();
   }
 
-  const remove = (name: string) => setFiles((list) => removeDossierFile(list, name));
+  async function remove(fileId: string) {
+    setUploadError('');
+    if (await action.run(() => dossiersApi.removeFile(bidId, fileId))) reload();
+  }
 
-  return { files, error, add, remove };
+  return {
+    files,
+    loadError,
+    reload,
+    error: uploadError || action.error,
+    uploading,
+    removing: action.pending,
+    add,
+    remove,
+  };
 }

@@ -123,11 +123,11 @@ def test_mock_mode_never_uses_the_gateway_and_api_mode_refuses_to_run_on_samples
     models = {"fast": MockLlm(), "smart": MockLlm()}
     gateway = Gateway()
 
-    mock = run_service.RunService("MOCK", models, MemoryRuns(), InMemorySaver(), gateway)
+    mock = run_service.RunService("MOCK", models, MemoryRuns(), InMemorySaver(), remote=gateway)
     mock.close()
     with pytest.raises(RuntimeError, match="ANTOVA_MCP_SERVERS"):
-        run_service.RunService("API", models, MemoryRuns(), InMemorySaver(), None)
-    live = run_service.RunService("API", models, MemoryRuns(), InMemorySaver(), gateway)
+        run_service.RunService("API", models, MemoryRuns(), InMemorySaver(), remote=None)
+    live = run_service.RunService("API", models, MemoryRuns(), InMemorySaver(), remote=gateway)
     live.close()
 
     # Only the api service attached the tool: the mock one was never given the gateway.

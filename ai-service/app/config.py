@@ -7,12 +7,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-DEFAULT_MODEL = "claude-opus-5-6"
+DEFAULT_MODEL = "claude-sonnet-5-6"
 DEFAULT_REWRITE_MODEL = "claude-haiku-5-5"
+# Holds a password: never log the value.
+DATABASE_URL = "ANTOVA_AI_DATABASE_URL"
 TOVABOT_MODELS = ("claude", "smartbot")
 TOVABOT_SEARCHES = ("pages", "clauses")
 DEFAULT_EMBEDDER_MODEL = "BAAI/bge-m3"
 MCP_SERVER = re.compile(r"([a-z][a-z0-9_]*)=(https?://\S+)")
+MODERATORS = ("", "smartbot")
 
 
 @dataclass(frozen=True)
@@ -63,18 +66,25 @@ class Settings:
     embedder_model: str = DEFAULT_EMBEDDER_MODEL
     # MCP servers the agents may call tools on. Empty: agents have only the tools written in this service.
     mcp_servers: tuple[McpServer, ...] = ()
+    # Set when SmartBot also reads the tender pages for orders to an AI, next to the patterns of the guardrail.
+    moderator: SmartBotKeys | None = None
 
 
 def load_smart_reader_keys(env: Mapping[str, str] = os.environ) -> SmartReaderKeys | None:
     """None: trang scan đọc bằng tesseract trên máy. Không phụ thuộc ANTOVA_AI_MODE."""
     names = [f"ANTOVA_SMARTREADER_{part}" for part in ("ACCESS_TOKEN", "TOKEN_ID", "TOKEN_KEY")]
-    token, token_id, token_key = (env.get(name, "").strip().strip("\"'") for name in names)
-    if not any((token, token_id, token_key)):
+    values = _vnpt_values(env, names)
+    if not any(values):
         return None
-    if not all((token, token_id, token_key)):
+    if not all(values):
         raise RuntimeError(f"Dùng SmartReader thì phải điền đủ {', '.join(names)}.")
-    # Trang của VNPT cho chép token kèm sẵn chữ Bearer.
-    return SmartReaderKeys(token.removeprefix("Bearer ").strip(), token_id, token_key)
+    return SmartReaderKeys(*values)
+
+
+def _vnpt_values(env: Mapping[str, str], names: list[str]) -> list[str]:
+    """The first name is the access token. The VNPT page lets it be copied with the word Bearer, and files add quotes."""
+    token, *others = (env.get(name, "").strip().strip("\"'") for name in names)
+    return [token.removeprefix("Bearer").strip(), *others]
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -92,6 +102,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         embedder_url=env.get("ANTOVA_EMBEDDER_URL", "").strip(),
         embedder_model=env.get("ANTOVA_EMBEDDER_MODEL", "").strip() or DEFAULT_EMBEDDER_MODEL,
         mcp_servers=_load_mcp_servers(env),
+        moderator=_load_moderator(env),
     )
     if settings.mode not in ("mock", "api"):
         raise RuntimeError("ANTOVA_AI_MODE chỉ nhận mock hoặc api.")
@@ -122,19 +133,34 @@ def _load_search(env: Mapping[str, str]) -> bool:
 
 
 def _load_smartbot(env: Mapping[str, str]) -> SmartBotKeys | None:
-    """None when TovaBot uses the same model as the rest. The messages name the variables, never their values."""
+    """None when TovaBot uses the same model as the rest."""
     choice = env.get("ANTOVA_LLM_TOVABOT", "").strip().lower() or "claude"
     if choice not in TOVABOT_MODELS:
         raise RuntimeError(f"ANTOVA_LLM_TOVABOT chỉ nhận {' hoặc '.join(TOVABOT_MODELS)}.")
-    if choice == "claude":
-        return None
+    return load_smartbot_keys(env) if choice == "smartbot" else None
+
+
+def _load_moderator(env: Mapping[str, str]) -> SmartBotKeys | None:
+    """None when only the patterns check the input."""
+    choice = env.get("ANTOVA_GUARDRAIL_MODERATOR", "").strip().lower()
+    if choice not in MODERATORS:
+        raise RuntimeError("ANTOVA_GUARDRAIL_MODERATOR chỉ nhận smartbot hoặc để trống.")
+    return load_smartbot_keys(env) if choice else None
+
+
+def load_smartbot_keys(env: Mapping[str, str] = os.environ) -> SmartBotKeys:
+    """The message names the missing variables, never their values."""
     names = [f"ANTOVA_VNPT_SMARTBOT_{name}" for name in ("ACCESS_TOKEN", "TOKEN_ID", "TOKEN_KEY", "BOT_ID")]
-    token, *others = (env.get(name, "").strip() for name in names)
-    values = [token.removeprefix("Bearer").strip(), *others]
+    values = _vnpt_values(env, names)
     missing = [name for name, value in zip(names, values) if not value]
     if missing:
-        raise RuntimeError(f"ANTOVA_LLM_TOVABOT=smartbot cần có {', '.join(missing)}.")
+        raise RuntimeError(f"Dùng SmartBot thì phải điền đủ {', '.join(missing)}.")
     return SmartBotKeys(*values)
+
+
+def database_url(env: Mapping[str, str] = os.environ) -> str | None:
+    """None means no database for the agent team."""
+    return env.get(DATABASE_URL, "").strip() or None
 
 
 def read_env(path: Path = ENV_FILE) -> dict[str, str]:
