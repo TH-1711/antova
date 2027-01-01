@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset antova:021-info-request
+--changeset antova:027-info-request
 --comment Việc cần bổ sung: mỗi lần một agent dừng chờ người trả lời là một dòng. notified_at trống nghĩa là chưa báo cho ai, phần gửi thư làm sau sẽ đọc cột này.
 create table info_request (
     id uuid primary key,
@@ -20,7 +20,7 @@ create table info_request (
 create index info_request_by_company on info_request (company_id, status, created_at);
 create index info_request_by_bid on info_request (company_id, bid_id, created_at);
 
---changeset antova:021-info-request-question
+--changeset antova:027-info-request-question
 --comment Các câu agent hỏi trong một việc cần bổ sung, theo thứ tự agent nêu.
 create table info_request_question (
     id uuid primary key,
