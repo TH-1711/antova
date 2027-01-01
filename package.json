@@ -14,6 +14,7 @@
     "test": "node scripts/check.mjs be fe ai scripts rules",
     "test:arch": "node scripts/check.mjs arch lint rules",
     "build": "node scripts/check.mjs build",
+    "docs:arch": "node scripts/structure/generate.mjs",
     "data:up": "docker compose --env-file .env -f data-pipeline/compose.yml up -d --build",
     "data:down": "docker compose --env-file .env -f data-pipeline/compose.yml down",
     "data:test": "docker compose --env-file .env -f data-pipeline/compose.yml run --rm --no-deps test",
