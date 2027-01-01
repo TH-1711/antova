@@ -4,16 +4,64 @@ Cách đọc và thứ tự ưu tiên: [README.md](README.md). Lý do của từ
 
 ## Cấp 1: Global
 
-Token nằm trong [tokens.css](../frontend/src/styles/tokens.css):
+### Màu
 
-| Nhóm | Class |
-|---|---|
-| Hành động chính, liên kết | `bg-primary`, `text-primary` |
-| Nền trang, nền khối, mục đang chọn | `bg-canvas`, `bg-surface`, `bg-wash` |
-| Chữ chính, chữ phụ | `text-ink`, `text-muted` |
-| Viền khối, viền ô nhập | `border-line`, `border-control` |
-| Lỗi, cảnh báo, tốt | `danger`, `warning`, `success` |
-| Bo góc nút, bo góc khối | `rounded-control`, `rounded-panel` |
+Chỉ dùng token trong [tokens.css](../frontend/src/styles/tokens.css).
+
+| Token | Mã màu | Dùng cho |
+|---|---|---|
+| `navy` | `#005bac` | Nền nút chính, mảng tô thương hiệu, vòng tròn người dùng |
+| `primary` | `#004a8c` | Liên kết, mục đang chọn, nút chính khi rê chuột, viền focus |
+| `sky` | `#3f8fd6` | Chỉ hình minh họa ở bìa đăng nhập |
+| `canvas` | `#f6f8fb` | Nền trang |
+| `surface` | `#ffffff` | Nền khối, ô nhập, nút phụ |
+| `wash` | `#eaf3fc` | Nền mục menu, tab, dòng đang chọn; khối tóm tắt |
+| `ink` | `#14283f` | Chữ chính |
+| `muted` | `#55657a` | Chữ phụ, tiêu đề cột |
+| `line` | `#e2e8f0` | Viền khối, đường kẻ |
+| `control` | `#7c8ca3` | Viền ô nhập và nút phụ |
+| `danger`, `warning`, `success` | `#b4233c`, `#8a5a10`, `#067152` | Trạng thái; nền nhạt là `/10` của cùng token |
+
+### Nền
+
+Trang `canvas`, khối `surface` viền `line`. Không gradient, không bóng đổ, không ảnh nền. Chỉ có nền sáng.
+
+### Chữ
+
+Font hệ thống: `-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial`. Không nạp web font.
+
+| Cấp | Cỡ | Đậm |
+|---|---|---|
+| `h1` tên trang | 24px | bold, `tracking-tight` |
+| `h2` tiêu đề khối | 18px | semibold |
+| Thân | 14px, giãn dòng 1.55 | thường |
+| Dòng phụ trong bảng | 12px `muted` | thường |
+| Số liệu | 24px, `tabular-nums` | semibold |
+| Chữ trong ô nhập | 16px | thường |
+
+### Bo góc
+
+| Token | Giá trị | Dùng cho |
+|---|---|---|
+| `rounded-control` | 8px | Nút, ô nhập, mục menu, tab, ô icon vuông |
+| `rounded-panel` | 12px | Khối, thẻ số liệu, khung tab |
+| `rounded-full` | tròn | Nhãn trạng thái, bước quy trình, icon tròn, chữ đầu tên |
+
+Ngoại lệ đang có: dấu mộc "Gây loại" (`rounded-md`), chỗ tô câu trích (`rounded-sm`).
+
+### Khoảng cách và kích thước
+
+- Trang: rộng tối đa 96rem; lề 12px, từ `lg` là 16px; các khối cách nhau 16px.
+- Khối: đệm 16px, từ `sm` là 20px.
+- Trong khối: `gap` 12px; tiêu đề cách nội dung 12px.
+- Nút, mục menu, tab: cao 40px. Ô nhập, ô chọn: cao 44px.
+
+### Icon
+
+- Chỉ dùng [Icon](../frontend/src/components/Icon.tsx): hình Lucide, 20px, nét 1.8, theo màu chữ.
+- Thiếu hình thì thêm đường Lucide vào `Icon.tsx`. Lucide không có mới tự vẽ SVG cùng nét. Không cài thư viện icon.
+
+### Mảnh dùng chung
 
 | Cần | Mẫu |
 |---|---|
@@ -56,10 +104,41 @@ Token nằm trong [tokens.css](../frontend/src/styles/tokens.css):
 | Lỗi, trạng thái trống | [Alert](../frontend/src/components/Alert.tsx), [EmptyState](../frontend/src/components/EmptyState.tsx) |
 | Hình biểu tượng, icon trong ô vuông cạnh tiêu đề hoặc đầu dòng | [Icon](../frontend/src/components/Icon.tsx), [IconBadge](../frontend/src/components/IconBadge.tsx) |
 | Khung app, khung đăng nhập | [AppShell](../frontend/src/components/AppShell.tsx), [AuthCard](../frontend/src/components/AuthCard.tsx) |
+| Huy hiệu tròn theo lĩnh vực gói thầu, theo loại yêu cầu | [CategoryIcon](../frontend/src/components/CategoryIcon.tsx), [RequirementIcon](../frontend/src/components/RequirementIcon.tsx) |
+| Hạn đóng thầu còn bao nhiêu ngày | [DeadlineTag](../frontend/src/components/DeadlineTag.tsx) |
+| Số liệu chính của một screen, dải tổng quan đầu trang | [HeroCard](../frontend/src/components/HeroCard.tsx), [StatusBoard](../frontend/src/components/StatusBoard.tsx) |
+| Lộ trình các bước trên một hàng | [RouteSteps](../frontend/src/components/RouteSteps.tsx) |
+| Đặt câu hỏi cho TovaBot và danh sách câu trả lời | [AskForm](../frontend/src/components/AskForm.tsx), [QuestionList](../frontend/src/components/QuestionList.tsx) |
+| Kết quả quét rủi ro và từng cảnh báo | [ScanResult](../frontend/src/components/ScanResult.tsx), [RiskCards](../frontend/src/components/RiskCards.tsx) |
+
+Quy cách hiển thị:
+
+| Mảnh | Quy cách |
+|---|---|
+| Nút chính | Nền `navy`, chữ trắng; mỗi vùng một nút |
+| Nút phụ | Nền trắng, viền `control` |
+| Nhãn trạng thái (`Tag`) | Viên tròn, 14px semibold, có chấm hoặc icon, nền nhạt theo trạng thái |
+| Tab (`TabLinks`) | Khung viền bọc ngoài; tab đang mở nền `wash`, chữ `primary` |
+| Bảng (`DataTable`) | Không kẻ dọc; dòng cách nhau bằng `line`; tiền canh phải |
+| Thẻ số liệu gọn | Một hàng: số rồi nhãn, đệm 16px ngang 8px dọc |
+| Icon đầu dòng | Tròn nền `wash`; yêu cầu gây loại thì nền đỏ nhạt |
 
 Component có nhiều kiểu thì theo cách khai báo `variant` của [Button](../frontend/src/components/Button.tsx).
 
 ## Cấp 3: Loại screen
+
+**Khung app:** cột menu 15rem dính bên trái (logo, tên công ty, menu chia nhóm, người dùng ở đáy), nội dung bên phải. Dưới `lg` menu gộp vào nút "Menu".
+
+| Loại màn | Thứ tự từ trên xuống |
+|---|---|
+| Danh sách | Tiêu đề và mô tả → thẻ số liệu → tab → một khối gồm bộ lọc và bảng |
+| Chi tiết | Nút quay lại → mã và tên, trạng thái và hành động bên phải → khối thông tin → các khối |
+| Không gian làm việc | Quay lại → tiêu đề → số liệu → bước quy trình → tab → cột chính và cột "Hoạt động" |
+| Đăng nhập | Bìa 60% bên trái, form bên phải; màn hẹp chỉ còn logo và form |
+
+**Điện thoại (390px):** một cột; thẻ số liệu xếp dọc hoặc 2 cột; bảng thành thẻ nhãn và giá trị; không cuộn ngang.
+
+Mã mẫu theo loại:
 
 | Loại | Mẫu | Cách chia file |
 |---|---|---|

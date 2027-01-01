@@ -8,6 +8,10 @@ const forbid = (...patterns) => ({
 });
 const noDeepRelative = { group: ['../*'], message: 'Dùng đường dẫn @/ thay cho ../' };
 
+// Golden ref không có bóng đổ, gradient, bo góc lớn hay cỡ chữ tự đặt.
+const OFF_GOLDEN = String.raw`(^|[\s:])(shadow(-|\s|$)|bg-(gradient|linear)-|rounded(-[trblse]{1,2})?-(lg|xl|2xl|3xl|\[)|text-\[|font-\[)`;
+const OFF_GOLDEN_MESSAGE = 'Ngoài golden/frontend.md: bóng đổ, gradient, bo góc lớn hoặc cỡ chữ tự đặt.';
+
 export default tseslint.config(
   { ignores: ['dist', 'node_modules'] },
   ...tseslint.configs.recommended,
@@ -21,6 +25,14 @@ export default tseslint.config(
         {
           selector: "JSXAttribute[name.name='className'] Literal[value=/\\[#|(bg|text|border)-(red|blue|green|gray|slate|zinc|yellow|purple|indigo)-\\d/]",
           message: 'Dùng token màu trong src/styles/tokens.css, không dùng mã màu hay bảng màu mặc định.',
+        },
+        {
+          selector: `JSXAttribute[name.name='className'] Literal[value=/${OFF_GOLDEN}/]`,
+          message: OFF_GOLDEN_MESSAGE,
+        },
+        {
+          selector: `JSXAttribute[name.name='className'] TemplateElement[value.raw=/${OFF_GOLDEN}/]`,
+          message: OFF_GOLDEN_MESSAGE,
         },
         {
           selector: "JSXAttribute[name.name='style']",

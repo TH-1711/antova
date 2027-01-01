@@ -3,7 +3,7 @@ import { Icon } from '@/components/Icon';
 import { Tag } from '@/components/Tag';
 import type { EarlyAlert } from '@/lib/earlyAlerts';
 import { formatMoney } from '@/lib/format';
-import { sourceLinkOf } from './params';
+import { sourceLinkOf } from './earlyAlertParams';
 
 /** yyyy-mm-dd thành "Tháng m/yyyy", không đổi qua múi giờ. */
 function monthOf(date: string) {

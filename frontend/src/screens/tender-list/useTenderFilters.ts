@@ -16,7 +16,8 @@ export function useTenderFilters() {
   const filters: MatchQuery = {
     q: params.get('q') ?? '',
     category: params.get('category') ?? '',
-    page: Math.max(1, Number(params.get('page')) || 1),
+    // Tab Báo sớm có trang riêng, danh sách gói không đọc theo.
+    page: params.get('view') === 'early' ? 1 : Math.max(1, Number(params.get('page')) || 1),
     view: params.get('view') === 'rejected' ? 'rejected' : 'matched',
   };
 

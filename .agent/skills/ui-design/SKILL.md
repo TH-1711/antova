@@ -54,6 +54,7 @@ Không thêm thư viện giao diện, icon, form, bảng hay chuyển động kh
 
 - Màu, bo góc, font chỉ lấy từ `src/styles/tokens.css`: `bg-primary`, `text-muted`, `border-line`, `rounded-panel`.
 - Không dùng mã màu, bảng màu mặc định của Tailwind hay `style` nội tuyến.
+- Không bóng đổ, gradient, `rounded-lg` trở lên, bo góc hay cỡ chữ tự đặt (`rounded-[…]`, `text-[…]`, `font-[…]`). ESLint chặn trong `className`.
 - Tailwind 4 khai báo token bằng `@theme` trong CSS. Không tạo `tailwind.config.js`.
 - Sắc nhạt thì thêm độ trong vào token, như `bg-danger/5`. Không tạo token mới cho từng sắc.
 - Tên class phải viết đủ. `bg-${tone}` không sinh ra CSS; làm bảng tra như `STYLES` trong `Button`.
@@ -72,7 +73,7 @@ Không thêm thư viện giao diện, icon, form, bảng hay chuyển động kh
 Tránh, vì làm giao diện trông như mẫu có sẵn hoặc gây rối:
 
 - Gradient trang trí, chữ gradient, hiệu ứng kính mờ, bóng đổ. Khối tách nhau bằng viền là đủ.
-- Vạch màu một bên thẻ. Cần nhấn thì dùng `Tag` hoặc nền nhạt.
+- Vạch màu một bên thẻ, trừ thẻ yêu cầu trong `RequirementSheet` và câu trích trong `RequirementsPanel`. Chỗ khác cần nhấn thì dùng `Tag` hoặc nền nhạt.
 - Dòng chữ nhỏ in hoa phía trên tiêu đề, số 01/02/03 khi nội dung không phải các bước.
 - Emoji thay icon, icon không có nghĩa, chữ giới thiệu tính năng ngay trong màn hình.
 
@@ -112,7 +113,7 @@ Không ghi "Đạt" khi người duyệt chưa xác nhận.
 - Nội dung tự đổi, như kết quả AI, đặt trong vùng `aria-live="polite"`.
 - Tiêu đề đi đúng thứ bậc: một `h1` mỗi trang, `h2` cho Panel.
 - Trạng thái luôn có chữ, không chỉ dùng màu.
-- Dùng được bằng bàn phím, viền focus nhìn thấy được. Không dùng `outline-none`. Vùng bấm cao ít nhất 44px.
+- Dùng được bằng bàn phím, viền focus nhìn thấy được. Không dùng `outline-none`. Nút, mục menu, tab cao 40px; ô nhập và ô chọn cao 44px.
 - Chữ trong ô nhập từ 16px, nếu không iPhone tự phóng to trang.
 - Chữ thường đạt tương phản 4.5:1. Viền ô nhập và icon có nghĩa đạt 3:1.
 

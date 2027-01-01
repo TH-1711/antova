@@ -19,7 +19,7 @@ import vn.antova.aihub.service.ApprovalService;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.DataResponse;
 
-/** Duyệt cổng 3 và 4. Quyền ADMIN được chặn ở SecurityConfig. */
+/** Duyệt cổng 2, 3 và 4. Quyền ADMIN được chặn ở SecurityConfig. */
 @RestController
 @RequestMapping("/api/v1/approvals")
 public class ApprovalController {

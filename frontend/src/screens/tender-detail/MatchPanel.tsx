@@ -12,7 +12,7 @@ function Verdict({ score, reasons, hasProfile }: Match & { hasProfile: boolean }
     return (
       <div className="grid justify-items-start gap-3">
         <p>Bạn chưa khai khẩu vị nên chưa so được gói này.</p>
-        <LinkButton to="/taste-profile">Khai khẩu vị</LinkButton>
+        <LinkButton to="/tenders?dialog=taste">Khai khẩu vị</LinkButton>
       </div>
     );
   }
