@@ -2,12 +2,12 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
-import { ScanResult } from '@/components/ScanResult';
 import { riskApi } from '@/lib/risks';
 import { useRuns } from '@/lib/useRuns';
 import { RiskSummary } from './RiskSummary';
+import { ScanDetail } from './ScanDetail';
 
-export function ScanPanel({ bidId }: { bidId: string }) {
+export function ScanPanel({ bidId, tenderId }: { bidId: string; tenderId: string }) {
   const { runs, loaded, running, error, start } = useRuns(bidId, (signal) => riskApi.scans(bidId, signal));
   const latest = runs[0];
   const ready = runs.find((s) => s.status === 'DONE');
@@ -39,7 +39,7 @@ export function ScanPanel({ bidId }: { bidId: string }) {
               description="Mỗi cảnh báo sẽ kèm ca trượt cũ và câu trích trong HSMT."
             />
           )}
-          {ready && <ScanResult scan={ready} />}
+          {ready && <ScanDetail key={ready.id} scanId={ready.id} tenderId={tenderId} />}
         </div>
       </Panel>
     </>

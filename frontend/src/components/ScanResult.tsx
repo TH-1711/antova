@@ -5,7 +5,7 @@ import { formatDateTime } from '@/lib/format';
 import type { RiskScan } from '@/lib/risks';
 
 /** Kết quả một lần quét rủi ro. Ghi giờ quét, vì HSMT và bản nháp có thể đã đổi sau đó. */
-export function ScanResult({ scan }: { scan: RiskScan }) {
+export function ScanResult({ scan, tenderId }: { scan: RiskScan; tenderId?: string }) {
   return (
     <div className="grid gap-3">
       <AiModeTag mode={scan.aiMode} />
@@ -16,7 +16,7 @@ export function ScanResult({ scan }: { scan: RiskScan }) {
           description="Kết quả này chỉ dựa trên các ca đã có. Bạn vẫn cần tự kiểm tra hồ sơ trước khi nộp."
         />
       ) : (
-        <RiskCards warnings={scan.warnings} />
+        <RiskCards warnings={scan.warnings} tenderId={tenderId} />
       )}
     </div>
   );

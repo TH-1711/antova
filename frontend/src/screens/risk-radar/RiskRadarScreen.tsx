@@ -1,34 +1,59 @@
+import { useSearchParams } from 'react-router';
 import { BidPicker } from '@/components/BidPicker';
 import { LinkButton } from '@/components/LinkButton';
 import { PageHeader } from '@/components/PageHeader';
 import { RouteSteps, type RouteStep } from '@/components/RouteSteps';
+import { TabLinks } from '@/components/TabLinks';
 import { useBidChoice } from '@/lib/useBidChoice';
 import { LossCasesPanel } from './LossCasesPanel';
 import { ScanPanel } from './ScanPanel';
 
 const HOW: readonly RouteStep[] = [
-  { title: '1. Ghi ca trượt cũ (cuối trang)', note: 'Lý do trượt và bài học', icon: 'book', state: 'todo' },
+  { title: '1. Ghi ca trượt cũ ở Kho ca trượt', note: 'Lý do trượt và bài học', icon: 'book', state: 'todo' },
   { title: '2. Chọn gói rồi bấm Quét', note: 'AI đối chiếu HSMT với các ca cũ', icon: 'radar', state: 'current' },
   { title: '3. Sửa điểm trùng trước khi nộp', note: 'Mỗi cảnh báo kèm số trang', icon: 'pen', state: 'todo' },
 ];
 
-export function RiskRadarScreen() {
+function ScanTab() {
   const choice = useBidChoice();
+  return (
+    <BidPicker {...choice}>
+      {(bid) => (
+        <>
+          <div>
+            <LinkButton to={`/ai-hub?bid=${bid.id}`}>Soạn hồ sơ ở AI Hub</LinkButton>
+          </div>
+          <ScanPanel key={bid.id} bidId={bid.id} tenderId={bid.tender.id} />
+        </>
+      )}
+    </BidPicker>
+  );
+}
+
+/** Tab nằm ở ?tab=, đổi tab thì giữ nguyên các tham số khác như ?bid=. */
+function tabLink(params: URLSearchParams, tab: 'cases' | null) {
+  const next = new URLSearchParams(params);
+  if (tab) next.set('tab', tab);
+  else next.delete('tab');
+  const search = next.toString();
+  return search ? `/risk-radar?${search}` : '/risk-radar';
+}
+
+export function RiskRadarScreen() {
+  const [params] = useSearchParams();
+  const cases = params.get('tab') === 'cases';
   return (
     <>
       <PageHeader title="Radar Rủi Ro" description="Lấy lỗi của các lần trượt cũ để soi hồ sơ đang soạn." />
       <RouteSteps label="Cách Radar làm việc" steps={HOW} />
-      <BidPicker {...choice}>
-        {(bid) => (
-          <>
-            <div>
-              <LinkButton to={`/ai-hub?bid=${bid.id}`}>Soạn hồ sơ ở AI Hub</LinkButton>
-            </div>
-            <ScanPanel key={bid.id} bidId={bid.id} />
-          </>
-        )}
-      </BidPicker>
-      <LossCasesPanel />
+      <TabLinks
+        label="Phần của Radar"
+        tabs={[
+          { to: tabLink(params, null), label: 'Cảnh báo', active: !cases },
+          { to: tabLink(params, 'cases'), label: 'Kho ca trượt', active: cases },
+        ]}
+      />
+      {cases ? <LossCasesPanel /> : <ScanTab />}
     </>
   );
 }
