@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
+import { AgentBuilderScreen } from '@/screens/agent-builder/AgentBuilderScreen';
 import { AiHubScreen } from '@/screens/ai-hub/AiHubScreen';
 import { AssessmentScreen } from '@/screens/assessment/AssessmentScreen';
 import { BidManagementScreen } from '@/screens/bid-management/BidManagementScreen';
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
       { path: '/profile', element: <ProfileScreen /> },
       { path: '/risk-radar', element: <RiskRadarScreen /> },
       { path: '/ai-hub', element: <AiHubScreen /> },
+      { path: '/ai-hub/agents', element: <AgentBuilderScreen /> },
     ],
   },
   { path: '*', element: <Navigate to="/tenders" replace /> },
