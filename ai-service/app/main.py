@@ -25,6 +25,7 @@ from app.router.document_router import router as document_router
 from app.router.run_router import router as run_router
 from app.router.score_router import router as score_router
 from app.service.run_service import open_run_service
+from app.work_packages.router import router as work_packages_router
 
 
 @asynccontextmanager
@@ -50,6 +51,7 @@ app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
 ROUTERS = (
     requirements_router, drafts_router, reviews_router, answers_router, risks_router, run_router, document_router,
     score_router, indexes_router, knowledge_router, diffs_router, facts_router,
+    work_packages_router,
 )
 for router in ROUTERS:
     app.include_router(router)
