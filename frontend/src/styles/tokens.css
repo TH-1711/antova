@@ -22,6 +22,16 @@
   --color-warning: #8a5a10;
   --color-success: #067152;
 
+  /* Màu nhận diện phòng ban ở AI Hub. Chữ đậm trên nền /10 của cùng màu đạt 4.5:1. */
+  --color-dept-legal: #5b3fa8;
+  --color-dept-finance: #067152;
+  --color-dept-sales: #005bac;
+  --color-dept-purchasing: #8a5a10;
+  --color-dept-hr: #a3306b;
+  --color-dept-warehouse: #6b5320;
+  --color-dept-technical: #0b6a80;
+  --color-dept-project: #3a4aa0;
+
   --radius-control: 8px; /* nút, ô nhập */
   --radius-panel: 12px; /* khối lớn */
 }
