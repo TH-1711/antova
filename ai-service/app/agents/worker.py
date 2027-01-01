@@ -1,5 +1,6 @@
 """The one loop every agent runs: collect, write, check, review, wait for the user."""
 
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -24,6 +25,7 @@ from app.drafts.schemas import (
     PreviousIssue,
 )
 from app.core.text import without_hidden
+from app.model.event import EventKind
 from app.model.problem import Problem, ProblemCode
 from app.model.run import Answered, ReplyAction, TaskState, TaskStatus, problem_text
 from app.reviews.schemas import ReviewOutput, ReviewTask
@@ -46,6 +48,13 @@ class WriteTask(AgentTask):
     answers: list[Answered]
 
 
+Emit = Callable[[str, EventKind, dict[str, JsonValue]], None]
+
+
+def _no_log(actor: str, kind: EventKind, data: dict[str, JsonValue]) -> None:
+    """For a team that runs without a run service, such as an agent tried out on sample data."""
+
+
 @dataclass(frozen=True)
 class Kit:
     """What the steps need. Prompts are read once, so a missing file fails at startup."""
@@ -56,6 +65,8 @@ class Kit:
     check_draft: CheckDraft
     # The gateway to MCP servers. None in mock mode: a tool of a server then gives its sample.
     remote: RemoteTools | None = None
+    # Writes a line of the log of the run: actor, what happened, small data. Does nothing when nobody keeps a log.
+    emit: Emit = _no_log
 
 
 class ReviewWithAnswers(ReviewTask):
@@ -66,10 +77,11 @@ class ReviewWithAnswers(ReviewTask):
 
 def make_kit(
     agents: Mapping[str, Agent], ask: Ask, check_draft: CheckDraft, remote: RemoteTools | None = None,
+    emit: Emit | None = None,
 ) -> Kit:
     names = {"_rules.md", "_revise.md", "_ask.md", "_review.md", *(agent.prompt for agent in agents.values())}
     prompts = {name: (PROMPTS / name).read_text(encoding="utf-8").strip() for name in names}
-    return Kit(agents=agents, prompts=prompts, ask=ask, check_draft=check_draft, remote=remote)
+    return Kit(agents=agents, prompts=prompts, ask=ask, check_draft=check_draft, remote=remote, emit=emit or _no_log)
 
 
 def build_worker(kit: Kit, saver: BaseCheckpointSaver) -> CompiledStateGraph:
@@ -87,8 +99,15 @@ def build_worker(kit: Kit, saver: BaseCheckpointSaver) -> CompiledStateGraph:
 
 
 def _step(kit: Kit, step: Callable[[Kit, TaskState], Update]) -> Callable[[TaskState], Update]:
+    name = step.__name__.upper()
+
     def run(state: TaskState) -> Update:
-        return to_json(step(kit, state))
+        """A step that breaks leaves its start in the log and no end, which is what happened."""
+        started = time.monotonic()
+        kit.emit(state.agent, EventKind.STEP_STARTED, {"step": name})
+        update = to_json(step(kit, state))
+        kit.emit(state.agent, EventKind.STEP_FINISHED, {"step": name, "ms": _ms_since(started)})
+        return update
 
     return run
 
@@ -111,12 +130,28 @@ def collect(kit: Kit, state: TaskState) -> Update:
 
 
 def _run_tool(kit: Kit, agent: Agent, tool: Tool, task: Task) -> JsonValue:
+    """Runs one tool and writes down which one, how it ended and how long it took. Never what it returned."""
+    started = time.monotonic()
+    result = _result_of(kit, agent, tool, task)
+    failed = result.get("error") if isinstance(tool, McpTool) and isinstance(result, dict) else None
+    server = {"server": tool.server} if isinstance(tool, McpTool) else {}
+    outcome = str(failed) if failed else "ok"
+    kit.emit(agent.name, EventKind.TOOL_CALLED,
+             {"tool": tool_name(tool), **server, "outcome": outcome, "ms": _ms_since(started)})
+    return result
+
+
+def _result_of(kit: Kit, agent: Agent, tool: Tool, task: Task) -> JsonValue:
     """A tool of this service runs here. A tool of an MCP server goes through the gateway, or gives its sample."""
     if not isinstance(tool, McpTool):
         return tool(task)
     if kit.remote is None:
         return tool.sample
     return kit.remote.call(agent.name, tool.server, tool.tool, tool.arguments(task))
+
+
+def _ms_since(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)
 
 
 def write(kit: Kit, state: TaskState) -> Update:

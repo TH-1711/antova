@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.ResultActions;
+import vn.antova.aihub.dto.AgentEventsView;
 import vn.antova.aihub.dto.AgentReply;
 import vn.antova.aihub.dto.AgentRunStart;
 import vn.antova.aihub.dto.AgentRunView;
@@ -232,6 +233,32 @@ class AgentSessionTest extends DossierTestSupport {
         var session = "/api/v1/agent-sessions/" + idOf(open(bid, token));
         reply(session, token, "DELETE").andExpect(status().isBadRequest());
         verify(aiClient, never()).replyAgentRun(any(), any(), anyString(), any(), any());
+    }
+
+    @Test
+    void nhatKyCuaPhienChiCongTyMinhDocDuocVaHoiTuDongDaCo() throws Exception {
+        var token = register(newEmail());
+        var bid = saveBid(token);
+        confirmAll(extract(token, true), token);
+        aiStarts(waiting("finance", "CAPABILITY"));
+        var id = UUID.fromString(idOf(open(bid, token)));
+        var line = new AgentEventsView.Event(
+                8, java.time.Instant.parse("2027-01-02T01:00:00Z"), "finance", "STEP_STARTED",
+                "Tài chính bắt đầu viết bản nháp.", java.util.Map.of("step", "WRITE"));
+        when(aiClient.getAgentEvents(eq(id), any(), eq(7L), eq(AgentEventsView.class)))
+                .thenReturn(new AgentEventsView(List.of(line), 8));
+        var events = "/api/v1/agent-sessions/" + id + "/events";
+
+        read(events + "?after=7", token)
+                .andExpect(jsonPath("$.data.next").value(8))
+                .andExpect(jsonPath("$.data.events[0].actor").value("finance"))
+                .andExpect(jsonPath("$.data.events[0].kind").value("STEP_STARTED"))
+                .andExpect(jsonPath("$.data.events[0].text").value("Tài chính bắt đầu viết bản nháp."))
+                .andExpect(jsonPath("$.data.events[0].data.step").value("WRITE"));
+
+        read(events, register(newEmail())).andExpect(status().isNotFound());
+        read(events + "?after=-1", token).andExpect(status().isBadRequest());
+        verify(aiClient, times(1)).getAgentEvents(any(), any(), org.mockito.ArgumentMatchers.anyLong(), any());
     }
 
     // ---- hàm dùng chung ----

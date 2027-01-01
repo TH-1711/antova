@@ -20,7 +20,7 @@ from langgraph.types import StateSnapshot
 from langsmith import tracing_context
 
 from app.agents.agent import Agent, Ask, Level, McpTool, RemoteTools, Task, tool_name
-from app.agents.worker import CheckDraft, build_worker, make_kit, to_json
+from app.agents.worker import CheckDraft, Emit, build_worker, make_kit, to_json
 from app.core.text import text
 from app.drafts.agent import OWNED
 from app.llm.mock_llm import MockLlm
@@ -55,9 +55,12 @@ class Team:
 
 def make_team(
     agents: Sequence[Agent], ask: Ask, saver: BaseCheckpointSaver, check_input: CheckInput, check_draft: CheckDraft,
-    remote: RemoteTools | None = None,
+    remote: RemoteTools | None = None, emit: Emit | None = None,
 ) -> Team:
-    """remote is the gateway to MCP servers. Without it a tool of a server gives its sample and nothing goes out."""
+    """remote is the gateway to MCP servers. Without it a tool of a server gives its sample and nothing goes out.
+
+    emit writes the log of the run. Without it nothing is written down.
+    """
     by_name = {agent.name: agent for agent in agents}
     if len(by_name) != len(agents):
         raise ValueError("Two agents share a name")
@@ -67,7 +70,7 @@ def make_team(
             if remote is not None and isinstance(tool, McpTool):
                 # Raises when the server is not configured, so a wrong declaration stops the service at start.
                 remote.attach(agent.name, tool.server, tool.tool)
-    worker = build_worker(make_kit(by_name, ask, check_draft, remote), saver)
+    worker = build_worker(make_kit(by_name, ask, check_draft, remote, emit), saver)
     return Team(agents=by_name, worker=worker, saver=saver, check_input=check_input)
 
 

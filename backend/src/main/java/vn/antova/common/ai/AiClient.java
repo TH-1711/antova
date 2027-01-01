@@ -146,6 +146,11 @@ public class AiClient {
         return agentRun(() -> http.get().uri(uri, runId, companyId).retrieve().body(type));
     }
 
+    public <T> T getAgentEvents(UUID runId, UUID companyId, long after, Class<T> type) {
+        var uri = "/v1/agent-runs/{id}/events?companyId={company}&after={after}";
+        return agentRun(() -> http.get().uri(uri, runId, companyId, after).retrieve().body(type));
+    }
+
     public <T> T replyAgentRun(UUID runId, UUID companyId, String agent, Object reply, Class<T> type) {
         var uri = "/v1/agent-runs/{id}/tasks/{agent}/replies?companyId={company}";
         return agentRun(() -> http.post().uri(uri, runId, agent, companyId).body(reply).retrieve().body(type));

@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from app.core.text import text
+from app.model.event import RunEvents
 from app.model.run import ProblemView, RunError, RunErrorCode, RunView, StartRun, UserReply
 from app.service.run_service import RunService
 
@@ -59,6 +60,16 @@ def create_run(request: StartRun, runs: RunsDep, response: Response) -> RunView:
 def get_run(run_id: UUID, company_id: CompanyId, runs: RunsDep) -> RunView:
     with clear_errors():
         return runs.get_run(run_id, company_id)
+
+
+@router.get("/{run_id}/events")
+def list_events(
+    run_id: UUID, company_id: CompanyId, runs: RunsDep,
+    after: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=500)] = 200,
+) -> RunEvents:
+    """The log of the run after the given line, so a reader asks only for what is new."""
+    with clear_errors():
+        return runs.events(run_id, company_id, after, limit)
 
 
 @router.post("/{run_id}/tasks/{agent}/replies", status_code=202)

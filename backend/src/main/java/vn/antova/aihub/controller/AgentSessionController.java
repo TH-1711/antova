@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.constraints.PositiveOrZero;
+import vn.antova.aihub.dto.AgentEventsView;
 import vn.antova.aihub.dto.AgentReplyRequest;
 import vn.antova.aihub.dto.AgentRunView;
 import vn.antova.aihub.dto.AgentSessionPrepared;
@@ -75,6 +77,21 @@ public class AgentSessionController {
         }
         var run = aiClient.getAgentRun(id, user.companyId(), AgentRunView.class);
         return new DataResponse<>(sessionService.snapshot(user, id, run));
+    }
+
+    /**
+     * Nhật ký của phiên từ sau dòng after: agent nào làm bước nào, gọi tool nào, chờ ai, ai trả lời.
+     * Frontend giữ next của lần trước để chỉ nhận dòng mới.
+     */
+    @GetMapping("/agent-sessions/{id}/events")
+    public DataResponse<AgentEventsView> events(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") @PositiveOrZero(message = "after không được âm.") long after) {
+        var user = CurrentUser.from(jwt);
+        if (sessionService.get(user, id).aiMode() == null) {
+            return new DataResponse<>(new AgentEventsView(List.of(), after));
+        }
+        return new DataResponse<>(aiClient.getAgentEvents(id, user.companyId(), after, AgentEventsView.class));
     }
 
     @PostMapping("/agent-sessions/{id}/replies")

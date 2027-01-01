@@ -14,8 +14,9 @@ from uuid import UUID, uuid4
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres import PostgresSaver
+from psycopg import Error as DatabaseError
 from psycopg import OperationalError
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 
 from app.agents.agent import Level, McpTool, RemoteTools, T
 from app.agents.sdk import (
@@ -28,9 +29,11 @@ from app.core.db import open_pool
 from app.errors import ModelError, ModelTimeout
 from app.llm.client import Llm
 from app.llm.mock_llm import MockLlm
+from app.model.event import ORCHESTRATOR, USER, EventKind, RunEvent, RunEvents, describe
 from app.model.run import (
     FailureCode, ReplyAction, RunError, RunErrorCode, RunView, StartRun, TaskStatus, TaskView, UserReply,
 )
+from app.repositories.event_repository import EventLog, MemoryEvents, PostgresEvents
 from app.repositories.run_repository import AlreadyRunning, MemoryRuns, PostgresRuns, RunRepository, RunRow, TaskRow
 from app.service.guardrail import check_draft, check_input, requirement_pages
 from app.service.moderation import moderate
@@ -57,9 +60,10 @@ class BidClosed(Exception):
 class RunService:
     def __init__(
         self, mode: Mode, models: Mapping[Level, Llm], runs: RunRepository, saver: BaseCheckpointSaver,
-        moderator: Llm | None = None, remote: RemoteTools | None = None,
+        moderator: Llm | None = None, remote: RemoteTools | None = None, *, events: EventLog | None = None,
     ) -> None:
         self._mode = mode
+        self._events: EventLog = events or MemoryEvents()
         self._moderator = moderator
         self._models = models
         self._runs = runs
@@ -70,7 +74,7 @@ class RunService:
             raise RuntimeError("Có agent gắn tool của máy chủ MCP nhưng chưa đặt ANTOVA_MCP_SERVERS.")
         # Mock mode never leaves the service, so the gateway is only handed over in api mode.
         gateway = remote if mode == "API" else None
-        self._team: Team = make_team(AGENTS, self._ask, saver, check_input, check_draft, gateway)
+        self._team: Team = make_team(AGENTS, self._ask, saver, check_input, check_draft, gateway, self._emit)
 
     def start_run(self, request: StartRun) -> RunView:
         if request.run_id and self._runs.find_run(request.run_id, request.company_id):
@@ -96,9 +100,21 @@ class RunService:
             for thread in threads:
                 forget_task(self._team, thread)
             raise RunError(RunErrorCode.ALREADY_RUNNING) from None
+        self._record(run.id, run.company_id, ORCHESTRATOR, EventKind.RUN_STARTED, {"agents": agents})
         for task in self._runs.find_tasks(run.id, run.company_id):
             self._submit(task)
         return self.get_run(run.id, run.company_id)
+
+    def events(self, run_id: UUID, company_id: UUID, after: int, limit: int) -> RunEvents:
+        """The log of a run from the line after the given one, for the company that owns the run."""
+        self._find_run(run_id, company_id)
+        rows = self._events.list(run_id, company_id, after, limit)
+        events = [
+            RunEvent(seq=row.seq, at=row.at, actor=row.actor, kind=row.kind, data=row.data,
+                     text=describe(row.actor, row.kind, row.data))
+            for row in rows
+        ]
+        return RunEvents(events=events, next=events[-1].seq if events else after)
 
     def get_run(self, run_id: UUID, company_id: UUID) -> RunView:
         run = self._find_run(run_id, company_id)
@@ -126,6 +142,8 @@ class RunService:
                 raise RunError(RunErrorCode.WRONG_STATE)
         except AlreadyRunning:
             raise RunError(RunErrorCode.ALREADY_RUNNING) from None
+        self._record(run_id, company_id, USER, EventKind.USER_REPLIED,
+                     {"agent": agent, "action": reply.action.value, "version": reply.version})
         try:
             if not retry:
                 reply_task(self._team, thread, reply)
@@ -206,10 +224,35 @@ class RunService:
                       "".join(format_tb(error.__traceback__)))
             self._fail(task, _failure_code(error))
             return
+        self._record_stop(task, view)
         self._finish(replace(task, status=view.status, version=view.version, error=None))
 
     def _fail(self, task: TaskRow, code: FailureCode) -> None:
+        self._record(task.run_id, task.company_id, task.agent, EventKind.TASK_FAILED, {"error": code.value})
         self._finish(replace(task, status=TaskStatus.FAILED, error=code))
+
+    def _record_stop(self, task: TaskRow, view: TaskView) -> None:
+        """Why the agent stopped: its part is approved, or it waits for the user."""
+        if view.status == TaskStatus.DONE:
+            return self._record(task.run_id, task.company_id, task.agent, EventKind.TASK_DONE, {"version": view.version})
+        waiting: dict[str, JsonValue] = {
+            "interaction": view.interaction.value, "actions": [action.value for action in view.actions],
+            "version": view.version, "questions": len(view.questions),
+        }
+        self._record(task.run_id, task.company_id, task.agent, EventKind.USER_ASKED, waiting)
+
+    def _emit(self, actor: str, kind: EventKind, data: dict[str, JsonValue]) -> None:
+        """For the steps of an agent, which do not know which run they work for."""
+        task = CURRENT.get(None)
+        if task is not None:
+            self._record(task.run_id, task.company_id, actor, kind, data)
+
+    def _record(self, run_id: UUID, company_id: UUID, actor: str, kind: EventKind, data: dict[str, JsonValue]) -> None:
+        """The log is for people to follow the work. Failing to write a line never stops the work itself."""
+        try:
+            self._events.add(run_id, company_id, actor, kind, data)
+        except DatabaseError as error:
+            LOG.warning("Could not write %s of run %s to the log: %s", kind.value, run_id, type(error).__name__)
 
     def _finish(self, task: TaskRow) -> None:
         """Tried until the database is back. Otherwise the user would see "still working" until the next restart."""
@@ -244,11 +287,12 @@ def open_run_service(
         with open_pool(url, MAX_CONNECTIONS) as pool:
             saver = PostgresSaver(pool)
             saver.setup()
-            with _running(model, PostgresRuns(pool), saver, moderator, remote) as service:
+            runs = PostgresRuns(pool)
+            with _running(model, runs, saver, moderator, remote, PostgresEvents(pool)) as service:
                 yield service
     elif model is None:
         LOG.warning("%s is not set: agent runs are kept in memory and are lost when the service stops", DATABASE_URL)
-        with _running(model, MemoryRuns(), InMemorySaver(), moderator, remote) as service:
+        with _running(model, MemoryRuns(), InMemorySaver(), moderator, remote, MemoryEvents()) as service:
             yield service
     else:
         LOG.warning("%s is not set: agent runs are off in api mode", DATABASE_URL)
@@ -258,11 +302,11 @@ def open_run_service(
 @contextmanager
 def _running(
     model: Llm | None, runs: RunRepository, saver: BaseCheckpointSaver, moderator: Llm | None,
-    remote: RemoteTools | None,
+    remote: RemoteTools | None, events: EventLog,
 ) -> Iterator[RunService]:
     chosen = model or MockLlm()
     models: Mapping[Level, Llm] = {"fast": chosen, "smart": chosen}
-    service = RunService("API" if model else "MOCK", models, runs, saver, moderator, remote)
+    service = RunService("API" if model else "MOCK", models, runs, saver, moderator, remote, events=events)
     try:
         service.continue_unfinished()
         yield service

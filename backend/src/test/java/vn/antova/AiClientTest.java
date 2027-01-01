@@ -153,6 +153,9 @@ class AiClientTest {
         assertThat(client.getAgentRun(run, COMPANY, Run.class).interaction()).isEqualTo("DECISION");
         assertThat(asked.get()).isEqualTo("GET /v1/agent-runs/%s?companyId=%s".formatted(run, COMPANY));
 
+        client.getAgentEvents(run, COMPANY, 7, Run.class);
+        assertThat(asked.get()).isEqualTo("GET /v1/agent-runs/%s/events?companyId=%s&after=7".formatted(run, COMPANY));
+
         client.replyAgentRun(run, COMPANY, "finance", Map.of("action", "APPROVE", "version", 1), Run.class);
         assertThat(asked.get())
                 .isEqualTo("POST /v1/agent-runs/%s/tasks/finance/replies?companyId=%s".formatted(run, COMPANY));

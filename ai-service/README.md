@@ -248,6 +248,27 @@ Mỗi task trong `GET /v1/agent-runs/{id}` có ba trường do code suy ra từ 
 - `APPROVE` một bản còn lỗi chặn khác giá dự thầu vẫn cần `acceptProblems`, như trước.
 - `POST /v1/agent-runs` nhận `runId` tùy chọn do backend chọn. Mở lại cùng `runId` thì trả lượt đang có, không tạo lượt thứ hai. `runId` mà công ty khác đang dùng thì bị từ chối.
 
+## Nhật ký lượt chạy
+
+`GET /v1/agent-runs/{id}/events?companyId=&after=&limit=` trả các dòng nhật ký của một lượt chạy, cũ trước mới sau. Mỗi dòng có `seq`, `at`, `actor`, `kind`, `text` và `data`. Người đọc giữ `next` của lần trước rồi gửi lại ở `after` để chỉ nhận dòng mới.
+
+| `kind` | `actor` | Khi nào | `data` |
+|---|---|---|---|
+| `RUN_STARTED` | `orchestrator` | Mở lượt chạy | `agents` |
+| `STEP_STARTED`, `STEP_FINISHED` | agent | Mỗi bước `COLLECT`, `WRITE`, `CHECK`, `REVIEW` | `step`, và `ms` khi xong |
+| `TOOL_CALLED` | agent | Mỗi tool | `tool`, `outcome` (`ok` hoặc mã lỗi), `ms`, và `server` với tool MCP |
+| `USER_ASKED` | agent | Agent dừng chờ người dùng | `interaction`, `actions`, `version`, `questions` |
+| `USER_REPLIED` | `user` | Người dùng trả lời | `agent`, `action`, `version` |
+| `TASK_DONE`, `TASK_FAILED` | agent | Phần đó được duyệt, hoặc hỏng | `version`, hoặc `error` |
+
+- **Code ghi, không mô hình nào viết.** Dòng được ghi ở đúng chỗ việc xảy ra: hàm bọc mỗi bước và mỗi tool trong `app/agents/worker.py`, và `RunService`.
+- **Không có nội dung:** nhật ký chỉ có tên, số và mã. Không có prompt, bản nháp, câu trả lời của người dùng hay nội dung HSMT.
+- **`text`** dựng lúc đọc từ `kind` và `data`, theo mẫu trong `app/text/agents_vi.json`, nên đổi câu chữ không phải sửa dữ liệu đã lưu.
+- **Nơi lưu:** bảng `ai.agent_event`, số thứ tự do database cấp. Không có database thì giữ trong bộ nhớ.
+- **Ghi hỏng không làm hỏng agent:** lỗi khi ghi chỉ được log lại.
+- **Một bước bị ngắt** có `STEP_STARTED` mà không có `STEP_FINISHED`.
+- **Giới hạn đã biết:** bốn agent ghi cùng lúc, nên một dòng có số nhỏ hơn có thể được lưu xong muộn hơn vài mili giây so với dòng số lớn hơn. Người đọc hỏi đúng lúc đó có thể bỏ sót dòng ấy. Chưa có lịch xóa nhật ký.
+
 ## Gắn tool từ máy chủ MCP cho agent
 
 Mỗi agent khai báo tool của mình trong `tools=(...)` (`app/agents/teams/bid_team.py`). Tool có hai loại: hàm viết sẵn trong dịch vụ này (`app/agents/tools.py`), và tool của một máy chủ MCP, khai bằng `McpTool`. Mọi lời gọi ra máy chủ MCP đi qua một cửa duy nhất là gateway (`app/mcp/gateway.py`).
