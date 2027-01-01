@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { LinkButton } from '@/components/LinkButton';
 import { PageHeader } from '@/components/PageHeader';
@@ -6,8 +7,11 @@ import type { Bid } from '@/lib/bids';
 import { daysLeft, isClosed } from '@/lib/format';
 import { awaitingDecision, companyBids } from '@/lib/opportunities';
 import { useQuery } from '@/lib/useQuery';
+import { EarlyAlertsView } from './EarlyAlertsView';
 import { MatchNotice } from './MatchNotice';
 import { SampleGuide } from './SampleGuide';
+import { TasteDialog } from './TasteDialog';
+import { useTasteDialog } from './useTasteDialog';
 import { useTenderFilters } from './useTenderFilters';
 import { DecisionView, DiscoveryView, useMarket } from './views';
 
@@ -42,36 +46,75 @@ function Stats({ matched, waiting }: StatsProps) {
   );
 }
 
+type GroupProps = {
+  view: string;
+  linkTo: ReturnType<typeof useTenderFilters>['linkTo'];
+  counts?: { matched: number; rejected: number };
+  waiting: number;
+};
+
+function GroupTabs({ view, linkTo, counts, waiting }: GroupProps) {
+  const count = (n?: number) => (n === undefined ? '' : ` (${n})`);
+  return (
+    <TabLinks
+      label="Nhóm gói thầu"
+      tabs={[
+        { to: linkTo('matched'), label: `Phù hợp${count(counts?.matched)}`, active: view === 'matched' },
+        { to: linkTo('rejected'), label: `Bị loại${count(counts?.rejected)}`, active: view === 'rejected' },
+        { to: '/tenders?view=decide', label: `Chờ quyết định${count(waiting)}`, active: view === 'decide' },
+        { to: '/tenders?view=early', label: 'Báo sớm', active: view === 'early' },
+      ]}
+    />
+  );
+}
+
+/** Tab đang mở: hai danh sách gói lấy từ bộ lọc, hai tab còn lại đọc thẳng trên URL. */
+function useTab(listView: string) {
+  const [params] = useSearchParams();
+  const requested = params.get('view');
+  return requested === 'decide' || requested === 'early' ? requested : listView;
+}
+
+function Header({ early, tasteTo }: { early: boolean; tasteTo: string }) {
+  return (
+    <PageHeader
+      title="Thông tin thầu"
+      description={
+        early
+          ? 'Gói sắp mời thầu theo kế hoạch, hợp khẩu vị công ty.'
+          : 'Gói hợp khẩu vị xếp theo điểm, cùng điểm thì gói đóng sớm ở trên.'
+      }
+      action={<LinkButton to={tasteTo}>Sửa khẩu vị</LinkButton>}
+    />
+  );
+}
+
 export function TenderListScreen() {
   const controls = useTenderFilters();
-  const { filters, linkTo } = controls;
-  const [params] = useSearchParams();
-  const deciding = params.get('view') === 'decide';
-  const market = useMarket(filters);
+  const view = useTab(controls.filters.view);
+  const listing = view === 'matched' || view === 'rejected';
+  const taste = useTasteDialog();
+  // Tăng sau mỗi lần lưu khẩu vị để danh sách và báo sớm tải lại.
+  const [version, setVersion] = useState(0);
+  const market = useMarket(controls.filters, version);
   const bids = useQuery('tender-tabs', companyBids);
   const waiting = awaitingDecision(bids.data ?? []);
   const counts = market.data?.counts;
-  const count = (n?: number) => (n === undefined ? '' : ` (${n})`);
-  const on = (view: string) => !deciding && filters.view === view;
+  const saved = () => {
+    setVersion((n) => n + 1);
+    taste.close(true);
+  };
   return (
     <>
-      <PageHeader
-        title="Thông tin thầu"
-        description="Gói hợp khẩu vị xếp theo điểm, cùng điểm thì gói đóng sớm ở trên."
-        action={<LinkButton to="/taste-profile">Sửa khẩu vị</LinkButton>}
-      />
+      <Header early={view === 'early'} tasteTo={taste.to} />
       <SampleGuide bids={bids} />
-      {market.data && !deciding && <MatchNotice hasProfile={market.data.hasProfile} />}
+      {market.data && listing && <MatchNotice hasProfile={market.data.hasProfile} />}
       <Stats matched={counts?.matched} waiting={waiting} />
-      <TabLinks
-        label="Nhóm gói thầu"
-        tabs={[
-          { to: linkTo('matched'), label: `Phù hợp${count(counts?.matched)}`, active: on('matched') },
-          { to: linkTo('rejected'), label: `Bị loại${count(counts?.rejected)}`, active: on('rejected') },
-          { to: '/tenders?view=decide', label: `Chờ quyết định (${waiting.length})`, active: deciding },
-        ]}
-      />
-      {deciding ? <DecisionView /> : <DiscoveryView {...controls} market={market} />}
+      <GroupTabs view={view} linkTo={controls.linkTo} counts={counts} waiting={waiting.length} />
+      {listing && <DiscoveryView {...controls} market={market} />}
+      {view === 'decide' && <DecisionView />}
+      {view === 'early' && <EarlyAlertsView version={version} />}
+      {taste.isOpen && <TasteDialog onClose={() => taste.close()} onSaved={saved} />}
     </>
   );
 }

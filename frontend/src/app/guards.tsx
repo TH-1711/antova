@@ -4,8 +4,6 @@ import { signOut, useSession } from '@/lib/session';
 
 const NAV = [
   { group: 'Đấu thầu', to: '/tenders', label: 'Thông tin thầu', icon: 'file' },
-  { group: 'Đấu thầu', to: '/bao-som', label: 'Báo sớm', icon: 'calendar' },
-  { group: 'Đấu thầu', to: '/taste-profile', label: 'Khẩu vị gói thầu', icon: 'list' },
   { group: 'Đấu thầu', to: '/bids', label: 'Quản lý dự thầu', icon: 'clipboard' },
   { group: 'Đấu thầu', to: '/risk-radar', label: 'Radar Rủi Ro', icon: 'radar' },
   { group: 'AI Workspace', to: '/ai-hub', label: 'AI Hub', icon: 'network' },

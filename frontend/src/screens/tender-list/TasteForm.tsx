@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { CATEGORIES } from '@/lib/categories';
@@ -10,13 +9,12 @@ import { PriceRange } from './PriceRange';
 import { toProfile } from './toProfile';
 import { useUnsavedWarning } from './useUnsavedWarning';
 
-export function TasteForm({ profile }: { profile: TasteProfile }) {
-  const navigate = useNavigate();
+export function TasteForm({ profile, onSaved }: { profile: TasteProfile; onSaved: () => void }) {
   const { markDirty, markSaved } = useUnsavedWarning('Khẩu vị chưa lưu sẽ mất. Rời trang?');
   const { pending, error, fields, onSubmit } = useSubmit(async (form) => {
     await tasteApi.save(toProfile(form));
     markSaved();
-    await navigate('/tenders');
+    onSaved();
   });
 
   return (

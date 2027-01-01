@@ -9,6 +9,7 @@ import { awaitingDecision, companyBids, withAssessments } from '@/lib/opportunit
 import { useQuery } from '@/lib/useQuery';
 import { OpportunityTable } from './OpportunityTable';
 import { TenderFilters } from './TenderFilters';
+import { useTasteDialog } from './useTasteDialog';
 import type { useTenderFilters } from './useTenderFilters';
 
 const Loading = () => (
@@ -18,9 +19,9 @@ const Loading = () => (
 );
 
 /** Gói đã lọc theo khẩu vị kèm trạng thái đánh giá và quyết định của công ty. */
-export function useMarket(filters: MatchQuery) {
+export function useMarket(filters: MatchQuery, version: number) {
   const { q, category, page, view } = filters;
-  return useQuery(`market|${q}|${category}|${page}|${view}`, async (signal) => {
+  return useQuery(`market|${q}|${category}|${page}|${view}|${version}`, async (signal) => {
     const [result, bids] = await Promise.all([matchApi.list(filters, signal), companyBids(signal)]);
     return { ...result, rows: await withAssessments(result.data, bids, signal) };
   });
@@ -29,6 +30,7 @@ export function useMarket(filters: MatchQuery) {
 type EmptyProps = { view: MatchView; isFiltered: boolean; onClear: () => void };
 
 function NoTenders({ view, isFiltered, onClear }: EmptyProps) {
+  const taste = useTasteDialog();
   if (isFiltered) {
     return <EmptyState title="Không có gói thầu phù hợp" action={<Button onClick={onClear}>Xóa bộ lọc</Button>} />;
   }
@@ -37,7 +39,7 @@ function NoTenders({ view, isFiltered, onClear }: EmptyProps) {
     <EmptyState
       title="Không có gói nào hợp khẩu vị"
       description="Nới lĩnh vực, địa bàn hoặc khoảng giá để thấy thêm gói."
-      action={<LinkButton to="/taste-profile">Sửa khẩu vị</LinkButton>}
+      action={<LinkButton to={taste.to}>Sửa khẩu vị</LinkButton>}
     />
   );
 }

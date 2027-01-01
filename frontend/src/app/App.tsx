@@ -5,7 +5,6 @@ import { BidManagementScreen } from '@/screens/bid-management/BidManagementScree
 import { BidWorkspaceScreen } from '@/screens/bid-workspace/BidWorkspaceScreen';
 import { CompanyProfileScreen } from '@/screens/company-profile/CompanyProfileScreen';
 import { DossierApprovalScreen } from '@/screens/dossier-approval/DossierApprovalScreen';
-import { EarlyAlertScreen } from '@/screens/early-alerts/EarlyAlertScreen';
 import { DossierBoardScreen } from '@/screens/dossier-board/DossierBoardScreen';
 import { DossierUploadScreen } from '@/screens/dossier-upload/DossierUploadScreen';
 import { LoginScreen } from '@/screens/login/LoginScreen';
@@ -14,7 +13,6 @@ import { RegisterScreen } from '@/screens/register/RegisterScreen';
 import { RequirementReviewScreen } from '@/screens/requirement-review/RequirementReviewScreen';
 import { RiskRadarScreen } from '@/screens/risk-radar/RiskRadarScreen';
 import { TenderDetailScreen } from '@/screens/tender-detail/TenderDetailScreen';
-import { TasteProfileScreen } from '@/screens/taste-profile/TasteProfileScreen';
 import { TenderListScreen } from '@/screens/tender-list/TenderListScreen';
 import { TovabotScreen } from '@/screens/tovabot/TovabotScreen';
 import { AdminOnly, GuestOnly, SignedInLayout } from './guards';
@@ -38,8 +36,8 @@ const router = createBrowserRouter([
       { path: '/tenders/:tenderId/dossier', element: <DossierBoardScreen /> },
       { path: '/tenders/:tenderId/dossier/upload', element: <DossierUploadScreen /> },
       { path: '/dossiers/:bidId/approval', element: <DossierApprovalScreen /> },
-      { path: '/bao-som', element: <EarlyAlertScreen /> },
-      { path: '/taste-profile', element: <TasteProfileScreen /> },
+      { path: '/bao-som', element: <Navigate to="/tenders?view=early" replace /> },
+      { path: '/taste-profile', element: <Navigate to="/tenders?dialog=taste" replace /> },
       { path: '/tenders/:tenderId/assessment', element: <AssessmentScreen /> },
       { path: '/bids', element: <BidManagementScreen /> },
       { path: '/bids/:bidId', element: <BidWorkspaceScreen /> },

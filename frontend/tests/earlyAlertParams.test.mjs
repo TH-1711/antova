@@ -1,10 +1,10 @@
-// M1-13: hợp đồng của screens/early-alerts/params.ts (pageFrom, sourceLinkOf).
+// M1-13: hợp đồng của screens/tender-list/earlyAlertParams.ts (pageFrom, sourceLinkOf).
 // Chạy trong frontend/: node --test tests/earlyAlertParams.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const target = '../src/screens/early-alerts/params.ts';
+const target = '../src/screens/tender-list/earlyAlertParams.ts';
 const { pageFrom, sourceLinkOf } = await import(target);
 
 const show = (v) => JSON.stringify(v);
