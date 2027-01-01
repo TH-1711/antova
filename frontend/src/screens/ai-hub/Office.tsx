@@ -4,6 +4,7 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import type { Bid } from '@/lib/bids';
 import { AgentDesk } from './AgentDesk';
+import { DeptSide } from './DeptSide';
 import { tasksFor, todos } from './deskState';
 import { ManagerPanel } from './ManagerPanel';
 import { NewTaskForm } from './NewTaskForm';
@@ -62,6 +63,16 @@ export function Office({ bid }: { bid: Bid }) {
       </div>
       <div className="grid min-w-0 gap-4">
         <TodoPanel todos={todos(data.tasks)} agents={data.agents} linkTo={linkTo} />
+        {dept && (
+          <DeptSide
+            agents={data.agents}
+            tasks={data.tasks}
+            dept={dept}
+            taskId={params.get('task')}
+            linkTo={linkTo}
+            onChanged={reload}
+          />
+        )}
       </div>
     </div>
   );
