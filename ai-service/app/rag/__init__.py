@@ -1,12 +1,11 @@
-"""Tìm đoạn liên quan rồi mới hỏi mô hình. Chỗ dành sẵn, chưa có mã.
+"""Tìm đoạn liên quan rồi mới hỏi mô hình. Gói này trống: mã nằm ở các gói dưới đây.
 
-Khi viết, mỗi phần nằm ở:
-- Cắt HSMT thành điều khoản: app/etl.
-- Vector và bảng ai.clause, ai.clause_link: app/embedding. Chỉ ở đó có SQL vào các bảng này.
-- Gọi dịch vụ embedding bên ngoài: app/clients, một file cho mỗi dịch vụ.
-- Ở đây: nhận câu hỏi, trả các đoạn kèm số trang và nguyên văn. Tính năng gọi vào đây, không tự tìm.
+- Cắt HSMT thành điều khoản và đọc dẫn chiếu: app/etl/clauses.py, app/etl/links.py.
+- Tìm theo điều khoản, đi theo dẫn chiếu, vector: app/embedding. Chỉ ở đó có SQL vào ai.document, ai.node,
+  ai.edge, ai.node_vector và ai.trace.
+- Gọi máy chủ vector: app/embedding/embedder.py.
+- Trả lời và giải thích: app/answers/by_clause.py.
 
-Hôm nay TovaBot tìm trang bằng so chữ, app/etl/relevance.py, gọi từ app/answers/service.py. Phần tìm đầu tiên
-viết ở đây phải nhận và trả đúng kiểu đó (câu hỏi, list[Page], giới hạn ký tự -> list[Page]), để thay được mà
-không đổi tính năng.
+Mặc định TovaBot vẫn tìm trang bằng so chữ (app/etl/relevance.py). Đặt ANTOVA_TOVABOT_SEARCH=clauses để dùng
+cách tìm theo điều khoản.
 """

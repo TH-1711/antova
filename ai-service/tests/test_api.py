@@ -31,7 +31,16 @@ def test_risk_scan_matches_backend_contract(client: TestClient, context: dict) -
     case = {"id": "l1", "title": "Ca A", "category": "Phần mềm", "reason": "Thiếu", "lesson": "Đủ", "shared": True}
     body = client.post("/v1/risk-scans", json={"context": context, "drafts": [], "lossCases": [case]}).json()
     assert set(body) == {"mode", "warnings"}
-    assert set(body["warnings"][0]) == {"title", "detail", "severity", "lossCaseId", "page", "quote"}
+    warning = body["warnings"][0]
+    assert set(warning) == {"title", "detail", "severity", "lossCaseId", "page", "quote", "explanation"}
+    assert set(warning["explanation"]) == {"lossCase", "requirement", "sameCategory", "checks"}
+    assert warning["explanation"]["lossCase"] == {k: v for k, v in case.items() if k != "shared"}
+    assert warning["explanation"]["requirement"] == {
+        "name": "Hợp đồng tương tự", "condition": ">= 900 triệu", "page": 51,
+        "quote": "Có quy mô tối thiểu: 900.000.000 VND",
+    }
+    assert warning["explanation"]["checks"] == ["LOSS_CASE_EXISTS", "QUOTE_IN_REQUIREMENT"]
+    assert warning["explanation"]["sameCategory"] is True
 
 
 @pytest.mark.parametrize("path", ["requirement-extractions", "drafts", "draft-reviews", "answers", "risk-scans"])

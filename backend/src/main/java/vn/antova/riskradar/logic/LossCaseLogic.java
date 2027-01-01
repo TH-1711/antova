@@ -17,7 +17,7 @@ import vn.antova.riskradar.repo.LossCaseRepo;
 @Transactional(propagation = Propagation.MANDATORY)
 public class LossCaseLogic {
 
-    /** Số ca tối đa gửi cho AI trong một lần quét. */
+    /** Số ca tối đa gửi cho AI trong một lần quét hoặc một câu hỏi. */
     private static final int MAX_FOR_SCAN = 30;
 
     private final LossCaseRepo lossCaseRepo;

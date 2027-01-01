@@ -1,4 +1,4 @@
-from app.risks.schemas import RiskRequest, RiskResult, Warning
+from app.risks.schemas import ExplainedWarning, RiskRequest, RiskResult
 
 
 def scan(request: RiskRequest) -> RiskResult:
@@ -8,7 +8,7 @@ def scan(request: RiskRequest) -> RiskResult:
     return RiskResult(
         mode="MOCK",
         warnings=[
-            Warning(
+            ExplainedWarning(
                 title=f"[Mẫu] Kiểm tra lại: {requirement.name}"[:300],
                 detail=f"Cảnh báo minh họa. Bài học từ ca cũ: {case.lesson}",
                 severity=severity,

@@ -1,5 +1,6 @@
 package vn.antova.aihub.dto;
 
+import com.fasterxml.jackson.annotation.JsonRawValue;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -14,4 +15,5 @@ public record QuestionResponse(
         String failureReason,
         String answer,
         List<CitationData> citations,
-        Instant createdAt) {}
+        Instant createdAt,
+        @JsonRawValue String explanation) {}
