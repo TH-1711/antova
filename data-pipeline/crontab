@@ -1,0 +1,3 @@
+# Giờ Việt Nam, theo biến TZ trong Dockerfile. Ghi ra /proc/1/fd/1 để xem được bằng docker logs.
+0 6 * * * cd /opt/antova && python -m antova_data.run daily > /proc/1/fd/1 2>&1
+0 7 * * * cd /opt/antova && python -m antova_data.run reminders > /proc/1/fd/1 2>&1

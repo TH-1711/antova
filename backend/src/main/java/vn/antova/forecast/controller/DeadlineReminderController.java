@@ -13,7 +13,7 @@ import vn.antova.forecast.dto.DeadlineReminderResponse;
 import vn.antova.forecast.dto.ReminderRunResponse;
 import vn.antova.forecast.service.DeadlineReminderService;
 
-/** Lịch Airflow gọi /runs bằng khóa máy, xem ImportSecurityConfig. Người dùng đọc lời nhắc của công ty mình. */
+/** Cron trong data-pipeline gọi /runs bằng khóa máy, xem ImportSecurityConfig. Người dùng đọc lời nhắc của công ty mình. */
 @RestController
 @RequestMapping("/api/v1/deadline-reminders")
 public class DeadlineReminderController {

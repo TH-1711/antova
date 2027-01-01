@@ -1,88 +1,117 @@
-"""Job Spark: làm sạch gói thầu, bỏ trùng, tách riêng gói thiếu dữ liệu bắt buộc kèm lý do."""
+"""Làm sạch gói thầu, bỏ trùng, tách riêng gói thiếu dữ liệu bắt buộc kèm lý do."""
 
-import sys
+import json
+import re
+from datetime import datetime, timezone
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
 
-from pyspark.sql import Column, DataFrame, SparkSession, Window
-from pyspark.sql import functions as F
+from antova_data.jobs.text import clean_text, parse_time, shorten
+from antova_data.lake import Row, raw_file, read_rows, silver_file, write_rows
 
-from antova_data.config import load_settings
-from antova_data.jobs.spark import clean_text, open_spark, save, shorten
-from antova_data.lake import raw_file, silver_dir
-
-# raw giữ dạng chữ: actor không cam kết cấu trúc bên trong.
-RAW_SCHEMA = """
-    referenceNo string, title string, buyer string, category string, estimatedValue decimal(18,0),
-    deadlineAt string, publishedAt string, detailUrl string, fetchedAt string, raw string
-"""
-OUTPUT = ["code", "name", "investor", "category", "province", "estimatedPrice", "closingAt"]
 UNKNOWN_PROVINCE = "Chưa rõ"
+MAX_CODE = 30
+MAX_PRICE = 10**18
+# Cùng cách viết với scripts/tenders/clean.mjs, để bộ lọc tỉnh của app không bị tách đôi.
+HCM = re.compile(r"(?:(?:thành phố|tp\.?) ?)?(?:hồ chí minh|hcm)", re.IGNORECASE)
+PREFIX = re.compile(r"^(?:tỉnh|thành phố) ", re.IGNORECASE)
+OLDEST = datetime.min.replace(tzinfo=timezone.utc)
 
 
-def clean_tenders(raw: DataFrame) -> DataFrame:
-    """Mỗi mã gói một dòng, bản lấy sau cùng thắng. Cột problem khác null là gói chưa dùng được."""
-    newest = Window.partitionBy("code").orderBy(F.col("fetched").desc_nulls_last(), F.col("closing").desc_nulls_last())
-    rows = raw.select(
-        F.upper(clean_text(F.col("referenceNo"))).alias("code"),
-        shorten(clean_text(F.col("title")), 500).alias("name"),
-        shorten(clean_text(F.col("buyer")), 300).alias("investor"),
-        _category().alias("category"),
-        _province().alias("province"),
-        F.col("estimatedValue").alias("estimatedPrice"),
-        F.to_timestamp("deadlineAt").alias("closing"),
-        F.to_timestamp("fetchedAt").alias("fetched"),
-        F.col("detailUrl").alias("url"),
-    )
-    keyed = rows.where("code is not null").withColumn("rank", F.row_number().over(newest)).where("rank = 1")
-    unkeyed = rows.where("code is null").withColumn("rank", F.lit(1))
-    return (
-        keyed.unionByName(unkeyed)
-        .withColumn("problem", _problem())
-        .withColumn("closingAt", F.date_format(F.to_utc_timestamp("closing", F.current_timezone()), "yyyy-MM-dd'T'HH:mm:ss'Z'"))
-        .select(*OUTPUT, "url", "problem")
-    )
+def clean_tenders(raw: list[Row]) -> tuple[list[Row], list[Row]]:
+    """Trả về gói dùng được và gói bị giữ lại. Mỗi mã gói một dòng, bản lấy sau cùng thắng."""
+    newest = sorted(raw, key=_age, reverse=True)
+    ready: list[Row] = []
+    held: list[Row] = []
+    seen: set[str] = set()
+    for source in newest:
+        row = _to_row(source)
+        if row["code"] in seen:
+            continue
+        # Gói không có mã thì không biết có trùng không, nên giữ lại tất cả.
+        if row["code"]:
+            seen.add(row["code"])
+        problem = _problem(row)
+        if problem:
+            held.append({**row, "url": source.get("detailUrl"), "problem": problem})
+        else:
+            ready.append(row)
+    return ready, held
 
 
-def _problem() -> Column:
-    return (
-        F.when(F.col("code").isNull() | (F.length("code") > 30), "MISSING_CODE")
-        .when(F.col("name").isNull(), "MISSING_NAME")
-        .when(F.col("investor").isNull(), "MISSING_INVESTOR")
-        .when(F.col("closing").isNull(), "MISSING_CLOSING")
-        .when(F.col("estimatedPrice").isNull() | (F.col("estimatedPrice") <= 0), "MISSING_PRICE")
-    )
+def run(lake: Path, day: str) -> dict[str, int]:
+    raw = read_rows(raw_file(lake, "apify", day))
+    ready, held = clean_tenders(raw)
+    write_rows(silver_file(lake, "tenders", day), ready)
+    write_rows(silver_file(lake, "tenders_held", day), held)
+    return {"raw": len(raw), "ready": len(ready), "held": len(held)}
 
 
-def _category() -> Column:
+def _age(source: Row) -> tuple[datetime, datetime]:
+    return parse_time(source.get("fetchedAt")) or OLDEST, parse_time(source.get("deadlineAt")) or OLDEST
+
+
+def _to_row(source: Row) -> Row:
+    closing = parse_time(source.get("deadlineAt"))
+    code = clean_text(source.get("referenceNo"))
+    return {
+        "code": code.upper() if code else None,
+        "name": shorten(clean_text(source.get("title")), 500),
+        "investor": shorten(clean_text(source.get("buyer")), 300),
+        "category": _category(source),
+        "province": _province(source.get("raw")),
+        "estimatedPrice": _price(source.get("estimatedValue")),
+        "closingAt": closing.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if closing else None,
+    }
+
+
+def _problem(row: Row) -> str | None:
+    if not row["code"] or len(row["code"]) > MAX_CODE:
+        return "MISSING_CODE"
+    required = {
+        "name": "MISSING_NAME", "investor": "MISSING_INVESTOR",
+        "closingAt": "MISSING_CLOSING", "estimatedPrice": "MISSING_PRICE",
+    }
+    return next((problem for field, problem in required.items() if row[field] is None), None)
+
+
+def _category(source: Row) -> str:
     """Về bốn lĩnh vực app đang lọc. Tên gói nói rõ phần mềm thì ưu tiên hơn loại do cổng ghi."""
-    title = F.lower(F.coalesce("title", F.lit("")))
-    kind = F.lower(F.trim(F.coalesce("category", F.lit(""))))
-    return (
-        F.when(title.contains("phần mềm"), "Phần mềm")
-        .when(kind.isin("xl", "works") | kind.contains("xây lắp"), "Xây lắp")
-        .when(kind.isin("hh", "goods") | kind.contains("hàng hóa"), "Thiết bị")
-        .when(kind.isin("tv", "ptv", "services") | kind.contains("tư vấn"), "Dịch vụ")
-        .otherwise("Khác")
-    )
+    kind = str(source.get("category") or "").strip().lower()
+    if "phần mềm" in str(source.get("title") or "").lower():
+        return "Phần mềm"
+    if kind in ("xl", "works") or "xây lắp" in kind:
+        return "Xây lắp"
+    if kind in ("hh", "goods") or "hàng hóa" in kind:
+        return "Thiết bị"
+    if kind in ("tv", "ptv", "services") or "tư vấn" in kind:
+        return "Dịch vụ"
+    return "Khác"
 
 
-def _province() -> Column:
-    found = F.coalesce(
-        F.get_json_object("raw", "$.locations[0].provName"), F.get_json_object("raw", "$.location[0].provName"),
-    )
-    return shorten(F.coalesce(clean_text(found), F.lit(UNKNOWN_PROVINCE)), 100)
+def _province(raw: Any) -> str:
+    """Actor không cam kết cấu trúc của raw, nên sai dạng ở đâu thì coi như chưa rõ ở đó."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            raw = None
+    for key in ("locations", "location"):
+        places = raw.get(key) if isinstance(raw, dict) else None
+        first = places[0] if isinstance(places, list) and places else None
+        name = clean_text(first.get("provName")) if isinstance(first, dict) else None
+        if name:
+            return "TP. Hồ Chí Minh" if HCM.fullmatch(name) else shorten(PREFIX.sub("", name), 100) or UNKNOWN_PROVINCE
+    return UNKNOWN_PROVINCE
 
 
-def run(spark: SparkSession, day: str) -> dict[str, int]:
-    lake = load_settings().lake
-    raw = spark.read.schema(RAW_SCHEMA).json(str(raw_file(lake, "apify", day)))
-    cleaned = clean_tenders(raw).cache()
-    ready, held = cleaned.where("problem is null"), cleaned.where("problem is not null")
-    save(ready.drop("problem", "url"), silver_dir(lake, "tenders", day))
-    save(held, silver_dir(lake, "tenders_held", day))
-    return {"raw": raw.count(), "ready": ready.count(), "held": held.count()}
-
-
-if __name__ == "__main__":
-    session = open_spark("antova-tenders")
-    print("Kết quả:", run(session, sys.argv[1]))
-    session.stop()
+def _price(value: Any) -> int | None:
+    """Giá không đọc được, bằng 0 hoặc quá lớn đều coi là chưa có giá."""
+    try:
+        price = Decimal(str(value))
+    except InvalidOperation:
+        return None
+    if not price.is_finite() or not 0 < price < MAX_PRICE:
+        return None
+    return int(price.to_integral_value(ROUND_HALF_UP)) or None
