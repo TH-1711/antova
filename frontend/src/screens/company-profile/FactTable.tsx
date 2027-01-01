@@ -2,11 +2,11 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { DataTable, type Column } from '@/components/DataTable';
+import { DownloadButton } from '@/components/DownloadButton';
 import { Tag } from '@/components/Tag';
-import { capabilityApi, factApi, metricOf, type Fact } from '@/lib/capabilities';
+import { capabilityApi, factApi, fileApi, metricOf, type Fact } from '@/lib/capabilities';
 import { formatDate, formatMoney, isPastDay } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
-import { DownloadButton } from './DownloadButton';
 
 const count = new Intl.NumberFormat('vi-VN');
 
@@ -33,7 +33,11 @@ function EvidenceList({ fact }: { fact: Fact }) {
     <ul className="grid gap-1">
       {fact.evidence.map((e) => (
         <li key={`${e.fileId}-${e.page}`}>
-          <DownloadButton id={e.fileId} fileName={e.file} label={`${e.file}, trang ${e.page}`} />
+          <DownloadButton
+            fileName={e.file}
+            label={`${e.file}, trang ${e.page}`}
+            load={() => fileApi.content(e.fileId)}
+          />
         </li>
       ))}
     </ul>

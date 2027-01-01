@@ -1,11 +1,12 @@
 import { AiModeTag } from '@/components/AiModeTag';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
+import { DraftReview } from '@/components/DraftReview';
 import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
 import { SourceList } from '@/components/SourceList';
 import type { Draft } from '@/lib/aiHub';
-import { DraftReview } from './DraftReview';
+import { reviewDraft } from '@/lib/reviewDraft';
 
 type Props = {
   title: string;
@@ -45,7 +46,15 @@ export function DraftSection({ title, drafts, locked, onWrite, onReviewed }: Pro
           </>
         )}
       </div>
-      {ready && <DraftReview key={ready.id} draft={ready} title={title} onReviewed={onReviewed} />}
+      {ready && (
+        <DraftReview
+          key={ready.id}
+          draft={ready}
+          title={title}
+          onReview={(approved, note) => reviewDraft(ready, { approved, note })}
+          onReviewed={onReviewed}
+        />
+      )}
     </Panel>
   );
 }

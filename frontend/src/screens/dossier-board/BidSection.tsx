@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
+import { LinkButton } from '@/components/LinkButton';
 import { dossiersApi } from '@/lib/dossiersApi';
 import { useQuery } from '@/lib/useQuery';
 import { StageBar } from './StageBar';
@@ -32,6 +33,9 @@ export function BidSection({ tenderId, scored, tenderBid }: Props) {
         </p>
       )}
       <UploadedFiles bidId={bid.id} />
+      <div>
+        <LinkButton to={`/dossiers/${bid.id}/approval`}>Duyệt và tải bộ hồ sơ</LinkButton>
+      </div>
     </>
   );
 }

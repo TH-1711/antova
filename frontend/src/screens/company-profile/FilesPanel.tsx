@@ -3,13 +3,13 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { DataTable, type Column } from '@/components/DataTable';
+import { DownloadButton } from '@/components/DownloadButton';
 import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
 import { fileApi, type CapabilityFile } from '@/lib/capabilities';
 import { formatDateTime } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
-import { DownloadButton } from './DownloadButton';
 import { UploadForm } from './UploadForm';
 
 const decimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
@@ -63,7 +63,7 @@ function FileTable({ rows, onRemoved }: { rows: CapabilityFile[]; onRemoved: () 
       header: 'Thao tác',
       cell: (f) => (
         <div className="flex flex-wrap items-start gap-2">
-          <DownloadButton id={f.id} fileName={f.fileName} label="Tải về" />
+          <DownloadButton fileName={f.fileName} label="Tải về" load={() => fileApi.content(f.id)} />
           <ConfirmButton
             label={`Xóa ${f.fileName}`}
             question={`Xóa “${f.fileName}”? Việc này không hoàn tác được.`}

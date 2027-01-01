@@ -1,13 +1,8 @@
 import { Alert } from '@/components/Alert';
-import { aiHubApi, type DraftKind } from '@/lib/aiHub';
+import { aiHubApi } from '@/lib/aiHub';
+import { DRAFT_SECTIONS } from '@/lib/approvalRules';
 import { useRuns } from '@/lib/useRuns';
 import { DraftSection } from './DraftSection';
-
-const SECTIONS: readonly { kind: DraftKind; title: string }[] = [
-  { kind: 'COVER_LETTER', title: 'Đơn dự thầu' },
-  { kind: 'CAPABILITY', title: 'Năng lực và kinh nghiệm' },
-  { kind: 'TECHNICAL', title: 'Đề xuất kỹ thuật' },
-];
 
 export function DraftBoard({ bidId }: { bidId: string }) {
   const { runs, loaded, running, error, start, reload } = useRuns(bidId, (signal) => aiHubApi.drafts(bidId, signal));
@@ -21,7 +16,7 @@ export function DraftBoard({ bidId }: { bidId: string }) {
         </p>
       )}
       {loaded &&
-        SECTIONS.map(({ kind, title }) => (
+        DRAFT_SECTIONS.map(({ kind, title }) => (
           <DraftSection
             key={kind}
             title={title}

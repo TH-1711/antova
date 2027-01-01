@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { AiHubScreen } from '@/screens/ai-hub/AiHubScreen';
 import { BidManagementScreen } from '@/screens/bid-management/BidManagementScreen';
 import { CompanyProfileScreen } from '@/screens/company-profile/CompanyProfileScreen';
+import { DossierApprovalScreen } from '@/screens/dossier-approval/DossierApprovalScreen';
 import { DossierBoardScreen } from '@/screens/dossier-board/DossierBoardScreen';
 import { DossierListScreen } from '@/screens/dossier-list/DossierListScreen';
 import { DossierUploadScreen } from '@/screens/dossier-upload/DossierUploadScreen';
@@ -34,6 +35,7 @@ const router = createBrowserRouter([
       { path: '/tenders/:tenderId/requirements', element: <RequirementReviewScreen /> },
       { path: '/tenders/:tenderId/dossier', element: <DossierBoardScreen /> },
       { path: '/tenders/:tenderId/dossier/upload', element: <DossierUploadScreen /> },
+      { path: '/dossiers/:bidId/approval', element: <DossierApprovalScreen /> },
       { path: '/taste-profile', element: <TasteProfileScreen /> },
       { path: '/bids', element: <BidManagementScreen /> },
       { path: '/dossiers', element: <DossierListScreen /> },
