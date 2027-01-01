@@ -82,8 +82,9 @@ class RunService:
         # Mock mode never leaves the service, so the gateway is only handed over in api mode.
         gateway = remote if mode == "API" else None
         # Agents ask each other in mock mode too: the colleague is a model of this service, nothing goes out.
+        route = (lambda *asked: self._orchestration.route(*asked)) if orchestrator else None
         self._team: Team = make_team(
-            AGENTS, self._ask, saver, check_input, check_draft, gateway, self._emit, colleagues)
+            AGENTS, self._ask, saver, check_input, check_draft, gateway, self._emit, colleagues, route)
         self._orchestration = Orchestration(
             orchestrator, self._team.agents, decisions or MemoryDecisions(), self._record)
 

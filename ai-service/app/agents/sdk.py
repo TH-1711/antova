@@ -21,7 +21,7 @@ from langsmith import tracing_context
 
 from app.agents.agent import Agent, Ask, Level, McpTool, RemoteTools, Task, tool_name
 from app.agents.worker import (
-    ASK_DEPARTMENT, TEAM_SERVER, CheckDraft, Emit, build_worker, make_kit, to_json,
+    ASK_DEPARTMENT, TEAM_SERVER, CheckDraft, Emit, Router, build_worker, make_kit, to_json,
 )
 from app.core.text import text
 from app.drafts.agent import OWNED
@@ -59,11 +59,13 @@ class Team:
 def make_team(
     agents: Sequence[Agent], ask: Ask, saver: BaseCheckpointSaver, check_input: CheckInput, check_draft: CheckDraft,
     remote: RemoteTools | None = None, emit: Emit | None = None, colleagues: RemoteTools | None = None,
+    route: Router | None = None,
 ) -> Team:
     """remote is the gateway to MCP servers. Without it a tool of a server gives its sample and nothing goes out.
 
     emit writes the log of the run. Without it nothing is written down.
     colleagues is the gateway to the agents of this team. Without it no agent can ask another.
+    route is the orchestrator deciding where such a question goes. Without it the question goes to the owner.
     """
     by_name = {agent.name: agent for agent in agents}
     if len(by_name) != len(agents):
@@ -76,7 +78,7 @@ def make_team(
                 remote.attach(agent.name, tool.server, tool.tool)
         if colleagues is not None:
             colleagues.attach(agent.name, TEAM_SERVER, ASK_DEPARTMENT)
-    worker = build_worker(make_kit(by_name, ask, check_draft, remote, emit, colleagues), saver)
+    worker = build_worker(make_kit(by_name, ask, check_draft, remote, emit, colleagues, route), saver)
     return Team(agents=by_name, worker=worker, saver=saver, check_input=check_input)
 
 

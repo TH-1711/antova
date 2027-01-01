@@ -18,6 +18,7 @@ class EventKind(StrEnum):
     STEP_STARTED = "STEP_STARTED"
     STEP_FINISHED = "STEP_FINISHED"
     TOOL_CALLED = "TOOL_CALLED"
+    ROUTE = "ROUTE"
     CONSULT_ASKED = "CONSULT_ASKED"
     CONSULT_ANSWERED = "CONSULT_ANSWERED"
     USER_ASKED = "USER_ASKED"
@@ -80,6 +81,13 @@ def _tool_called(who: str, data: dict[str, JsonValue]) -> str:
     return text("EVENT_TOOL_CALLED", detail=who, value=str(data.get("tool")), reason=reason)
 
 
+def _route(who: str, data: dict[str, JsonValue]) -> str:
+    asker = _name(str(data.get("from")))
+    to = text("ROUTE_TO_USER") if data.get("to") == USER else _name(str(data.get("to")))
+    topic = TEXT.get(f"KIND_{data.get('kind')}", str(data.get("kind")))
+    return text("EVENT_ROUTE_FALLBACK" if data.get("fallback") else "EVENT_ROUTE", detail=asker, value=topic, reason=to)
+
+
 def _consult_asked(who: str, data: dict[str, JsonValue]) -> str:
     topic = TEXT.get(f"KIND_{data.get('kind')}", str(data.get("kind")))
     return text("EVENT_CONSULT_ASKED", detail=who, value=_name(str(data.get("to"))), reason=topic)
@@ -110,6 +118,7 @@ _WORDS: dict[EventKind, Callable[[str, dict[str, JsonValue]], str]] = {
     EventKind.STEP_STARTED: _step("EVENT_STEP_STARTED"),
     EventKind.STEP_FINISHED: _step("EVENT_STEP_FINISHED"),
     EventKind.TOOL_CALLED: _tool_called,
+    EventKind.ROUTE: _route,
     EventKind.CONSULT_ASKED: _consult_asked,
     EventKind.CONSULT_ANSWERED: _consult_answered,
     EventKind.USER_ASKED: _user_asked,

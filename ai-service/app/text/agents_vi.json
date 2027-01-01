@@ -74,5 +74,10 @@
   "MOCK_PLAN_SKIP": "[Mẫu] Không có yêu cầu nào thuộc phần này.",
   "MOCK_SUMMARY": "[Mẫu] {value} phần chờ duyệt, {found} phần chờ trả lời, {wanted} phần đã duyệt, {limit} phần bị lỗi.",
   "EVENT_PLAN_LEFT_OUT": "Điều phối lập kế hoạch: giao {value} phòng, bỏ qua {found} phòng. Có {limit} yêu cầu không phòng nào soạn trong lượt này.",
-  "NEXT_LEFT_OUT": "Có {limit} yêu cầu thuộc phòng bị bỏ qua. Duyệt xong lượt này rồi mở lượt soạn mới cho phần đó."
+  "NEXT_LEFT_OUT": "Có {limit} yêu cầu thuộc phòng bị bỏ qua. Duyệt xong lượt này rồi mở lượt soạn mới cho phần đó.",
+  "EVENT_ROUTE": "Điều phối chuyển câu hỏi của {detail} về dữ liệu {value} tới {reason}.",
+  "EVENT_ROUTE_FALLBACK": "Điều phối không quyết định được, câu hỏi của {detail} về dữ liệu {value} tới {reason} theo bảng chủ dữ liệu.",
+  "MOCK_ROUTE_CONSULT": "[Mẫu] Phòng giữ loại dữ liệu này đang có dữ liệu, hỏi phòng đó trước.",
+  "MOCK_ROUTE_USER": "[Mẫu] Công ty chưa có dữ liệu loại này trong kho, hỏi thẳng người dùng.",
+  "ROUTE_TO_USER": "người dùng"
 }

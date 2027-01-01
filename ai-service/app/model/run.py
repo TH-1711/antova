@@ -52,11 +52,13 @@ class Step(StrEnum):
 
 
 class ConsultStatus(StrEnum):
-    """ANSWERED: the colleague had the data. NO_DATA: it had none. FAILED: it could not be asked."""
+    """ANSWERED: the colleague had the data. NO_DATA: it had none. FAILED: it could not be asked.
+    TO_USER: the orchestrator sent the question to the user without asking a colleague."""
 
     ANSWERED = "ANSWERED"
     NO_DATA = "NO_DATA"
     FAILED = "FAILED"
+    TO_USER = "TO_USER"
 
 
 class RunErrorCode(StrEnum):
@@ -190,13 +192,18 @@ class UserReply(CleanInput):
 
 
 class Consult(ApiModel):
-    """One question of this agent to the agent that owns the data, and how it ended."""
+    """One question of this agent about data of another department: where it went and how it ended.
+
+    to is an agent, or "user" when the orchestrator sent the question there. reason is why the orchestrator sent
+    it there, empty when the table of owners decided.
+    """
 
     to: str
     kind: str
     question: str
     status: ConsultStatus
     answer: str = ""
+    reason: str = ""
 
 
 class TaskState(BaseModel):

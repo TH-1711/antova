@@ -9,7 +9,9 @@ from app.agents.orchestrator import next_steps
 from app.core.text import TEXT, text
 from app.drafts import mock as mock_drafts
 from app.drafts.schemas import AgentOutput, AgentTask, AskingOutput, DraftRequest, MissingInfo, PreviousDraft
-from app.model.orchestration import Assignment, PlanOutput, PlanTask, Skip, SummaryOutput, SummaryTask
+from app.model.orchestration import (
+    Assignment, PlanOutput, PlanTask, Route, RouteAction, RouteOutput, RouteTask, Skip, SummaryOutput, SummaryTask,
+)
 from app.reviews import mock as mock_reviews
 from app.reviews.schemas import ReviewedDraft, ReviewOutput, ReviewRequest, ReviewTask
 
@@ -28,6 +30,8 @@ class MockLlm:
             return output.model_validate(_answer(data).model_dump())
         if isinstance(data, PlanTask):
             return output.model_validate(_plan(data).model_dump())
+        if isinstance(data, RouteTask):
+            return output.model_validate(_route(data).model_dump())
         if isinstance(data, SummaryTask):
             return output.model_validate(_summary(data).model_dump())
         raise TypeError(f"The mock model has no reply for {type(data).__name__}")
@@ -81,6 +85,15 @@ def _plan(task: PlanTask) -> PlanOutput:
         unmet = any(requirement.status == "khong_dat" for requirement in agent.requirements)
         plan.assign.append(Assignment(agent=agent.agent, brief=text("MOCK_PLAN_UNMET") if unmet else ""))
     return plan
+
+
+def _route(task: RouteTask) -> RouteOutput:
+    """To the department that holds the data when the company has any of that kind, else straight to the user."""
+    return RouteOutput(routes=[
+        Route(kind=need.kind, action=RouteAction.CONSULT, to=need.owner, reason=text("MOCK_ROUTE_CONSULT"))
+        if need.facts else Route(kind=need.kind, action=RouteAction.ASK_USER, reason=text("MOCK_ROUTE_USER"))
+        for need in task.needs
+    ])
 
 
 def _summary(task: SummaryTask) -> SummaryOutput:

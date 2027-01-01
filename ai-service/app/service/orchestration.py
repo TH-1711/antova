@@ -12,11 +12,12 @@ from psycopg import Error as DatabaseError
 from pydantic import JsonValue
 
 from app.agents.agent import Agent
-from app.agents.orchestrator import make_plan, summarize
+from app.agents.orchestrator import make_plan, route_needs, summarize
 from app.core.text import text
 from app.llm.client import Llm
 from app.model.event import ORCHESTRATOR, EventKind
-from app.model.orchestration import Plan, Summary
+from app.drafts.schemas import MissingInfo
+from app.model.orchestration import Plan, Routed, Summary
 from app.model.run import TaskState, TaskView, Work
 from app.repositories.orchestration_repository import Decisions
 
@@ -52,6 +53,11 @@ class Orchestration:
             "fallback": plan.fallback, "leftOut": sum(item.requirements for item in plan.skipped),
         }
         self._record(run_id, company_id, ORCHESTRATOR, EventKind.PLAN, data)
+
+    def route(self, asker: str, needs: Sequence[MissingInfo], held: Mapping[str, int]) -> list[Routed]:
+        """Called from the work of an agent that lacks data of another department. held counts the company's data by kind."""
+        assert self._model is not None
+        return route_needs(self._model, self._agents, asker, needs, held)
 
     def sum_up(self, run_id: UUID, company_id: UUID, views: Sequence[TaskView]) -> None:
         """Every agent of the run has stopped. Says where the run stands, and never fails the work it sums up."""

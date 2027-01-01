@@ -38,10 +38,11 @@ public record AgentRunView(
     public record Question(String capabilityKind, String question, Integer page) {}
 
     /**
-     * Một lần agent này hỏi agent giữ loại dữ liệu kind. status là ANSWERED, NO_DATA hoặc FAILED.
-     * answer chỉ có khi ANSWERED.
+     * Một câu hỏi của agent này về dữ liệu loại kind của phòng khác. to là agent được hỏi, hoặc "user" khi agent
+     * điều phối chuyển thẳng cho người dùng. status là ANSWERED, NO_DATA, FAILED hoặc TO_USER. answer chỉ có khi
+     * ANSWERED. reason là lý do của agent điều phối, trống khi câu hỏi đi theo bảng chủ dữ liệu.
      */
-    public record Consult(String to, String kind, String question, String status, String answer) {}
+    public record Consult(String to, String kind, String question, String status, String answer, String reason) {}
 
     /**
      * Agent điều phối giao việc cho phòng nào, dặn gì, bỏ qua phòng nào và vì sao. fallback là true khi nó không

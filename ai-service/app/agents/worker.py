@@ -1,7 +1,7 @@
 """The one loop every agent runs: collect, write, check, review, wait for the user."""
 
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -27,7 +27,8 @@ from app.drafts.schemas import (
     PreviousIssue,
 )
 from app.core.text import text, without_hidden
-from app.model.event import EventKind
+from app.model.event import ORCHESTRATOR, USER, EventKind
+from app.model.orchestration import RouteAction, Routed
 from app.model.problem import Problem, ProblemCode
 from app.model.run import Answered, Consult, ConsultStatus, ReplyAction, TaskState, TaskStatus, problem_text
 from app.reviews.schemas import ReviewOutput, ReviewTask
@@ -44,6 +45,8 @@ PROMPTS = Path(__file__).resolve().parents[1] / "prompts" / "agents"
 VIETNAM = ZoneInfo("Asia/Ho_Chi_Minh")
 
 CheckDraft = Callable[[BidContext, str, list[Citation]], list[Problem]]
+# Asker, what it lacks, how many items of each kind the company has: one decision for each thing lacked.
+Router = Callable[[str, Sequence[MissingInfo], Mapping[str, int]], list[Routed]]
 Update = dict[str, Any]
 
 
@@ -77,6 +80,8 @@ class Kit:
     emit: Emit = _no_log
     # The gateway to the agents of this team, for a question to the one that owns some data. None: nobody to ask.
     colleagues: RemoteTools | None = None
+    # The orchestrator agent decides where a question about another department's data goes. None: the owner.
+    route: Router | None = None
 
 
 class ReviewWithAnswers(ReviewTask):
@@ -87,13 +92,13 @@ class ReviewWithAnswers(ReviewTask):
 
 def make_kit(
     agents: Mapping[str, Agent], ask: Ask, check_draft: CheckDraft, remote: RemoteTools | None = None,
-    emit: Emit | None = None, colleagues: RemoteTools | None = None,
+    emit: Emit | None = None, colleagues: RemoteTools | None = None, route: Router | None = None,
 ) -> Kit:
     names = {"_rules.md", "_revise.md", "_ask.md", "_ask_others.md", "_review.md"}
     names |= {agent.prompt for agent in agents.values()}
     prompts = {name: (PROMPTS / name).read_text(encoding="utf-8").strip() for name in names}
     return Kit(agents=agents, prompts=prompts, ask=ask, check_draft=check_draft, remote=remote,
-               emit=emit or _no_log, colleagues=colleagues)
+               emit=emit or _no_log, colleagues=colleagues, route=route)
 
 
 def build_worker(kit: Kit, saver: BaseCheckpointSaver) -> CompiledStateGraph:
@@ -198,11 +203,12 @@ def write(kit: Kit, state: TaskState) -> Update:
 
 
 def consult(kit: Kit, state: TaskState) -> Update:
-    """Asks the owner of each kind of data the writer lacks. An answer becomes a fact of this agent, named after
-    the department it came from. What no colleague could answer goes to the user."""
+    """For each kind of data the writer lacks, the question goes where the orchestrator sends it: to the department
+    that holds the data, or to the user. An answer of a colleague becomes a fact of this agent, named after the
+    department it came from. What no colleague answered goes to the user."""
     context, questions, asked = state.context, list(state.questions), list(state.consults)
-    for need in state.needs:
-        held = _ask_colleague(kit, state, need)
+    for need, routed in zip(state.needs, _routes(kit, state), strict=True):
+        held = _ask_colleague(kit, state, need, routed) if routed.to else _to_user(need, routed)
         asked.append(held)
         if held.status == ConsultStatus.ANSWERED:
             name = text("CONSULT_ANSWER", detail=text(f"ACTOR_{held.to.upper()}"))
@@ -210,22 +216,45 @@ def consult(kit: Kit, state: TaskState) -> Update:
             context = context.model_copy(update={"capabilities": [*context.capabilities, fact]})
         else:
             questions.append(need)
-    answered = any(held.status == ConsultStatus.ANSWERED for held in asked[len(state.consults):])
+    new = asked[len(state.consults):]
     return {
-        "context": context, "questions": questions, "consults": asked, "needs": [], "rewrite": answered,
-        "calls": state.calls + len(state.needs),
+        "context": context, "questions": questions, "consults": asked, "needs": [],
+        "rewrite": any(held.status == ConsultStatus.ANSWERED for held in new),
+        # A question sent straight to the user cost no model call of a colleague.
+        "calls": state.calls + sum(held.status != ConsultStatus.TO_USER for held in new),
     }
 
 
-def _ask_colleague(kit: Kit, state: TaskState, need: MissingInfo) -> Consult:
+def _routes(kit: Kit, state: TaskState) -> list[Routed]:
+    """Where each need goes, one decision for each. Without an orchestrator: to the department that holds the data."""
+    if kit.route is None:
+        owners = [owner_of(kit.agents, state.agent, need.capability_kind) for need in state.needs]
+        return [
+            Routed(kind=need.capability_kind, action=RouteAction.CONSULT, to=owner)
+            for need, owner in zip(state.needs, owners, strict=True)
+        ]
+    routes = kit.route(state.agent, state.needs, {kind: len(facts) for kind, facts in state.peer_facts.items()})
+    for routed in routes:
+        data: dict[str, JsonValue] = {
+            "from": state.agent, "kind": routed.kind, "to": routed.to or USER, "fallback": routed.fallback}
+        kit.emit(ORCHESTRATOR, EventKind.ROUTE, data)
+    return routes
+
+
+def _to_user(need: MissingInfo, routed: Routed) -> Consult:
+    return Consult(to=USER, kind=need.capability_kind, question=need.question, status=ConsultStatus.TO_USER,
+                   reason=routed.reason)
+
+
+def _ask_colleague(kit: Kit, state: TaskState, need: MissingInfo, routed: Routed) -> Consult:
     """One question through the gateway, so the answer passes the same limits and filters as any tool result."""
-    kind, to = need.capability_kind, owner_of(kit.agents, state.agent, need.capability_kind)
+    kind, to = need.capability_kind, routed.to
     assert kit.colleagues is not None and to is not None
     facts = [fact.model_dump(mode="json", by_alias=True) for fact in state.peer_facts.get(kind, [])]
     kit.emit(state.agent, EventKind.CONSULT_ASKED, {"to": to, "kind": kind})
     arguments: dict[str, JsonValue] = {"to": to, "kind": kind, "question": need.question, "facts": facts}
     reply = kit.colleagues.call(state.agent, TEAM_SERVER, ASK_DEPARTMENT, arguments, CONSULT_SECONDS)
-    held = Consult(to=to, kind=kind, question=need.question, status=ConsultStatus.FAILED)
+    held = Consult(to=to, kind=kind, question=need.question, status=ConsultStatus.FAILED, reason=routed.reason)
     if isinstance(reply, dict) and "error" not in reply:
         found = reply.get("found") is True
         status = ConsultStatus.ANSWERED if found else ConsultStatus.NO_DATA
