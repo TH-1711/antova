@@ -224,6 +224,29 @@ Regex chỉ bắt được cách viết đã biết. Đặt `ANTOVA_GUARDRAIL_MO
 - Trang bị báo thì lượt soạn bị từ chối với `INPUT_REJECTED`, như khi regex báo. Người dùng chưa có cách bỏ qua một phát hiện sai, ngoài việc tắt biến này.
 - Chưa đo trên SmartBot thật: tỉ lệ báo nhầm trên HSMT bình thường.
 
+## Lượt agent: agent đang cần gì ở người dùng
+
+Mỗi task trong `GET /v1/agent-runs/{id}` có ba trường do code suy ra từ trạng thái đã lưu, không có mô hình nào điền (`offered` trong `app/model/run.py`):
+
+| Trường | Nghĩa |
+|---|---|
+| `interaction` | `NONE`: agent không chờ gì. `ANSWER`: agent hỏi, cần câu trả lời. `DECISION`: cần người dùng chọn một việc trong `actions` |
+| `actions` | Các `action` mà `POST .../replies` nhận lúc này |
+| `step` | Bước agent đang làm: `COLLECT`, `WRITE`, `CHECK`, `REVIEW`. Chỉ có khi `status` là `RUNNING` |
+
+| `status` | Đang có | `interaction` | `actions` |
+|---|---|---|---|
+| `RUNNING`, `DONE` | | `NONE` | rỗng |
+| `WAITING_USER` | câu hỏi | `ANSWER` | `ANSWER`, `RETURN` |
+| `WAITING_USER` | bản nháp | `DECISION` | `APPROVE`, `RETURN` |
+| `WAITING_USER` | bản nháp có giá dự thầu | `DECISION` | `RETURN` |
+| `FAILED` | `MODEL_TIMEOUT`, `MODEL_ERROR`, `INTERNAL_ERROR` | `DECISION` | `RETRY` |
+| `FAILED` | `WORK_LOST`, `MODE_CHANGED`, `BID_CLOSED` | `NONE` | rỗng |
+
+- Lượt chạy cũng có `interaction`: mức cao nhất trong các task, `DECISION` trên `ANSWER` trên `NONE`.
+- Mọi `action` trong `actions` đều được nhận. Chiều ngược lại có một ngoại lệ: task hỏng vì `BID_CLOSED` vẫn `RETRY` được nếu lần trả lời gửi kèm `closingAt` mới, nhưng ảnh chụp không biết giờ đóng thầu đã đổi nên không liệt kê.
+- `APPROVE` một bản còn lỗi chặn khác giá dự thầu vẫn cần `acceptProblems`, như trước.
+
 ## Gắn tool từ máy chủ MCP cho agent
 
 Mỗi agent khai báo tool của mình trong `tools=(...)` (`app/agents/teams/bid_team.py`). Tool có hai loại: hàm viết sẵn trong dịch vụ này (`app/agents/tools.py`), và tool của một máy chủ MCP, khai bằng `McpTool`. Mọi lời gọi ra máy chủ MCP đi qua một cửa duy nhất là gateway (`app/mcp/gateway.py`).

@@ -9,7 +9,7 @@ from pydantic import AwareDatetime, BaseModel, Field, JsonValue, computed_field,
 
 from app.core.text import text, without_hidden
 from app.drafts.schemas import MissingInfo
-from app.model.problem import Problem
+from app.model.problem import Problem, ProblemCode
 from app.requirements.criteria import Group
 from app.shared import ApiModel, BidContext, Capability, Citation, DraftKind, Mode, SourcedRequirement, Tender
 
@@ -30,6 +30,23 @@ class ReplyAction(StrEnum):
     RETURN = "RETURN"
     ANSWER = "ANSWER"
     RETRY = "RETRY"
+
+
+class Interaction(StrEnum):
+    """What a task needs from the user right now. The interface draws from this, whichever agent it is."""
+
+    NONE = "NONE"
+    ANSWER = "ANSWER"
+    DECISION = "DECISION"
+
+
+class Step(StrEnum):
+    """Where a working agent is."""
+
+    COLLECT = "COLLECT"
+    WRITE = "WRITE"
+    CHECK = "CHECK"
+    REVIEW = "REVIEW"
 
 
 class RunErrorCode(StrEnum):
@@ -58,6 +75,31 @@ class FailureCode(StrEnum):
     INTERNAL_ERROR = "INTERNAL_ERROR"
     WORK_LOST = "WORK_LOST"
     BID_CLOSED = "BID_CLOSED"
+
+
+# After these a task can be run again as it is. The others need something no reply can give.
+RETRYABLE = (FailureCode.MODEL_TIMEOUT, FailureCode.MODEL_ERROR, FailureCode.INTERNAL_ERROR)
+# The run shows the highest need among its tasks.
+_NEEDS = [Interaction.NONE, Interaction.ANSWER, Interaction.DECISION]
+
+
+def offered(
+    status: TaskStatus, has_questions: bool, error: FailureCode | None, price_in_draft: bool,
+) -> tuple[Interaction, list[ReplyAction]]:
+    """What the task waits for, and the replies it takes now. Code reads the saved state, no model fills this.
+
+    Every action listed is one the reply rules accept. A bid that closed may still be retried once the backend
+    sends a later closing time: that is not offered here, because this view cannot know the time changed.
+    """
+    if status == TaskStatus.WAITING_USER:
+        if has_questions:
+            return Interaction.ANSWER, [ReplyAction.ANSWER, ReplyAction.RETURN]
+        # A draft that shows the bid price is never approved.
+        approve = [] if price_in_draft else [ReplyAction.APPROVE]
+        return Interaction.DECISION, [*approve, ReplyAction.RETURN]
+    if status == TaskStatus.FAILED and error in RETRYABLE:
+        return Interaction.DECISION, [ReplyAction.RETRY]
+    return Interaction.NONE, []
 
 
 class RunError(Exception):
@@ -171,11 +213,27 @@ class TaskView(ApiModel):
     problems: list[ProblemView] = []
     questions: list[MissingInfo] = []
     error: FailureCode | None = None
+    # Only while the agent works.
+    step: Step | None = None
 
     @computed_field
     @property
     def error_text(self) -> str | None:
         return text(self.error) if self.error else None
+
+    @computed_field
+    @property
+    def interaction(self) -> Interaction:
+        return self._offered()[0]
+
+    @computed_field
+    @property
+    def actions(self) -> list[ReplyAction]:
+        return self._offered()[1]
+
+    def _offered(self) -> tuple[Interaction, list[ReplyAction]]:
+        price = any(p.level == "BLOCKER" and p.code == ProblemCode.BID_PRICE_FOUND for p in self.problems)
+        return offered(self.status, bool(self.questions), self.error, price)
 
 
 class RunView(ApiModel):
@@ -186,3 +244,8 @@ class RunView(ApiModel):
     mode: Mode
     busy: bool
     tasks: list[TaskView]
+
+    @computed_field
+    @property
+    def interaction(self) -> Interaction:
+        return max((task.interaction for task in self.tasks), key=_NEEDS.index, default=Interaction.NONE)

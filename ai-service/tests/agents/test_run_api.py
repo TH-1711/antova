@@ -45,11 +45,15 @@ def reply(client: TestClient, run: dict, company: str, agent: str = "finance", *
 def test_run_matches_the_contract(client: TestClient) -> None:
     wanted = body()
     run = begin(client, wanted)
-    assert set(run) == {"id", "bidId", "mode", "busy", "tasks"}
+    assert set(run) == {"id", "bidId", "mode", "busy", "tasks", "interaction"}
     assert run["mode"] == "MOCK"
     task = run["tasks"][0]
     assert set(task) == {"agent", "section", "status", "version", "draft", "citations", "problems", "questions",
-                         "error", "errorText"}
+                         "error", "errorText", "interaction", "actions", "step"}
+    # The names the backend and the interface read: what the agent waits for, and what may be sent.
+    assert (run["interaction"], task["interaction"], task["actions"], task["step"]) == (
+        "DECISION", "DECISION", ["APPROVE", "RETURN"], None,
+    )
     assert task["citations"][0]["page"] == 20
     assert reply(client, run, wanted["companyId"], action="APPROVE", version=1).status_code == 202
     assert wait(client, run["id"], wanted["companyId"])["tasks"][0]["status"] == "DONE"
@@ -59,6 +63,7 @@ def test_question_and_answer(client: TestClient) -> None:
     wanted = body(facts=[])
     run = begin(client, wanted)
     assert set(run["tasks"][0]["questions"][0]) == {"capabilityKind", "question", "page"}
+    assert (run["tasks"][0]["interaction"], run["tasks"][0]["actions"]) == ("ANSWER", ["ANSWER", "RETURN"])
     refused = reply(client, run, wanted["companyId"], action="APPROVE", version=1)
     assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "QUESTIONS_OPEN")
     assert reply(client, run, wanted["companyId"], action="ANSWER", version=1, text="Yes").status_code == 202

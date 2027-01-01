@@ -26,7 +26,7 @@ from app.drafts.agent import OWNED
 from app.llm.mock_llm import MockLlm
 from app.model.problem import Problem, ProblemCode
 from app.model.run import (
-    Answered, ReplyAction, RunError, RunErrorCode, TaskState, TaskStatus, TaskView, UserReply, Work,
+    Answered, ReplyAction, RunError, RunErrorCode, Step, TaskState, TaskStatus, TaskView, UserReply, Work,
 )
 from app.shared import BidContext, Capability, SourcedRequirement
 
@@ -126,10 +126,12 @@ def run_task(team: Team, thread_id: str) -> TaskView:
 def read_task(team: Team, thread_id: str) -> TaskView:
     saved = _load(team, thread_id)
     state = TaskState(**saved.values)
+    status = _status(saved)
     return TaskView(
         agent=state.agent,
         section=team.agents[state.agent].section,
-        status=_status(saved),
+        status=status,
+        step=_step(saved) if status == TaskStatus.RUNNING else None,
         version=state.version,
         draft=state.content,
         citations=state.citations,
@@ -223,6 +225,12 @@ def _status(saved: StateSnapshot) -> TaskStatus:
     if not saved.next and saved.values.get("action") == ReplyAction.APPROVE:
         return TaskStatus.DONE
     return TaskStatus.WAITING_USER if saved.interrupts else TaskStatus.RUNNING
+
+
+def _step(saved: StateSnapshot) -> Step | None:
+    """The step the agent is at or about to take. None for a name that is not one of its working steps."""
+    name = saved.next[0].upper() if saved.next else ""
+    return Step(name) if name in Step.__members__ else None
 
 
 def _load(team: Team, thread_id: str) -> StateSnapshot:

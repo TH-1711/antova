@@ -178,8 +178,9 @@ class RunService:
         moved_on = task.status == TaskStatus.WAITING_USER and saved.status != TaskStatus.WAITING_USER
         if moved_on or task.status == TaskStatus.RUNNING:
             # No text while the agent works: it may still change under the same version number.
-            return shown.model_copy(update={"status": TaskStatus.RUNNING, "version": saved.version})
-        return saved.model_copy(update={"status": task.status, "error": task.error})
+            return shown.model_copy(update={"status": TaskStatus.RUNNING, "version": saved.version, "step": saved.step})
+        # The row decides the status here, for example a failure, so a step read from the saved work is dropped.
+        return saved.model_copy(update={"status": task.status, "error": task.error, "step": None})
 
     def _submit(self, task: TaskRow) -> None:
         self._pool.submit(self._work, task).add_done_callback(_log_lost_result)
