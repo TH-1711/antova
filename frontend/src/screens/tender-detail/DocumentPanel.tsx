@@ -16,7 +16,7 @@ function describe({ pageCount, updatedAt }: TenderDocument) {
   return `Đã nạp ${pageCount} trang có chữ, lúc ${formatDateTime(updatedAt)}.`;
 }
 
-export function DocumentPanel({ tenderId }: { tenderId: string }) {
+export function DocumentPanel({ tenderId, onSaved }: { tenderId: string; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
   const { data, error, reload } = useQuery(tenderId, (signal) => aiHubApi.document(tenderId, signal));
   // Chưa nạp gì thì mở sẵn form, vì đây là việc đầu tiên phải làm với gói thầu.
@@ -36,6 +36,7 @@ export function DocumentPanel({ tenderId }: { tenderId: string }) {
           onSaved={() => {
             setOpen(false);
             reload();
+            onSaved();
           }}
         />
       )}

@@ -9,6 +9,7 @@ import vn.antova.aihub.dto.CitationData;
 import vn.antova.aihub.dto.DraftRequested;
 import vn.antova.aihub.dto.DraftResponse;
 import vn.antova.aihub.dto.DraftReviewRequest;
+import vn.antova.aihub.dto.LossCasesNeeded;
 import vn.antova.aihub.entity.Citation;
 import vn.antova.aihub.entity.Draft;
 import vn.antova.aihub.logic.DraftLogic;
@@ -45,7 +46,10 @@ public class DraftService {
             return toResponse(running.get());
         }
         var draft = draftLogic.start(user.companyId(), bidId, kind, context);
-        events.publishEvent(new DraftRequested(draft.getId(), kind, context));
+        // Bài học chỉ là gợi ý cho AI, không thành căn cứ của bản nháp.
+        var lessons = new LossCasesNeeded(user, context.tender().category());
+        events.publishEvent(lessons);
+        events.publishEvent(new DraftRequested(draft.getId(), kind, context, lessons.cases()));
         return toResponse(draft);
     }
 

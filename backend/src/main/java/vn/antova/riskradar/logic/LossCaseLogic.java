@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.common.web.ApiException;
+import vn.antova.riskradar.dto.LossCaseCount;
 import vn.antova.riskradar.dto.LossCaseRequest;
 import vn.antova.riskradar.entity.LossCase;
 import vn.antova.riskradar.repo.LossCaseRepo;
@@ -33,6 +34,11 @@ public class LossCaseLogic {
     /** Ca cùng lĩnh vực được ưu tiên, rồi tới ca mới nhất. */
     public List<LossCase> relevant(UUID companyId, String category) {
         return lossCaseRepo.findVisible(companyId, category, PageRequest.of(0, MAX_FOR_SCAN)).getContent();
+    }
+
+    /** "Tương tự" là cùng lĩnh vực. Lĩnh vực chưa có ca thì không có dòng. */
+    public List<LossCaseCount> countByCategory(UUID companyId) {
+        return lossCaseRepo.countByCategory(companyId);
     }
 
     public LossCase create(UUID companyId, LossCaseRequest r) {

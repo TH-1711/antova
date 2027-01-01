@@ -27,10 +27,11 @@ public class ScoreService {
         this.factService = factService;
     }
 
-    public ScoreInput input(CurrentUser user, UUID tenderId) {
+    /** Chấm thật chỉ lấy câu đã xác nhận. Chấm sơ bộ lấy mọi câu làm căn cứ được. */
+    public ScoreInput input(CurrentUser user, UUID tenderId, boolean preliminary) {
         tenderService.get(tenderId);
         var requirements = extractionLogic.latestRequirements(user.companyId(), tenderId).stream()
-                .filter(Requirement::isConfirmed)
+                .filter(r -> preliminary || r.isConfirmed())
                 .map(ScoreService::toThreshold)
                 .toList();
         var facts = factService.list(user).stream()

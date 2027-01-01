@@ -12,6 +12,7 @@ import vn.antova.aihub.dto.ExtractionResponse;
 import vn.antova.aihub.dto.RequirementData;
 import vn.antova.aihub.dto.RequirementResponse;
 import vn.antova.aihub.entity.Extraction;
+import vn.antova.aihub.entity.ExtractionStatus;
 import vn.antova.aihub.entity.Requirement;
 import vn.antova.aihub.logic.ExtractionLogic;
 import vn.antova.aihub.logic.ExtractionRunLogic;
@@ -54,6 +55,19 @@ public class ExtractionService {
         var extraction = extractionLogic.start(user.companyId(), tenderId);
         enqueue(user, extraction.getId(), tenderId, tender.code());
         return toResponse(extraction);
+    }
+
+    /**
+     * Lưu HSMT thì tự trích. Lần trước bị lỗi thì thôi, để không gọi AI lặp khi nó đang hỏng. Người dùng tự
+     * bấm trích lại.
+     */
+    public void requestAfterSave(CurrentUser user, UUID tenderId) {
+        var latest = extractionLogic.list(user.companyId(), tenderId).stream().findFirst();
+        if (latest.map(e -> e.getStatus() == ExtractionStatus.FAILED).orElse(false)) {
+            return;
+        }
+        // TODO(REL-01): đang trích bản cũ thì bản vừa lưu chưa được đọc, người dùng phải bấm trích lại.
+        request(user, tenderId);
     }
 
     /** Gọi khi có người hỏi trạng thái: việc bị bỏ dở (ví dụ backend tắt giữa chừng) được chạy lại. */

@@ -93,7 +93,7 @@ class RequirementGateTest extends RequirementTestSupport {
         var token = register(newEmail());
         var location = extractWith(token, passed(), wrong());
         var bid = saveBid(token);
-        when(aiClient.writeDraft(anyString(), any())).thenReturn(
+        when(aiClient.writeDraft(anyString(), any(), anyList())).thenReturn(
                 new DraftResult(AiMode.API, "Nội dung", List.of(new Source(1, QUOTE))));
 
         assertThat(namesSentToAi(bid, token)).containsExactly(NAME);
@@ -149,7 +149,7 @@ class RequirementGateTest extends RequirementTestSupport {
                 .andReturn().getResponse().getHeader("Location");
         assertThat(waitForStatus(location, token)).isEqualTo("DONE");
         var context = ArgumentCaptor.forClass(Object.class);
-        Mockito.verify(aiClient).writeDraft(anyString(), context.capture());
+        Mockito.verify(aiClient).writeDraft(anyString(), context.capture(), anyList());
         return ((BidContext) context.getValue()).requirements().stream().map(RequirementResponse::name).toList();
     }
 }

@@ -11,6 +11,7 @@ import { AskPanel } from './AskPanel';
 import { BidSection } from './BidSection';
 import { DossierHeader } from './DossierHeader';
 import { GradeResults } from './GradeResults';
+import { RadarPanel } from './RadarPanel';
 import { useScore } from './useScore';
 import { useTenderBid } from './useTenderBid';
 
@@ -84,6 +85,7 @@ function Board({ tenderId }: { tenderId: string }) {
           <GradeResults tenderId={tenderId} scoring={scoring} aiMode={aiMode} redoing={redoing} />
         </>
       )}
+      {tenderBid.bid && <RadarPanel bidId={tenderBid.bid.id} />}
       <AskPanel tenderId={tenderId} tenderBid={tenderBid} />
     </>
   );

@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Pagination } from '@/components/Pagination';
 import { Panel } from '@/components/Panel';
 import { bidApi } from '@/lib/bids';
+import { riskApi } from '@/lib/risks';
 import { useQuery } from '@/lib/useQuery';
 import { DossierTable } from './DossierTable';
 
@@ -62,6 +63,9 @@ export function DossierListScreen() {
     bidApi.list({ status: '', page, perPage: 10 }, signal),
   );
   const setPage = (next: number) => setParams(next > 1 ? { page: String(next) } : {});
+  // Đếm lỗi thì bảng vẫn dùng được, cột Risk Radar chỉ còn liên kết.
+  const counts = useQuery('loss-case-counts', (signal) => riskApi.lossCaseCounts(signal));
+  const similar = counts.data && new Map(counts.data.map((c) => [c.category, c.count]));
 
   return (
     <>
@@ -72,7 +76,7 @@ export function DossierListScreen() {
         {data?.data.length === 0 && <NoRows total={data.meta.total} loading={loading} />}
         {data && data.data.length > 0 && (
           <div aria-busy={loading} className="aria-busy:opacity-60">
-            <DossierTable rows={data.data} />
+            <DossierTable rows={data.data} similar={similar} />
             <Pagination page={data.meta.page} totalPages={data.meta.totalPages} onChange={setPage} />
           </div>
         )}

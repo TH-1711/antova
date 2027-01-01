@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { Tag } from '@/components/Tag';
@@ -50,22 +50,32 @@ export function BidAction({ tenderId }: { tenderId: string }) {
     return { bid: bids[0], noGo };
   });
   const { pending, error: saveError, run } = useAction();
+  const navigate = useNavigate();
 
-  async function act(action: () => Promise<unknown>) {
-    if (await run(action)) reload();
+  /** GO là bắt đầu làm hồ sơ, nên chuyển sang đang soạn rồi mở hồ sơ. */
+  async function go() {
+    const opened = await run(async () => {
+      const bid = await bidApi.create(tenderId);
+      await bidApi.move(bid.id, 'PREPARING');
+    });
+    if (opened) await navigate(`/tenders/${tenderId}/dossier`);
+    // Gói có thể đã vào dự thầu dù bước sau lỗi, nên tải lại để hiện đúng.
+    else reload();
+  }
+
+  async function setNoGo(value: boolean) {
+    if (await run(() => noGoApi.set(tenderId, value))) reload();
   }
 
   if (error) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
   if (!data) return null;
-  if (data.bid) return <BidState bid={data.bid} />;
   return (
     <div className="grid gap-2">
-      <Choice
-        noGo={data.noGo}
-        pending={pending}
-        onGo={() => void act(() => bidApi.create(tenderId))}
-        onNoGo={(value) => void act(() => noGoApi.set(tenderId, value))}
-      />
+      {data.bid ? (
+        <BidState bid={data.bid} />
+      ) : (
+        <Choice noGo={data.noGo} pending={pending} onGo={() => void go()} onNoGo={(value) => void setNoGo(value)} />
+      )}
       {saveError && <Alert>{saveError}</Alert>}
     </div>
   );

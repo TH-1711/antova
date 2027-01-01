@@ -55,12 +55,13 @@ abstract class ApiTestSupport {
     }
 
     /**
-     * Nạp HSMT rồi chờ job lập chỉ mục chạy xong, để không test nào khai mock hay kết thúc khi job còn gọi
-     * aiClient. content viết theo cú pháp chuỗi JSON. Trả về response của lệnh nạp.
+     * Nạp HSMT rồi chờ job lập chỉ mục và job trích yêu cầu chạy xong, để không test nào khai mock hay kết
+     * thúc khi job còn gọi aiClient. content viết theo cú pháp chuỗi JSON. Trả về response của lệnh nạp.
      */
     ResultActions saveDocument(String token, String content) throws Exception {
         var saved = putDocument(token, content);
         waitForIndex(token);
+        waitUntilSettled(TENDER + "/extractions", "$.data[0].status", token);
         return saved;
     }
 

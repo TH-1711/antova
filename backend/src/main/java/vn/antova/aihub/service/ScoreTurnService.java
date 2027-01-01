@@ -45,7 +45,7 @@ public class ScoreTurnService {
         if (running.isPresent()) {
             return toResponse(running.get());
         }
-        var input = scoreService.input(user, tenderId);
+        var input = scoreService.input(user, tenderId, false);
         turnLogic.requireConfirmed(input.requirements());
         var history = turnLogic.history(user.companyId(), bidId).stream()
                 .map(turn -> new ScoreTurnRequested.Exchange(turn.getMessage(), turn.getReply()))

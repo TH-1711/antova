@@ -125,8 +125,8 @@ public class AiClient {
                 ExtractResult.class);
     }
 
-    public DraftResult writeDraft(String kind, Object context) {
-        return post("/v1/drafts", Map.of("kind", kind, "context", context), DraftResult.class);
+    public DraftResult writeDraft(String kind, Object context, List<?> lossCases) {
+        return post("/v1/drafts", Map.of("kind", kind, "context", context, "lossCases", lossCases), DraftResult.class);
     }
 
     public AnswerResult answer(

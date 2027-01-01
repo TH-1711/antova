@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.aihub.dto.LossCasesNeeded;
 import vn.antova.common.security.CurrentUser;
+import vn.antova.riskradar.dto.LossCaseCount;
 import vn.antova.riskradar.dto.LossCaseRequest;
 import vn.antova.riskradar.dto.LossCaseResponse;
 import vn.antova.riskradar.entity.LossCase;
@@ -31,6 +32,11 @@ public class LossCaseService {
     @Transactional(readOnly = true)
     public List<LossCaseResponse> relevant(CurrentUser user, String category) {
         return lossCaseLogic.relevant(user.companyId(), category).stream().map(LossCaseService::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LossCaseCount> counts(CurrentUser user) {
+        return lossCaseLogic.countByCategory(user.companyId());
     }
 
     /** TovaBot học từ cùng những ca mà lần quét rủi ro nhìn thấy. */

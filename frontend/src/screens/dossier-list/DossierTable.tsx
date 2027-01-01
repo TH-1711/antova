@@ -57,10 +57,31 @@ const COLUMNS: Column<Bid>[] = [
   },
 ];
 
-export function DossierTable({ rows }: { rows: Bid[] }) {
+/** "Tương tự" là ca trượt cùng lĩnh vực với gói. Không có trong bảng đếm nghĩa là chưa có ca nào. */
+function radarColumn(similar: Map<string, number> | undefined): Column<Bid> {
+  return {
+    key: 'radar',
+    header: 'Risk Radar',
+    cell: ({ id, tender }) => (
+      <Link
+        to={`/risk-radar?bid=${id}`}
+        aria-label={`Xem rủi ro của gói: ${tender.name}`}
+        className="text-primary inline-flex min-h-11 items-center font-semibold whitespace-nowrap hover:underline"
+      >
+        {similar ? `${similar.get(tender.category) ?? 0} ca tương tự` : 'Xem rủi ro'}
+      </Link>
+    ),
+  };
+}
+
+type Props = { rows: Bid[]; similar: Map<string, number> | undefined };
+
+export function DossierTable({ rows, similar }: Props) {
+  // Cột Risk Radar đứng ngay trước cột thao tác.
+  const columns = [...COLUMNS.slice(0, -1), radarColumn(similar), ...COLUMNS.slice(-1)];
   return (
     <div className="grid gap-3">
-      <DataTable caption="Danh sách hồ sơ dự thầu" columns={COLUMNS} rows={rows} rowKey={(b) => b.id} />
+      <DataTable caption="Danh sách hồ sơ dự thầu" columns={columns} rows={rows} rowKey={(b) => b.id} />
       <StageNote />
     </div>
   );

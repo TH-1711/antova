@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { BackLink } from '@/components/BackLink';
@@ -15,6 +16,7 @@ import { TenderHeader } from './TenderHeader';
 export function TenderDetailScreen() {
   const { tenderId = '' } = useParams();
   const { data: tender, error, reload } = useQuery(tenderId, (signal) => api.tender(tenderId, signal));
+  const [saves, setSaves] = useState(0);
 
   return (
     <>
@@ -43,8 +45,9 @@ export function TenderDetailScreen() {
             />
           </Panel>
           <MatchPanel tender={tender} />
-          <DocumentPanel tenderId={tender.id} />
-          <RequirementsPanel tenderId={tender.id} />
+          <DocumentPanel tenderId={tender.id} onSaved={() => setSaves((n) => n + 1)} />
+          {/* Lưu HSMT thì máy chủ tự trích, nên dựng lại khối để hỏi lần trích mới. */}
+          <RequirementsPanel key={saves} tenderId={tender.id} />
         </>
       )}
     </>

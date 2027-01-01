@@ -8,6 +8,7 @@ import { Panel } from '@/components/Panel';
 import { Tag } from '@/components/Tag';
 import type { Extraction, Requirement } from '@/lib/api';
 import { ExtractionSummary } from './ExtractionSummary';
+import { PreliminaryScore } from './PreliminaryScore';
 import { ReadingBar } from './ReadingBar';
 import { useExtraction } from './useExtraction';
 
@@ -70,6 +71,7 @@ export function RequirementsPanel({ tenderId }: { tenderId: string }) {
           />
         )}
         {reviewable && <ExtractionSummary tenderId={tenderId} requirements={found} />}
+        <PreliminaryScore tenderId={tenderId} requirements={found} />
         <RequirementTable latest={latest} />
       </div>
     </Panel>

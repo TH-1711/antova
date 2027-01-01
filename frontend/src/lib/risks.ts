@@ -16,7 +16,10 @@ export type LossCaseInput = { title: string; category: string; reason: string; l
 /** shared là ca dùng chung, công ty không xóa được. */
 export type LossCase = LossCaseInput & { id: string; shared: boolean };
 
+export type LossCaseCount = { category: string; count: number };
+
 export const riskApi = {
+  lossCaseCounts: (signal: AbortSignal) => requestData<LossCaseCount[]>('/loss-cases/counts', { signal }),
   scans: (bidId: string, signal: AbortSignal) => requestData<RiskScan[]>(`/bids/${bidId}/risk-scans`, { signal }),
   requestScan: (bidId: string) => requestData<RiskScan>(`/bids/${bidId}/risk-scans`, { method: 'POST' }),
   lossCases: (page: number, signal: AbortSignal) =>

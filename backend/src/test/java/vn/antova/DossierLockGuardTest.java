@@ -59,7 +59,7 @@ class DossierLockGuardTest extends DossierTestSupport {
         var token = register(newEmail());
         var bid = saveBid(token);
         confirmedRequirement(token);
-        when(aiClient.writeDraft(anyString(), any()))
+        when(aiClient.writeDraft(anyString(), any(), anyList()))
                 .thenReturn(new DraftResult(AiMode.MOCK, "Nội dung", List.of(new Source(1, "Câu trích"))));
         var draft = mvc.perform(json(bid + "/drafts", DRAFT).header("Authorization", token))
                 .andReturn().getResponse().getHeader("Location");

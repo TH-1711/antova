@@ -2,7 +2,16 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.shared import ApiModel, BidContext, Citation, DraftKind, IssueLevel, Mode, SourcedRequirement
+from app.shared import (
+    ApiModel,
+    BidContext,
+    Citation,
+    DraftKind,
+    IssueLevel,
+    LossCase,
+    Mode,
+    SourcedRequirement,
+)
 
 CapabilityKind = Literal["PRODUCT", "PERSONNEL", "FINANCE", "CONTRACT", "DOCUMENT"]
 
@@ -29,8 +38,11 @@ class Brief(ApiModel):
 
 
 class DraftSubject(ApiModel):
+    """loss_cases là bài học để tránh lặp lỗi, không bao giờ là căn cứ."""
+
     kind: DraftKind
     context: BidContext
+    loss_cases: list[LossCase] = Field(default=[], exclude_if=lambda cases: not cases)
 
 
 class DraftRequest(DraftSubject):
