@@ -1,0 +1,1514 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ANTOVA AI Service",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/v1/agent-runs": {
+      "post": {
+        "tags": [
+          "agent-runs"
+        ],
+        "summary": "Create Run",
+        "operationId": "create_run_v1_agent_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agent-runs/{run_id}": {
+      "get": {
+        "tags": [
+          "agent-runs"
+        ],
+        "summary": "Get Run",
+        "operationId": "get_run_v1_agent_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Companyid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agent-runs/{run_id}/events": {
+      "get": {
+        "tags": [
+          "agent-runs"
+        ],
+        "summary": "List Events",
+        "description": "The log of the run after the given line, so a reader asks only for what is new.",
+        "operationId": "list_events_v1_agent_runs__run_id__events_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Companyid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunEvents"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agent-runs/{run_id}/tasks/{agent}/replies": {
+      "post": {
+        "tags": [
+          "agent-runs"
+        ],
+        "summary": "Create Reply",
+        "operationId": "create_reply_v1_agent_runs__run_id__tasks__agent__replies_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent"
+            }
+          },
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Companyid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserReply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/score": {
+      "post": {
+        "tags": [
+          "score"
+        ],
+        "summary": "Create Score",
+        "operationId": "create_score_v1_score_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Assignment": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "brief": {
+            "type": "string",
+            "title": "Brief",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent"
+        ],
+        "title": "Assignment",
+        "description": "brief is how this department should write, in the words of the orchestrator. Empty: nothing special."
+      },
+      "Capability": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "expiresOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expireson"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "Capability"
+      },
+      "CheckStatus": {
+        "type": "string",
+        "enum": [
+          "dat",
+          "khong_dat",
+          "chua_ro"
+        ],
+        "title": "CheckStatus"
+      },
+      "Citation": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Page"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Quote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "quote"
+        ],
+        "title": "Citation"
+      },
+      "Conclusion": {
+        "type": "string",
+        "enum": [
+          "chua_nop_duoc",
+          "can_bo_sung",
+          "san_sang_duyet"
+        ],
+        "title": "Conclusion"
+      },
+      "Consequence": {
+        "type": "string",
+        "enum": [
+          "gay_loai",
+          "sua_duoc",
+          "bo_sung_sau",
+          "can_doc_lai"
+        ],
+        "title": "Consequence"
+      },
+      "Consult": {
+        "properties": {
+          "to": {
+            "type": "string",
+            "title": "To"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConsultStatus"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "to",
+          "kind",
+          "question",
+          "status"
+        ],
+        "title": "Consult",
+        "description": "One question of this agent to the agent that owns the data, and how it ended."
+      },
+      "ConsultStatus": {
+        "type": "string",
+        "enum": [
+          "ANSWERED",
+          "NO_DATA",
+          "FAILED"
+        ],
+        "title": "ConsultStatus",
+        "description": "ANSWERED: the colleague had the data. NO_DATA: it had none. FAILED: it could not be asked."
+      },
+      "EventKind": {
+        "type": "string",
+        "enum": [
+          "PLAN",
+          "RUN_STARTED",
+          "STEP_STARTED",
+          "STEP_FINISHED",
+          "TOOL_CALLED",
+          "CONSULT_ASKED",
+          "CONSULT_ANSWERED",
+          "USER_ASKED",
+          "USER_REPLIED",
+          "TASK_DONE",
+          "TASK_FAILED",
+          "SUMMARY"
+        ],
+        "title": "EventKind"
+      },
+      "Fact": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Field"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "expiresOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expireson"
+          },
+          "missingDocs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missingdocs",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "Fact",
+        "description": "One capability figure the company has confirmed."
+      },
+      "FailureCode": {
+        "type": "string",
+        "enum": [
+          "MODEL_TIMEOUT",
+          "MODEL_ERROR",
+          "MODE_CHANGED",
+          "INTERNAL_ERROR",
+          "WORK_LOST",
+          "BID_CLOSED"
+        ],
+        "title": "FailureCode",
+        "description": "Why a task stopped on its own."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Interaction": {
+        "type": "string",
+        "enum": [
+          "NONE",
+          "ANSWER",
+          "DECISION"
+        ],
+        "title": "Interaction",
+        "description": "What a task needs from the user right now. The interface draws from this, whichever agent it is."
+      },
+      "JsonValue": {},
+      "MissingInfo": {
+        "properties": {
+          "capabilityKind": {
+            "type": "string",
+            "enum": [
+              "PRODUCT",
+              "PERSONNEL",
+              "FINANCE",
+              "CONTRACT",
+              "DOCUMENT"
+            ],
+            "title": "Capabilitykind"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "capabilityKind",
+          "question"
+        ],
+        "title": "MissingInfo",
+        "description": "Một câu hỏi cho người dùng. page là trang của yêu cầu đang thiếu dữ liệu."
+      },
+      "Plan": {
+        "properties": {
+          "assigned": {
+            "items": {
+              "$ref": "#/components/schemas/Assignment"
+            },
+            "type": "array",
+            "title": "Assigned"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/Skip"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "assigned",
+          "skipped"
+        ],
+        "title": "Plan",
+        "description": "fallback: the orchestrator could not plan, and the work was given out by the groups of the requirements."
+      },
+      "ProblemCode": {
+        "type": "string",
+        "enum": [
+          "EMPTY_DRAFT",
+          "QUOTE_NOT_FOUND",
+          "NUMBER_WITHOUT_SOURCE",
+          "REQUIREMENT_FORGOTTEN",
+          "MISSING_FACT",
+          "BID_PRICE_FOUND",
+          "INSTRUCTION_IN_DOCUMENT",
+          "INPUT_TOO_LONG",
+          "REVIEWER_NOTE"
+        ],
+        "title": "ProblemCode"
+      },
+      "ProblemView": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ProblemCode"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "BLOCKER",
+              "SUGGESTION"
+            ],
+            "title": "Level"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "level",
+          "text"
+        ],
+        "title": "ProblemView"
+      },
+      "ReplyAction": {
+        "type": "string",
+        "enum": [
+          "APPROVE",
+          "RETURN",
+          "ANSWER",
+          "RETRY"
+        ],
+        "title": "ReplyAction"
+      },
+      "RuleResult": {
+        "properties": {
+          "requirement_id": {
+            "type": "string",
+            "title": "Requirement Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Consequence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "missing_docs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Docs",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "requirement_id",
+          "status",
+          "severity",
+          "reason",
+          "page"
+        ],
+        "title": "RuleResult",
+        "description": "The names of the SCORE contract, so no camelCase here."
+      },
+      "RunEvent": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "data": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "at",
+          "actor",
+          "kind",
+          "text",
+          "data"
+        ],
+        "title": "RunEvent",
+        "description": "seq grows within a run, so a reader asks for what is newer than the last line it has.\n\ndata is small and structured: names, numbers and codes. Never a prompt, a draft or text of the tender."
+      },
+      "RunEvents": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/RunEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "next": {
+            "type": "integer",
+            "title": "Next"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "next"
+        ],
+        "title": "RunEvents",
+        "description": "next is the seq to ask after next time. It stays where it was when nothing is new."
+      },
+      "RunRequirement": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "page": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Page"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Quote"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "hop_le",
+              "bao_dam_du_thau",
+              "tai_chinh",
+              "kinh_nghiem",
+              "nhan_su",
+              "ky_thuat",
+              "tien_do",
+              "bao_hanh",
+              "giay_to"
+            ],
+            "title": "Group"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "condition",
+          "page",
+          "quote",
+          "group"
+        ],
+        "title": "RunRequirement",
+        "description": "The group decides which agent gets this requirement. id ties it to its line of the scoring input."
+      },
+      "RunView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "bidId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bidid"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "MOCK",
+              "API"
+            ],
+            "title": "Mode"
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskView"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Plan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Summary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interaction": {
+            "$ref": "#/components/schemas/Interaction",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "bidId",
+          "mode",
+          "busy",
+          "tasks",
+          "interaction"
+        ],
+        "title": "RunView",
+        "description": "busy: at least one agent is still working, so ask again."
+      },
+      "ScoreRequest": {
+        "properties": {
+          "dossierId": {
+            "type": "string",
+            "title": "Dossierid"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreRequirement"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Requirements"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dossierId",
+          "requirements",
+          "facts"
+        ],
+        "title": "ScoreRequest"
+      },
+      "ScoreRequirement": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "avg_revenue",
+                  "net_worth",
+                  "tax_compliance",
+                  "defaulted_contracts",
+                  "similar_contract_value",
+                  "similar_contract_count",
+                  "key_personnel_count",
+                  "personnel_experience",
+                  "personnel_qualification",
+                  "bid_validity",
+                  "bid_security_value",
+                  "bid_security_validity",
+                  "contract_duration",
+                  "warranty_period",
+                  "license_term",
+                  "response_time",
+                  "remote_support_time",
+                  "onsite_support_time",
+                  "after_sales_commitment",
+                  "vendor_authorization",
+                  "manufacturer_support_letter",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "op": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  ">=",
+                  "<=",
+                  "=="
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Op"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "VND",
+                  "phan_tram",
+                  "gio",
+                  "ngay",
+                  "thang",
+                  "nam",
+                  "nguoi",
+                  "hop_dong",
+                  "khac"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "page": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Page"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "page",
+          "severity"
+        ],
+        "title": "ScoreRequirement",
+        "description": "A confirmed requirement as Spring Boot stores it. severity is the label the user sees."
+      },
+      "ScoreResponse": {
+        "properties": {
+          "dossier_id": {
+            "type": "string",
+            "title": "Dossier Id"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/RuleResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "conclusion": {
+            "$ref": "#/components/schemas/Conclusion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dossier_id",
+          "results",
+          "conclusion"
+        ],
+        "title": "ScoreResponse"
+      },
+      "Skip": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "requirements": {
+            "type": "integer",
+            "title": "Requirements",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent"
+        ],
+        "title": "Skip",
+        "description": "requirements: how many requirements of this department stay unwritten in this run. Above zero only when\nthe orchestrator chose to leave the department out."
+      },
+      "StartRun": {
+        "properties": {
+          "tender": {
+            "$ref": "#/components/schemas/Tender"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RunRequirement"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Requirements"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/Capability"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "notes": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Notes",
+            "default": []
+          },
+          "score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Companyid"
+          },
+          "runId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runid"
+          },
+          "bidId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bidid"
+          },
+          "closingAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closingat"
+          },
+          "agents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Agents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tender",
+          "requirements",
+          "facts",
+          "companyId",
+          "bidId",
+          "closingAt",
+          "agents"
+        ],
+        "title": "StartRun",
+        "description": "run_id: the backend may choose the id, so asking twice for the same run opens it once."
+      },
+      "Step": {
+        "type": "string",
+        "enum": [
+          "COLLECT",
+          "WRITE",
+          "CHECK",
+          "REVIEW"
+        ],
+        "title": "Step",
+        "description": "Where a working agent is."
+      },
+      "Summary": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "nextSteps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Nextsteps"
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "nextSteps"
+        ],
+        "title": "Summary",
+        "description": "fallback: the orchestrator could not sum up, and the text was built from the state of the run."
+      },
+      "TaskStatus": {
+        "type": "string",
+        "enum": [
+          "RUNNING",
+          "WAITING_USER",
+          "DONE",
+          "FAILED"
+        ],
+        "title": "TaskStatus"
+      },
+      "TaskView": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "COVER_LETTER",
+              "CAPABILITY",
+              "TECHNICAL",
+              "PERSONNEL"
+            ],
+            "title": "Section"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations",
+            "default": []
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemView"
+            },
+            "type": "array",
+            "title": "Problems",
+            "default": []
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/MissingInfo"
+            },
+            "type": "array",
+            "title": "Questions",
+            "default": []
+          },
+          "consults": {
+            "items": {
+              "$ref": "#/components/schemas/Consult"
+            },
+            "type": "array",
+            "title": "Consults",
+            "default": []
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FailureCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Step"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errortext",
+            "readOnly": true
+          },
+          "interaction": {
+            "$ref": "#/components/schemas/Interaction",
+            "readOnly": true
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ReplyAction"
+            },
+            "type": "array",
+            "title": "Actions",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent",
+          "section",
+          "status",
+          "version",
+          "errorText",
+          "interaction",
+          "actions"
+        ],
+        "title": "TaskView"
+      },
+      "Tender": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "investor": {
+            "type": "string",
+            "title": "Investor"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "investor",
+          "category"
+        ],
+        "title": "Tender"
+      },
+      "UserReply": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ReplyAction"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text",
+            "default": ""
+          },
+          "acceptProblems": {
+            "type": "boolean",
+            "title": "Acceptproblems",
+            "default": false
+          },
+          "closingAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closingat"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "version"
+        ],
+        "title": "UserReply",
+        "description": "version is the one the user was looking at, so nobody approves a draft they have not seen.\n\naccept_problems: the user has read the blockers of this draft and approves it anyway.\nclosing_at: the closing time as the backend knows it now. It is kept, because an investor may extend a bid."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
