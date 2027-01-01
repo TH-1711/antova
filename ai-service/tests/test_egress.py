@@ -1,17 +1,20 @@
 """Giá dự thầu không bao giờ tới mô hình, và mô hình nước ngoài tắt thì không có request nào đi ra."""
 
+from typing import Annotated, ClassVar
+
 import httpx
 import pytest
 from pydantic import BaseModel
 
 from app.answers.schemas import AnswerRequest
 from app.config import Settings, load_settings
-from app.errors import ModelError
+from app.core.labels import Destination, Label, Purpose
+from app.errors import ModelError, PriceInText
 from app.llm.client import ClaudeLlm
 from app.llm.json_reply import ask_for_json
+from app.llm.outbound import outbound_text, prepare
 from app.risks.schemas import RiskRequest
-from app.service.egress import outbound, outbound_text
-from app.shared import BidContext
+from app.shared import ApiModel, BidContext
 
 PRICE = "1.750.000.000"
 SECRET = f"Giá dự thầu của chúng tôi là {PRICE} đồng"
@@ -21,9 +24,15 @@ class Output(BaseModel):
     ok: bool
 
 
-class Task(BaseModel):
+class Task(ApiModel):
+    sent_for: ClassVar[Purpose | None] = Purpose.ANSWER
+
     context: BidContext
-    note: str = ""
+    note: Annotated[str, Label.COMPANY] = ""
+
+
+def outbound(data):
+    return prepare(data, Destination.VNPT)
 
 
 def task(note="", capability=None, quote="Hợp đồng tối thiểu 900 triệu đồng"):
@@ -42,6 +51,12 @@ def test_gia_du_thau_bi_cat_khoi_phan_cua_cong_ty():
 
 def test_gia_ghi_trong_o_so_tien_cung_bi_bo():
     capability = {"kind": "FINANCE", "name": "Giá dự thầu dự kiến", "amount": 1_750_000_000}
+
+    assert "1750000000" not in outbound(task(capability=capability))
+
+
+def test_gia_goi_ten_o_mo_ta_thi_so_tien_cung_bi_bo():
+    capability = {"kind": "FINANCE", "name": "Khoản A", "detail": "Giá dự thầu dự kiến", "amount": 1_750_000_000}
 
     assert "1750000000" not in outbound(task(capability=capability))
 
@@ -96,7 +111,7 @@ def test_duong_vnpt_cung_di_qua_cong():
         sent.append(message)
         return '{"ok": true}'
 
-    ask_for_json(send, "x", task(note=SECRET), Output)
+    ask_for_json(send, "x", task(note=SECRET), Output, Destination.VNPT)
 
     assert PRICE not in sent[0]
 
@@ -104,8 +119,8 @@ def test_duong_vnpt_cung_di_qua_cong():
 def test_cau_hoi_va_ban_soan_khi_ra_soat_khong_mang_gia_di():
     context = task().context
     case = {"id": "c1", "title": "t", "category": "Phần mềm", "reason": SECRET, "lesson": "l"}
-    question = AnswerRequest(question=SECRET, context=context)
     risk = RiskRequest(context=context, drafts=[{"kind": "TECHNICAL", "content": SECRET}], loss_cases=[case])
 
-    assert PRICE not in outbound(question)
     assert PRICE not in outbound(risk)
+    with pytest.raises(PriceInText):
+        outbound(AnswerRequest(question=SECRET, context=context))

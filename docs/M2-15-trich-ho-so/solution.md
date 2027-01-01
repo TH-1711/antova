@@ -29,7 +29,7 @@ Mỗi phần tử của `facts`: `field`, `name`, `value`, `unit`, `page`, `quot
 
 ## Dữ liệu ra ngoài
 
-- Giá dự thầu được cắt trước khi gửi cho mô hình; số căn cước, điện thoại, email, mã số thuế, tài khoản được che ở cổng `egress`.
+- Giá dự thầu được cắt trước khi gửi cho mô hình; số căn cước, điện thoại, email, mã số thuế, tài khoản được che ở cửa gửi `app/llm/outbound.py`.
 - Chế độ `api` cần `ANTOVA_LLM_FOREIGN=on`: chữ trong giấy tờ công ty đi tới mô hình nước ngoài.
 - Có khóa SmartReader thì trang scan được gửi sang VNPT dưới dạng ảnh, không cắt hay che được.
 

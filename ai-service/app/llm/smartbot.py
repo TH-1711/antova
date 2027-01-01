@@ -13,6 +13,7 @@ import httpx
 from pydantic import BaseModel
 
 from app.config import SmartBotKeys
+from app.core.labels import Destination
 from app.core.text import text
 from app.errors import ModelError, ModelTimeout
 from app.llm import gateway
@@ -76,7 +77,7 @@ class SmartBotLlm:
 
     def ask(self, instructions: str, data: BaseModel, output: type[T]) -> T:
         deadline = time.monotonic() + self._seconds
-        return ask_for_json(partial(self._send, _shape(output), deadline), instructions, data, output)
+        return ask_for_json(partial(self._send, _shape(output), deadline), instructions, data, output, Destination.VNPT)
 
     def _send(self, shape: str, deadline: float, system: str, message: str) -> str:
         # Without its own advance_prompt the bot uses a default one, which refuses when its knowledge base is empty.

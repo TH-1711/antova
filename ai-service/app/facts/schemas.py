@@ -1,7 +1,8 @@
-from typing import Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field
 
+from app.core.labels import Label, Purpose
 from app.shared import ApiModel, Mode, Page
 
 # Mã chỉ số của kho năng lực, trùng app/rules/fields.yaml và METRICS ở frontend/src/lib/capabilities.ts.
@@ -14,7 +15,10 @@ FactField = Literal[
 class FactsRequest(ApiModel):
     """Chữ theo trang của một giấy tờ công ty, như POST /v1/documents/pages trả ra."""
 
-    pages: list[Page] = Field(min_length=1, max_length=300)
+    sent_for: ClassVar[Purpose | None] = Purpose.READ_COMPANY
+
+    # A page is public unless said otherwise. These come from the company.
+    pages: Annotated[list[Page], Label.COMPANY] = Field(min_length=1, max_length=300)
 
 
 class FoundFact(ApiModel):

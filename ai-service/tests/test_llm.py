@@ -10,12 +10,12 @@ from app.errors import ModelError, ModelTimeout
 from app.llm.client import ClaudeLlm, LlmCall
 from app.llm.json_reply import BadReply, parse
 from app.llm.masking import mask
-from app.requirements.schemas import Requirement
+from app.requirements.schemas import ExtractionRequest, Requirement
 from app.risks.schemas import RiskOutput
 from app.llm.schema import strict_schema
 from app.shared import ApiModel, Page
 
-DATA = Page(page=1, text="Gọi 0912 345 678")
+DATA = ExtractionRequest(tender_code="IB2500123456", pages=[Page(page=1, text="Gọi 0912 345 678")])
 
 
 class ExtractionOutput(ApiModel):

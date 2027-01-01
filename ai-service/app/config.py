@@ -42,7 +42,7 @@ class Settings:
     mode: str
     model: str = DEFAULT_MODEL
     api_key: str = field(default="", repr=False)
-    # Off: nothing is sent to a model hosted abroad (Claude). See app/service/egress.py.
+    # Off: nothing is sent to a model hosted abroad (Claude). See ClaudeLlm in app/llm/client.py.
     foreign_model: bool = False
     # Tried in this order when the main model fails or is too slow. Empty: only the main model runs.
     fallback_models: tuple[str, ...] = ()

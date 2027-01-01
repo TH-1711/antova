@@ -1,10 +1,12 @@
 """Kiểu dùng chung giữa các tính năng. Tên trường JSON khớp với DTO mà backend gửi sang."""
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
+
+from app.core.labels import Label, Purpose
 
 Mode = Literal["MOCK", "API"]
 DraftKind = Literal["COVER_LETTER", "CAPABILITY", "TECHNICAL", "PERSONNEL"]
@@ -15,10 +17,15 @@ class ApiModel(BaseModel):
     """JSON dùng camelCase để khớp với backend, Python vẫn dùng snake_case."""
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    # Kiểu nào gửi cho mô hình thì khai hai dòng này, xem app/core/labels.py.
+    data_label: ClassVar[Label | None] = None
+    sent_for: ClassVar[Purpose | None] = None
 
 
 class Page(ApiModel):
     """Một trang HSMT dạng chữ."""
+
+    data_label: ClassVar[Label | None] = Label.PUBLIC
 
     page: int = Field(gt=0)
     text: str
@@ -32,6 +39,8 @@ class Citation(ApiModel):
 
 
 class Tender(ApiModel):
+    data_label: ClassVar[Label | None] = Label.PUBLIC
+
     code: str
     name: str
     investor: str
@@ -41,6 +50,8 @@ class Tender(ApiModel):
 class SourcedRequirement(ApiModel):
     """Yêu cầu đã trích ở lần chạy trước, kèm căn cứ."""
 
+    data_label: ClassVar[Label | None] = Label.PUBLIC
+
     name: str
     condition: str
     page: int = Field(gt=0)
@@ -48,15 +59,20 @@ class SourcedRequirement(ApiModel):
 
 
 class Capability(ApiModel):
-    kind: str
-    name: str
-    detail: str = ""
-    amount: int | None = None
-    expires_on: date | None = None
+    """Nhãn đặt ở từng trường, để trường thêm sau này không tự động được gửi đi."""
+
+    kind: Annotated[str, Label.COMPANY]
+    name: Annotated[str, Label.COMPANY]
+    detail: Annotated[str, Label.COMPANY] = ""
+    # Có loại năng lực mà số tiền là bí mật, xem secret_amounts trong app/rules/data_routing.yaml.
+    amount: Annotated[int | None, Label.COMPANY] = None
+    expires_on: Annotated[date | None, Label.COMPANY] = None
 
 
 class LossCase(ApiModel):
     """Ca trượt thầu đã ghi lại, kèm lý do."""
+
+    data_label: ClassVar[Label | None] = Label.COMPANY
 
     id: str
     title: str

@@ -8,7 +8,9 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from app.agents import sdk
+from app.core.labels import Destination
 from app.llm.mock_llm import MockLlm
+from app.llm.outbound import prepare
 from app.model.run import RunView, StartRun, Work
 from app.reviews.schemas import ReviewTask
 from app.service.moderation import ModerationOutput
@@ -49,6 +51,8 @@ class RecordingLlm(MockLlm):
         kind = "review" if isinstance(data, ReviewTask) else "write"
         self.calls.append(kind)
         self.data.append(data)
+        # A paid model would refuse here what the gate refuses, so no agent may get stuck on it.
+        prepare(data, Destination.VNPT)
         self._before(kind, data)
         return super().ask(instructions, data, output)
 

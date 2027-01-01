@@ -15,10 +15,16 @@ from app.llm.client import ClaudeLlm
 from app.llm.deps import get_llm
 from app.llm.smartbot import SmartBotLlm
 from app.main import app
+from app.requirements.schemas import ExtractionRequest
 from app.shared import Page
 from tests.test_llm import ExtractionOutput
 
-DATA = Page(page=1, text="Nội dung mật của hồ sơ")
+
+def packet(content: str) -> ExtractionRequest:
+    return ExtractionRequest(tender_code="IB2500123456", pages=[Page(page=1, text=content)])
+
+
+DATA = packet("Nội dung mật của hồ sơ")
 USAGE = {"input_tokens": 120, "output_tokens": 8}
 
 
@@ -61,7 +67,7 @@ class Server:
         return reply
 
 
-def ask(server: Server, data: Page = DATA) -> ExtractionOutput:
+def ask(server: Server, data: ExtractionRequest = DATA) -> ExtractionOutput:
     llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), httpx.MockTransport(server))
     return llm.ask("Trích", data, ExtractionOutput)
 
@@ -136,7 +142,7 @@ def test_broken_log_does_not_break_the_call() -> None:
 def test_too_long_input_is_refused_before_it_is_sent(records: Records) -> None:
     server = Server(done())
     with pytest.raises(ModelError, match=r"65\.000 token"):
-        ask(server, Page(page=1, text="a " * gateway.MAX_INPUT_TOKENS))
+        ask(server, packet("a " * gateway.MAX_INPUT_TOKENS))
     assert server.requests == []
     assert records.outcomes == ["input_too_long"]
 

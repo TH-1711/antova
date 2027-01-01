@@ -79,10 +79,14 @@ numbers:
     WORDS_AND: 'và'
     WORDS_GAP: 'cần bổ sung'
 
-# Che mã số thuế và số tài khoản trước khi gửi ra ngoài.
+# Che số định danh trước khi gửi ra ngoài.
 masking:
   words:
     WORDS_TAX_CODE: 'mst|ma so thue'
     WORDS_BANK_ACCOUNT: 'stk|so tai khoan|so tk|tai khoan so|tai khoan ngan hang'
+    WORDS_ID_CARD: 'cmnd|cmt|cccd|chung minh nhan dan|chung minh thu|can cuoc(?: cong dan)?'
+    WORDS_PASSPORT: 'ho chieu|passport'
+    # "Phát sinh năm 2026", "học sinh năm 2026" không phải ngày sinh.
+    WORDS_BIRTH: '(?<!phat\s)(?<!hoc\s)(?<!ve\s)(?<!thi\s)(?<!nay\s)(?<!tai\s)sinh (?:ngay|nam)|(?:ngay|nam) sinh'
     WORDS_NOT_AN_ACCOUNT: 'tien|doanh thu|von|phi|gia tri|gia goi|gia hop dong|gia du thau'
     WORDS_MONEY_AFTER_NUMBER: 'ty|ti|trieu|nghin|ngan|dong|vnd|d'

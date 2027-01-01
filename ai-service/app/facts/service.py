@@ -50,7 +50,7 @@ def extract_facts(request: FactsRequest, llm: Llm | None) -> FactsResult:
 
 
 def _without_prices(pages: list[Page]) -> list[Page]:
-    """Cổng egress coi trường pages là HSMT công khai, nên giá dự thầu trong giấy tờ phải cắt ở đây."""
+    """Cắt trước cửa gửi, để bước kiểm câu trích đọc đúng bản mà mô hình đã đọc."""
     hidden = hide_bid_prices([FilePage(file="-", **page.model_dump()) for page in pages], [])
     return [Page(**page.model_dump(exclude={"file"})) for page in hidden]
 

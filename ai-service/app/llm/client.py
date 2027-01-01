@@ -12,9 +12,10 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
+from app.core.labels import Destination
 from app.errors import ModelTimeout
 from app.llm import gateway
-from app.service import egress
+from app.llm.outbound import prepare
 from app.llm.schema import strict_schema
 
 LOG = logging.getLogger(__name__)
@@ -100,7 +101,7 @@ class ClaudeLlm:
             "model": self._model,
             "max_tokens": MAX_TOKENS,
             "system": f"{GUARD}\n\n{instructions}",
-            "messages": [{"role": "user", "content": egress.outbound(data)}],
+            "messages": [{"role": "user", "content": prepare(data, Destination.CLAUDE)}],
             "output_config": {
                 "effort": "low",
                 "format": {"type": "json_schema", "schema": strict_schema(output)},

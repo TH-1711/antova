@@ -1,11 +1,16 @@
+from typing import Annotated, ClassVar
+
 from pydantic import Field
 
+from app.core.labels import Label, Purpose
 from app.requirements.criteria import Bidder, Group, Metric, Op, Unit
 from app.shared import ApiModel, Citation, Mode, Page
 
 
 class ExtractionRequest(ApiModel):
-    tender_code: str = Field(min_length=1, max_length=30)
+    sent_for: ClassVar[Purpose | None] = Purpose.EXTRACT
+
+    tender_code: Annotated[str, Label.PUBLIC] = Field(min_length=1, max_length=30)
     pages: list[Page] = []
     # True when pages hold only what an amendment changed, not the whole tender.
     partial: bool = False

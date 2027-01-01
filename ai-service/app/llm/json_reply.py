@@ -8,9 +8,10 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
+from app.core.labels import Destination
 from app.errors import ModelError
 from app.llm.client import GUARD
-from app.service import egress
+from app.llm.outbound import prepare
 
 LOG = logging.getLogger(__name__)
 
@@ -24,14 +25,14 @@ class BadReply(Exception):
 
 
 def ask_for_json(
-    send: Callable[[str, str], str], instructions: str, data: BaseModel, output: type[T],
+    send: Callable[[str, str], str], instructions: str, data: BaseModel, output: type[T], destination: Destination,
 ) -> T:
     """Sai mẫu thì dặn lại đúng một lần, vì đường này không ép được JSON như API.
 
-    send nhận lời dặn và dữ liệu đã che, trả về chữ của mô hình.
+    send nhận lời dặn và dữ liệu đã qua cửa gửi, trả về chữ của mô hình.
     """
     system = f"{GUARD}\n\n{instructions}\n\n{describe(output)}"
-    message = egress.outbound(data)
+    message = prepare(data, destination)
     try:
         return parse(send(system, message), output)
     except BadReply as error:

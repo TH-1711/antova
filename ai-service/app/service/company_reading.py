@@ -9,7 +9,9 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from itertools import batched
+from typing import Annotated, ClassVar
 
+from app.core.labels import Label, Purpose
 from app.core.text import text
 from app.core.words import words
 from app.etl.evidence import Evidence, normalize
@@ -45,6 +47,10 @@ INSTRUCTIONS = """
 
 
 class Question(ApiModel):
+    """What the tender asks for, so all of it is public."""
+
+    data_label: ClassVar[Label | None] = Label.PUBLIC
+
     condition_id: str
     name: str
     unit: Unit | None
@@ -53,8 +59,11 @@ class Question(ApiModel):
 
 
 class ReadingInput(ApiModel):
+    sent_for: ClassVar[Purpose | None] = Purpose.READ_COMPANY
+
     questions: list[Question]
-    pages: list[FilePage]
+    # A page is public unless said otherwise. These come from the company.
+    pages: Annotated[list[FilePage], Label.COMPANY]
 
 
 class ReadingOutput(ApiModel):
