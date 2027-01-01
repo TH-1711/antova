@@ -14,10 +14,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import vn.antova.agents.dto.TaskPlanRequest;
 import vn.antova.agents.dto.TaskRequest;
 import vn.antova.agents.dto.TaskResponse;
 import vn.antova.agents.dto.TaskReviewRequest;
 import vn.antova.agents.dto.TaskTextRequest;
+import vn.antova.agents.service.TaskPlanService;
 import vn.antova.agents.service.TaskService;
 import vn.antova.agents.service.TaskWorkflowService;
 import vn.antova.common.security.CurrentUser;
@@ -29,10 +31,13 @@ public class TaskController {
 
     private final TaskService taskService;
     private final TaskWorkflowService workflowService;
+    private final TaskPlanService planService;
 
-    public TaskController(TaskService taskService, TaskWorkflowService workflowService) {
+    public TaskController(
+            TaskService taskService, TaskWorkflowService workflowService, TaskPlanService planService) {
         this.taskService = taskService;
         this.workflowService = workflowService;
+        this.planService = planService;
     }
 
     @GetMapping
@@ -51,6 +56,13 @@ public class TaskController {
     public DataResponse<TaskResponse> propose(
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TaskRequest request) {
         return new DataResponse<>(taskService.propose(CurrentUser.from(jwt), request));
+    }
+
+    @PostMapping("/proposals")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DataResponse<List<TaskResponse>> plan(
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TaskPlanRequest request) {
+        return new DataResponse<>(planService.propose(CurrentUser.from(jwt), request.bidId()));
     }
 
     @PostMapping("/{id}/dispatches")
