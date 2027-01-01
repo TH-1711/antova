@@ -68,7 +68,7 @@ class LessonTest extends ApiTestSupport {
     /** Hỏi một câu, chờ xong rồi trả về JSON của danh sách ca trượt đã đưa cho AiClient. */
     private String askAndCapture(String token) throws Exception {
         when(aiClient.answer(any(), any(), anyString(), any(), anyList(), anyList()))
-                .thenReturn(new AnswerResult(AiMode.MOCK, false, "Không thấy", List.of(), null));
+                .thenReturn(new AnswerResult(AiMode.MOCK, false, "Không thấy", List.of(), null, null));
         var bid = mvc.perform(post(TENDER + "/bids").header("Authorization", token))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

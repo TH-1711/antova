@@ -5,6 +5,7 @@ stored, and likeness is never kept as a link: it is worked out for each question
 """
 
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -16,11 +17,17 @@ from app.shared import LossCase
 # Few enough to read whole, so the model gets them all and nothing has to be guessed by the search.
 SEND_UP_TO = 5
 # Phrases that ask what happened to the company before. Single words such as "kinh nghiệm" or "từng" are not
-# enough: a tender asks for "kinh nghiệm" of the bidder and says what "từng thành viên" must hand in.
-_ASKS = re.compile(
-    r"\b(?:tung truot|tung bi loai|ca truot|truot thau vi|hay truot|hay bi loai|bai hoc|rut kinh nghiem"
-    r"|kinh nghiem tu cac|lan truoc|truoc day|goi truoc|ca cu)\b"
+# enough: a tender asks for "kinh nghiệm" of the bidder and says what "từng thành viên" must hand in. "trước đây"
+# and "lần trước" count only beside a word of losing.
+_PAST = r"\b(?:trước đây|lần trước)\b"
+_LOSS = r"\b(?:trượt|rớt|thua|bị loại|loại vì|kinh nghiệm|bài học)\b"
+_ASKS = (
+    r"\b(?:từng trượt|từng bị loại|ca trượt|trượt thầu vì|hay trượt|hay bị loại|bài học|rút kinh nghiệm"
+    rf"|kinh nghiệm từ các|gói trước|ca cũ)\b|{_PAST}[^.?!]{{0,60}}?{_LOSS}|{_LOSS}[^.?!]{{0,60}}?{_PAST}"
 )
+_ACCENTED = re.compile(_ASKS)
+# Without accents "cả cụ thể" reads like "ca cũ".
+_PLAIN = re.compile(fold(_ASKS).replace(r"ca cu)", r"ca cu(?! the))"))
 
 # ALL: every case there was. TEXT: shares words with the question. LISTED: taken in the order they came,
 # because the question shares no word with any case.
@@ -34,8 +41,11 @@ class PickedCase:
 
 
 def asks_for_experience(question: str) -> bool:
-    """A rule, not a model. Read without accents, so a question typed without them is understood too."""
-    return _ASKS.search(fold(question)) is not None
+    """A rule, not a model. Accents are read when typed, so a question without them is understood too."""
+    text = unicodedata.normalize("NFC", question).casefold()
+    plain = fold(text)
+    pattern = _PLAIN if plain == text else _ACCENTED
+    return pattern.search(text) is not None
 
 
 def pick_cases(question: str, cases: Sequence[LossCase]) -> list[PickedCase]:

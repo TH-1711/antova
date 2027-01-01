@@ -92,6 +92,18 @@ class AiClientTest {
     }
 
     @Test
+    void hoiDapDocCacCaTruotDaDuaVao() {
+        reply.set("{\"mode\":\"MOCK\",\"found\":true,\"answer\":\"Có\",\"citations\":[],\"caseIds\":[\"a\",\"b\"]}");
+        assertThat(client.answer(COMPANY, TENDER, "?", Map.of(), List.of(), List.of()).caseIds())
+                .containsExactly("a", "b");
+
+        for (var missing : new String[] {"", ",\"caseIds\":null"}) {
+            reply.set("{\"mode\":\"MOCK\",\"found\":false,\"answer\":\"Không\",\"citations\":[]" + missing + "}");
+            assertThat(client.answer(COMPANY, TENDER, "?", Map.of(), List.of(), List.of()).caseIds()).isEmpty();
+        }
+    }
+
+    @Test
     void lapChiMucGuiTungTrangVaDocSoDem() {
         reply.set("""
                 {"clauses":317,"links":116,"unresolvedLinks":[{"page":47,"quote":"Mục 5"}],"emptyPages":[3]}
@@ -108,9 +120,10 @@ class AiClientTest {
     }
 
     @Test
-    void dichVuCuChuaCoDuongDanChiMucThiBaoLoiAi() {
+    void khongTimThayDuongDanChiMucThiBaoLoiAi() {
         assertThatThrownBy(() -> client.indexDocument(COMPANY, TENDER, List.of()))
                 .isInstanceOf(AiException.class)
-                .hasMessage("Dịch vụ AI chưa hỗ trợ lệnh này, cần cập nhật dịch vụ AI.");
+                .hasMessage(
+                        "Dịch vụ AI không tìm thấy lệnh này: địa chỉ dịch vụ AI sai, hoặc dịch vụ AI cũ hơn backend.");
     }
 }

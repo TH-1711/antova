@@ -1,6 +1,10 @@
+import pytest
+
+from app.embedding.experience import asks_for_experience
 from app.embedding.graph import build_graph
 from app.embedding.retrieve import retrieve
-from app.embedding.trace import explain
+from app.embedding.trace import explain, skipped_rows
+from app.etl.clauses import PACK_CHARS
 from app.shared import Citation, Page
 from tests.tender_text import CHAPTER_I, ITEM_18, tender_pages
 
@@ -157,3 +161,75 @@ def test_blank_means_no_value_at_all_and_clause_names_are_not_numbers_of_the_ten
     assert flags([fee]) == ["VALUE_LEFT_BLANK"]
     assert flags([validity], "Theo E-CDNT 17.1 và Mục 17.1 Chương I, hiệu lực từ 60 ngày.") == []
     assert flags([validity], "Hiệu lực từ 90 ngày.") == ["NUMBER_WITHOUT_QUOTE"]
+
+
+def test_a_quote_that_needs_the_negation_before_its_clause_counts_for_that_clause() -> None:
+    filler = "Quy định chung về việc nộp hồ sơ dự thầu qua mạng của nhà thầu tham dự. " * 30
+    text = "\n".join([filler[: PACK_CHARS - 40].strip() + " nhà thầu không", "được nộp phương án kỹ thuật thay thế."])
+    found = retrieve("phương án kỹ thuật thay thế", build_graph([Page(page=5, text=text, scanned=True)]), 100_000)
+
+    whole = explain(found, [Citation(page=5, quote="không được nộp phương án kỹ thuật thay thế")])
+    dropped = explain(found, [Citation(page=5, quote="được nộp phương án kỹ thuật thay thế")])
+
+    assert [p.cited for p in whole.evidence] == [True] and whole.flags == ["FROM_SCAN"]
+    assert dropped.evidence == []
+
+
+def test_a_quote_that_fits_several_clauses_does_not_accuse_any_of_skipping_its_row() -> None:
+    text = "\n".join([
+        CHAPTER_I,
+        "17. Hiệu lực | 17.1. Hiệu lực được quy định tại E-BDL. 17.2. Gia hạn được quy định tại E-BDL.",
+    ])
+    rows = "Chương II. BẢNG DỮ LIỆU ĐẤU THẦU\nE-CDNT 17.1 | Hiệu lực 60 ngày.\nE-CDNT 17.2 | Gia hạn thêm 30 ngày."
+    found = retrieve("hiệu lực", build_graph([Page(page=1, text=text), Page(page=2, text=rows)]), 100_000)
+    generic = Citation(page=1, quote="được quy định tại E-BDL")
+    row = Citation(page=2, quote="Gia hạn thêm 30 ngày")
+
+    alone = explain(found, [generic])
+    with_row = explain(found, [generic, row])
+
+    assert [p.number for p in alone.evidence] == ["17.1", "17.2"]
+    assert skipped_rows(found, [generic]) == [] and "PAIRED_ROW_NOT_CITED" not in alone.flags
+    assert [p.number for p in with_row.evidence] == ["17.2", "E-CDNT 17.2"]
+    assert skipped_rows(found, [generic, row]) == [] and "PAIRED_ROW_NOT_CITED" not in with_row.flags
+
+
+@pytest.mark.parametrize("blank", [
+    "là [Hệ thống trích xuất từ E-TBMT]", ": [trích xuất theo E-TBMT]", ": [hệ thống tự động trích xuất]",
+    "| [Hệ thống trích xuất]", ": ............",
+])
+def test_every_way_of_leaving_a_value_blank_is_flagged(blank: str) -> None:
+    row = f"E-CDNT 8 | Chi phí nộp E-HSDT {blank}"
+    text = f"Chương II. BẢNG DỮ LIỆU ĐẤU THẦU\n{row}"
+    found = retrieve("chi phí", build_graph([Page(page=40, text=text)]), 100_000)
+
+    for quote in (row, "Chi phí nộp E-HSDT"):
+        assert "VALUE_LEFT_BLANK" in explain(found, [Citation(page=40, quote=quote)]).flags
+
+
+@pytest.mark.parametrize(("answer", "flagged"), [
+    ("Theo Mục 18.2 và 18.8 E-CDNT thì phải cam kết.", False),
+    ("Theo E-CDNT 18.2, 18.8 và E-BDL 18.2 thì phải cam kết.", False),
+    ("Hạng mục 2 gồm thư bảo lãnh.", False),
+    ("Hạng mục 5 tỷ đồng.", True),
+    ("Danh mục 7 tỷ đồng.", True),
+    ("Theo Mục 18.2 và 5 tỷ đồng.", True),
+])
+def test_clause_names_are_not_numbers_but_amounts_are(answer: str, flagged: bool) -> None:
+    flags = explain(found_by_one_word(), [FROM_18_8], answer).flags
+
+    assert ("NUMBER_WITHOUT_QUOTE" in flags) is flagged
+
+
+@pytest.mark.parametrize(("question", "about_the_past"), [
+    ("Giá cả cụ thể của gói thầu là bao nhiêu?", False),
+    ("gia ca cu the cua goi thau", False),
+    ("Hợp đồng ký trước đây có được tính không?", False),
+    ("Lần trước nộp hồ sơ lúc nào?", False),
+    ("Có ca cũ nào giống không?", True),
+    ("co ca cu nao giong khong", True),
+    ("Trước đây công ty thua ở điểm nào?", True),
+    ("Vì sao công ty bị loại lần trước?", True),
+])
+def test_experience_is_asked_for_only_in_words_about_a_loss(question: str, about_the_past: bool) -> None:
+    assert asks_for_experience(question) is about_the_past

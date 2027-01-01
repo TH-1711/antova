@@ -12,10 +12,11 @@ from pydantic import Field
 
 from app.embedding.experience import CaseFoundBy
 from app.embedding.laws import LawCited
-from app.embedding.retrieve import FoundBy, Hit, Retrieval
+from app.embedding.retrieve import FoundBy, Hit, Retrieval, quotable_clause
 from app.etl.clauses import Clause
 from app.etl.evidence import is_quoted, normalize
-from app.etl.links import LinkKind
+from app.etl.links import COUNTED, NOT_COMPOUND, LinkKind
+from app.llm.masking import find_quote
 from app.service.numbers import without_source
 from app.shared import ApiModel, Citation, Page
 
@@ -32,9 +33,19 @@ Origin = Literal["CODE"]
 
 # How a tender marks a value that the bidding system fills in later.
 # A value given first, such as "≥ 60 ngày [trích xuất theo E-TBMT]", is not blank.
-_LEFT_BLANK = re.compile(r"_{3,}|[:_]\s*\[\s*(?:Hệ thống|Theo E-TBMT)")
-# Names of clauses, chapters and forms. Their numbers say where to look, they are not values of the tender.
-_NAMES = re.compile(r"(?:E-\s?CDNT|E-\s?BDL|Mục|Chương|Mẫu số)\s+[\dIVX]+(?:\.\d+)*[A-Z]?\b", re.IGNORECASE)
+_LEFT_BLANK = re.compile(
+    r"_{3,}|(?:[:|_]|\blà)\s*(?:\[\s*(?:hệ thống|theo e-tbmt|(?:được )?trích xuất)|\.{6,})", re.IGNORECASE,
+)
+# Longer than any marker, so the text right after a quote is enough to see a blank that follows it.
+_AFTER_QUOTE = 60
+_ITEM = rf"(?:\d+(?:\.\d+)*|[IVX]+)[A-Z]?\b"
+# Names of clauses, chapters and forms, lists included. Their numbers say where to look, they are not values of
+# the tender. "hạng mục 5 tỷ đồng" is an amount, "hạng mục 2" is a name.
+_NAMES = re.compile(
+    rf"(?:E-\s?CDNT|E-\s?BDL|Chương|Mẫu số|{NOT_COMPOUND}Mục|Mục(?=\s+{_ITEM}{COUNTED}))"
+    rf"\s+{_ITEM}(?:\s*(?:,|và\b)\s*{_ITEM}{COUNTED})*",
+    re.IGNORECASE,
+)
 
 
 class Passage(ApiModel):
@@ -108,7 +119,8 @@ def explain(
 
     other_sources are texts the answer may also take a number from, such as the old cases it was given.
     """
-    cited = [hit for hit in found.hits if _quoted_parts(hit, citations)]
+    quoted, _ = _attribute(found, citations)
+    cited = [hit for hit in found.hits if hit.clause.id in quoted]
     graph = found.graph
     read = [hit for hit in found.hits if hit.found_by != "ALL" or hit in cited]
     shown = sorted([*read, *found.skipped], key=lambda hit: graph.position(hit.clause.id))
@@ -128,26 +140,44 @@ def explain(
             chapters=list(dict.fromkeys(clause.chapter for clause in graph.clauses if clause.chapter)),
             unresolved_links=graph.open_link_count,
         ),
-        flags=_flags(found, cited, citations, answer, other_sources),
+        flags=_flags(found, quoted, citations, answer, other_sources),
     )
 
 
 def cited_clauses(found: Retrieval, citations: Sequence[Citation]) -> list[Clause]:
     """The clauses a citation quotes."""
-    return [hit.clause for hit in found.hits if _quoted_parts(hit, citations)]
+    quoted, _ = _attribute(found, citations)
+    return [hit.clause for hit in found.hits if hit.clause.id in quoted]
 
 
 def cited_ids(found: Retrieval, citations: Sequence[Citation]) -> list[str]:
     """The clauses a citation quotes, by their id in the tender."""
-    return [hit.clause.id for hit in found.hits if _quoted_parts(hit, citations)]
+    return [clause.id for clause in cited_clauses(found, citations)]
 
 
-def _quoted_parts(hit: Hit, citations: Sequence[Citation]) -> list[Page]:
-    """The pages of this clause that a citation quotes, on the page the citation names."""
-    return [
-        part for part in hit.clause.parts
-        if any(part.page == c.page and is_quoted(normalize(part.text), c.quote) for c in citations)
-    ]
+def _matches(found: Retrieval, citation: Citation) -> dict[str, Page]:
+    """Every clause the quote fits on the page it names, with that page, read the way grounding reads it."""
+    return {
+        hit.clause.id: part
+        for hit in found.hits for part in quotable_clause(found.graph, hit.clause)
+        if part.page == citation.page and is_quoted(normalize(part.text), citation.quote)
+    }
+
+
+def _attribute(found: Retrieval, citations: Sequence[Citation]) -> tuple[dict[str, list[Page]], set[str]]:
+    """The quoted pages of each quoted clause, and the clauses that some quote fits and no other.
+
+    A generic quote fits several clauses. It goes to the ones another quote ties to it: the clause itself or its
+    data sheet row. When nothing ties it, all are listed as quoted and none is accused of anything.
+    """
+    matches = [_matches(found, citation) for citation in citations]
+    firm = {clause_id for match in matches if len(match) == 1 for clause_id in match}
+    quoted: dict[str, list[Page]] = {}
+    for match in matches:
+        tied = [c for c in match if c in firm or firm.intersection(found.graph.rows_of(c))] if len(match) > 1 else []
+        for clause_id in tied or match:
+            quoted.setdefault(clause_id, []).append(match[clause_id])
+    return quoted, firm
 
 
 def _paths(shown: Sequence[Hit], names: dict[str, str]) -> list[PathStep]:
@@ -168,30 +198,52 @@ def skipped_rows(found: Retrieval, citations: Sequence[Citation]) -> list[tuple[
 
     Each as the instruction and its row. The row may not have been sent, when it did not fit.
     """
-    quoted = set(cited_ids(found, citations))
+    quoted, firm = _attribute(found, citations)
     skipped = []
-    for clause_id in sorted(quoted, key=found.graph.position):
+    for clause_id in sorted(firm, key=found.graph.position):
         rows = found.graph.rows_of(clause_id)
-        if rows and not quoted & set(rows):
+        if rows and not set(rows) & quoted.keys():
             skipped.append((found.graph.clause(clause_id), found.graph.clause(rows[0])))
     return skipped
 
 
+def _leaves_blank(citation: Citation, parts: Sequence[Page]) -> bool:
+    """True when the quoted words, or the words right after them, leave the value empty."""
+    if _LEFT_BLANK.search(citation.quote):
+        return True
+    needle = normalize(citation.quote)
+    for part in (part for part in parts if part.page == citation.page):
+        text = normalize(part.text)
+        for start, end in find_quote(text, needle):
+            # A marker counts only when it begins inside the quote or right where it stops.
+            window = text[start:end + _AFTER_QUOTE]
+            if any(match.start() <= end - start + 1 for match in _LEFT_BLANK.finditer(window)):
+                return True
+    return False
+
+
 def _flags(
-    found: Retrieval, cited: Sequence[Hit], citations: Sequence[Citation], answer: str, other_sources: Sequence[str],
+    found: Retrieval, quoted: dict[str, list[Page]], citations: Sequence[Citation], answer: str,
+    other_sources: Sequence[str],
 ) -> list[Flag]:
     flags: list[Flag] = []
+    parts = [part for clause_parts in quoted.values() for part in clause_parts]
     # Only the quoted page counts: a clause may run on from a typed page to a scanned one.
-    if any(part.scanned for hit in cited for part in _quoted_parts(hit, citations)):
+    if any(part.scanned for part in parts):
         flags.append("FROM_SCAN")
-    # Judged on the quoted words: a long clause may leave another value blank that the answer never used.
-    if any(_LEFT_BLANK.search(citation.quote) for citation in citations):
+    # Judged at the quoted words: a long clause may leave another value blank that the answer never used.
+    if any(_leaves_blank(citation, parts) for citation in citations):
         flags.append("VALUE_LEFT_BLANK")
-    if any(found.graph.open_links(hit.clause.id) for hit in cited):
+    if any(found.graph.open_links(clause_id) for clause_id in quoted):
         flags.append("UNRESOLVED_LINK")
     if skipped_rows(found, citations):
         flags.append("PAIRED_ROW_NOT_CITED")
-    sources = [*(citation.quote for citation in citations), *other_sources]
-    if sources and without_source(_NAMES.sub(" ", answer), sources):
+    if _has_unsourced_number(citations, answer, other_sources):
         flags.append("NUMBER_WITHOUT_QUOTE")
     return flags
+
+
+def _has_unsourced_number(citations: Sequence[Citation], answer: str, other_sources: Sequence[str]) -> bool:
+    """True when the answer states a number that nothing it rests on has. Not judged when it rests on nothing."""
+    sources = [*(citation.quote for citation in citations), *other_sources]
+    return bool(sources and without_source(_NAMES.sub(" ", answer), sources))

@@ -2,7 +2,6 @@
 
 from uuid import UUID, uuid4
 
-from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
 from app.core.db import Pool
@@ -154,22 +153,19 @@ class PostgresIndex:
              None if link.target else link.quote, link.kind, ORIGIN, link.page, link.quote, position)
             for position, link in enumerate(graph.links)
         ]
-        try:
-            with self._pool.connection() as connection, connection.transaction(), connection.cursor() as cursor:
-                cursor.execute(
-                    "delete from ai.document where company_id = %s and tender_id = %s", [company_id, tender_id],
-                )
-                cursor.execute(
-                    "insert into ai.document (id, company_id, tender_id, content_hash, splitter)"
-                    " values (%s, %s, %s, %s, %s)",
-                    [document_id, company_id, tender_id, digest, SPLITTER],
-                )
-                cursor.executemany(NODE, nodes)
-                cursor.executemany(EDGE, edges)
-        except UniqueViolation:
-            # Another request stored this tender at the same moment. Its copy stays, and a copy made from other
-            # pages is simply not used: load asks for the digest.
-            return
+        with self._pool.connection() as connection, connection.transaction(), connection.cursor() as cursor:
+            # Two index requests for one tender take turns, so the one that came last is the one that stays.
+            cursor.execute("select pg_advisory_xact_lock(hashtextextended(%s, 0))", [f"{company_id}:{tender_id}"])
+            cursor.execute(
+                "delete from ai.document where company_id = %s and tender_id = %s", [company_id, tender_id],
+            )
+            cursor.execute(
+                "insert into ai.document (id, company_id, tender_id, content_hash, splitter)"
+                " values (%s, %s, %s, %s, %s)",
+                [document_id, company_id, tender_id, digest, SPLITTER],
+            )
+            cursor.executemany(NODE, nodes)
+            cursor.executemany(EDGE, edges)
 
     def save_trace(self, trace: Trace) -> None:
         with self._pool.connection() as connection:
@@ -180,8 +176,11 @@ class PostgresIndex:
                  list(trace.sent), list(trace.cited), list(trace.flags), trace.seconds],
             )
 
-    def save_vectors(self, company_id: UUID, tender_id: UUID, digest: str, model: str, vectors: Vectors) -> None:
-        self._vectors.save(company_id, tender_id, digest, model, vectors)
+    def save_vectors(self, company_id: UUID, tender_id: UUID, digest: str, model: str, vectors: Vectors) -> int:
+        return self._vectors.save(company_id, tender_id, digest, model, vectors)
+
+    def vector_keys(self, company_id: UUID, tender_id: UUID, digest: str, model: str) -> set[str]:
+        return self._vectors.keys(company_id, tender_id, digest, model)
 
     def nearest(
         self, company_id: UUID, tender_id: UUID, digest: str, model: str, query: list[float], limit: int,
@@ -190,11 +189,14 @@ class PostgresIndex:
 
     def save_law(self, law: Law) -> None:
         """number holds the code a tender names the document by, path its title."""
-        with self._pool.connection() as connection, connection.transaction():
-            connection.execute("delete from ai.node where kind = %s and shared and key = %s", [LAW, law.id])
+        with self._pool.connection() as connection:
+            # One statement, so two requests for the same new id cannot both insert.
             connection.execute(
                 "insert into ai.node (id, kind, shared, key, number, path, text, valid_from, valid_to)"
-                " values (%s, %s, true, %s, %s, %s, %s, %s, %s)",
+                " values (%s, %s, true, %s, %s, %s, %s, %s, %s)"
+                " on conflict (kind, key) where shared do update set number = excluded.number,"
+                " path = excluded.path, text = excluded.text, valid_from = excluded.valid_from,"
+                " valid_to = excluded.valid_to",
                 [uuid4(), LAW, law.id, law.code, law.title, law.title, law.valid_from, law.valid_to],
             )
 
@@ -202,12 +204,11 @@ class PostgresIndex:
         with self._pool.connection() as connection:
             connection.execute("delete from ai.node where kind = %s and shared and key = %s", [LAW, law_id])
 
-    def laws(self, codes: set[str]) -> dict[str, Law]:
+    def laws(self, codes: set[str]) -> list[Law]:
         with self._pool.connection() as connection:
             rows = connection.execute(
                 "select key, number, path, valid_from, valid_to from ai.node"
                 " where kind = %s and shared and number = any(%s)",
                 [LAW, list(codes)],
             ).fetchall()
-        return {row["number"]: Law(row["key"], row["number"], row["path"], row["valid_from"], row["valid_to"])
-                for row in rows}
+        return [Law(row["key"], row["number"], row["path"], row["valid_from"], row["valid_to"]) for row in rows]

@@ -5,11 +5,14 @@ the search still works on words and references: vectors are an extra vote, not a
 """
 
 import logging
+import math
 import time
 from collections.abc import Sequence
 from typing import Protocol
 
 import httpx
+
+from app.core.deadline import TooSlow, run_within
 
 LOG = logging.getLogger(__name__)
 BATCH = 32
@@ -53,16 +56,24 @@ class HttpEmbedder:
         if seconds <= 0:
             raise EmbedderError("out of time")
         try:
-            response = self._client.post("/v1/embeddings", json={"model": self.name, "input": batch}, timeout=seconds)
-            response.raise_for_status()
-            rows = sorted(response.json()["data"], key=lambda row: row["index"])
-            vectors = [[float(value) for value in row["embedding"]] for row in rows]
+            # The timeout of the client is for each read: a reply that trickles in never hits it.
+            vectors = run_within(seconds, lambda: self._post(batch, seconds))
+        except TooSlow:
+            raise EmbedderError("too slow") from None
         except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:
             # The text is never logged, only what kind of failure it was.
             raise EmbedderError(type(error).__name__) from error
         if len(vectors) != len(batch) or len({len(vector) for vector in vectors}) != 1:
             raise EmbedderError("wrong number or size of vectors")
+        if not vectors[0] or not all(math.isfinite(value) for vector in vectors for value in vector):
+            raise EmbedderError("empty or not finite vectors")
         return vectors
+
+    def _post(self, batch: list[str], seconds: float) -> list[list[float]]:
+        response = self._client.post("/v1/embeddings", json={"model": self.name, "input": batch}, timeout=seconds)
+        response.raise_for_status()
+        rows = sorted(response.json()["data"], key=lambda row: row["index"])
+        return [[float(value) for value in row["embedding"]] for row in rows]
 
 
 def embed_or_none(embedder: Embedder | None, texts: Sequence[str], seconds: float) -> list[list[float]] | None:

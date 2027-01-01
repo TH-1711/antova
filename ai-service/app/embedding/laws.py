@@ -52,14 +52,27 @@ def cited_laws(clauses: Sequence[Clause], known: Mapping[str, Law], as_of: date)
                 law = known.get(citation.code)
                 cited.setdefault((citation.code, citation.article), LawCited(
                     document=citation.document, article=citation.article, page=part.page, quote=citation.quote,
-                    status=_status(law, as_of), valid_from=law.valid_from if law else None,
+                    status=law_status(law, as_of), valid_from=law.valid_from if law else None,
                     valid_to=law.valid_to if law else None,
                 ))
     return list(cited.values())
 
 
-def _status(law: Law | None, as_of: date) -> LawStatus:
+def by_code(laws: Sequence[Law], as_of: date) -> dict[str, Law]:
+    """One document for each code. A law and the one it replaced may be loaded under the same name: the one in
+    force on as_of counts, else the newest, so the answer never depends on the order they were stored in."""
+    chosen: dict[str, Law] = {}
+    for law in sorted(laws, key=lambda law: (_in_force(law, as_of), law.valid_from, law.id)):
+        chosen[law.code] = law
+    return chosen
+
+
+def _in_force(law: Law, as_of: date) -> bool:
+    return law.valid_from <= as_of and (law.valid_to is None or as_of <= law.valid_to)
+
+
+def law_status(law: Law | None, as_of: date) -> LawStatus:
+    """Whether the document is in force on as_of. None is a document the knowledge base does not have."""
     if law is None:
         return "NOT_LOADED"
-    ended = law.valid_to is not None and as_of > law.valid_to
-    return "NOT_IN_FORCE" if as_of < law.valid_from or ended else "IN_FORCE"
+    return "IN_FORCE" if _in_force(law, as_of) else "NOT_IN_FORCE"

@@ -42,8 +42,14 @@ public class AiClient {
 
     public record DraftResult(AiMode mode, String content, List<Source> citations) {}
 
+    /** caseIds là các ca trượt câu trả lời dựa vào; dịch vụ AI bản cũ không trả trường này. */
     public record AnswerResult(
-            AiMode mode, boolean found, String answer, List<Source> citations, JsonNode explanation) {
+            AiMode mode, boolean found, String answer, List<Source> citations, List<String> caseIds,
+            JsonNode explanation) {
+
+        public AnswerResult {
+            caseIds = caseIds == null ? List.of() : caseIds;
+        }
 
         public String explanationJson() {
             return objectText(explanation);
@@ -118,8 +124,8 @@ public class AiClient {
     /** Lỗi có tên của FastAPI có detail là chuỗi. Lỗi 422 tự sinh có detail là danh sách, không đưa ra ngoài. */
     private static String reasonOf(RestClientResponseException e) {
         if (e.getStatusCode().value() == 404) {
-            // Dịch vụ AI bản cũ chưa có lệnh này. Lời báo mặc định của FastAPI là tiếng Anh, không đưa ra ngoài.
-            return "Dịch vụ AI chưa hỗ trợ lệnh này, cần cập nhật dịch vụ AI.";
+            // Sai địa chỉ, proxy hay dịch vụ bản cũ đều ra 404. Lời báo mặc định là tiếng Anh, không đưa ra ngoài.
+            return "Dịch vụ AI không tìm thấy lệnh này: địa chỉ dịch vụ AI sai, hoặc dịch vụ AI cũ hơn backend.";
         }
         try {
             var body = e.getResponseBodyAs(ErrorBody.class);

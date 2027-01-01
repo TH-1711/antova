@@ -151,3 +151,35 @@ def test_a_data_row_whose_label_the_reader_broke_is_still_a_row() -> None:
 
     assert list(clauses) == ["E-CDNT 17.1", "E-CDNT 18.2"]
     assert clauses["E-CDNT 17.1"].text == "E-CDNT 17.1 | Thời hạn hiệu lực của E-HSDT là: ≥ 60 ngày."
+
+
+def test_an_item_in_plain_lines_after_an_item_in_a_table_row_is_still_an_item() -> None:
+    pages = [Page(page=1, text="\n".join([
+        CHAPTER_I,
+        "17. Hiệu lực | 17.1. Hiệu lực theo E-BDL.",
+        ITEM_18,
+        "18.1. Nhà thầu phải bảo đảm dự thầu.",
+    ]))]
+
+    clauses = by_number(split_clauses(pages))
+
+    assert list(clauses) == ["17.1", "18.1"]
+    assert clauses["17.1"].text == "17.1. Hiệu lực theo E-BDL."
+    assert clauses["18.1"].path == f"{CHAPTER_I} > {ITEM_18} > 18.1"
+
+
+def test_a_sub_clause_typed_without_the_last_dot_is_split_only_where_the_count_goes_on() -> None:
+    pages = [Page(page=1, text="\n".join([
+        CHAPTER_I,
+        f"{ITEM_18} | 18.1 Nhà thầu phải bảo đảm dự thầu.",
+        "18.2 Giá trị được quy định tại E-BDL, tối đa",
+        "18.5 Tỷ đồng theo giá gói thầu, hoặc",
+        "18.3 tỷ đồng đối với phần còn lại. Xem thêm 18.3 Bảo đảm.",
+        "18.3 VND là đơn vị tính.",
+        "18.3 Bảo đảm không hợp lệ.",
+    ]))]
+
+    clauses = by_number(split_clauses(pages))
+
+    assert list(clauses) == ["18.1", "18.2", "18.3"]
+    assert clauses["18.2"].text.endswith("18.3 VND là đơn vị tính.")

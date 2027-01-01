@@ -21,7 +21,7 @@ from app.embedding.graph import Graph, build_graph
 from app.embedding.laws import Law
 from app.embedding.postgres_store import PostgresIndex
 from app.embedding.retrieve import retrieve
-from app.embedding.store import IndexStore, MemoryIndex, Trace, clean, digest_of, indexed
+from app.embedding.store import IndexStore, MemoryIndex, Trace, clean, digest_of, indexed, known_laws
 from app.shared import Page
 from tests.tender_text import tender_pages
 
@@ -176,10 +176,85 @@ def test_a_legal_document_is_shared_replaced_by_its_id_and_found_by_its_code(sto
 
     found = store.laws({code, "không có"})
 
-    assert found == {code: Law(law_id, code, "Nghị định minh họa", date(2000, 1, 1), date(2001, 1, 1))}
+    assert found == [Law(law_id, code, "Nghị định minh họa", date(2000, 1, 1), date(2001, 1, 1))]
     store.delete_law(law_id)
     store.delete_law(law_id)
-    assert store.laws({code}) == {}
+    assert store.laws({code}) == []
+
+
+def test_of_two_documents_with_one_code_the_one_in_force_on_the_day_counts(store: IndexStore) -> None:
+    code = f"Luật minh họa {uuid4().hex[:6]}"
+    old = Law(str(uuid4()), code, "Luật cũ", date(2013, 7, 1), date(2023, 12, 31))
+    new = Law(str(uuid4()), code, "Luật mới", date(2024, 1, 1))
+    for law in (new, old):
+        store.save_law(law)
+
+    assert known_laws(store, {code}, date(2020, 1, 1)) == {code: old}
+    assert known_laws(store, {code}, date(2025, 1, 1)) == {code: new}
+    # Neither is in force: the newest, whatever order they were stored in.
+    assert known_laws(store, {code}, date(2000, 1, 1)) == {code: new}
+    for law in (new, old):
+        store.delete_law(law.id)
+
+
+def test_vectors_are_added_batch_by_batch_and_counted_as_stored(store: IndexStore) -> None:
+    company, tender = uuid4(), uuid4()
+    pages = tender_pages()
+    digest = digest_of(pages)
+    indexed(store, company, tender, pages)
+
+    first = store.save_vectors(company, tender, digest, "m1", {"I/18.1": [1.0, 0.0]})
+    second = store.save_vectors(company, tender, digest, "m1", {"I/17.1": [0.0, 1.0], "not a clause": [1.0, 1.0]})
+
+    assert (first, second) == (1, 1)
+    assert store.vector_keys(company, tender, digest, "m1") == {"I/18.1", "I/17.1"}
+    assert store.vector_keys(company, tender, digest, "m2") == set()
+    assert store.vector_keys(uuid4(), tender, digest, "m1") == set()
+    assert store.save_vectors(company, tender, digest_of(pages[:2]), "m1", {"I/18.1": [1.0, 0.0]}) == 0
+
+
+def test_a_save_waits_for_another_save_of_the_same_tender_and_then_goes_through(database: str) -> None:
+    company, tender = uuid4(), uuid4()
+    pages = tender_pages()
+    digest, graph = digest_of(pages), build_graph(clean(pages))
+
+    with open_pool(database, 4) as pool, psycopg.connect(database) as other:
+        store = PostgresIndex(pool)
+        other.execute("select pg_advisory_xact_lock(hashtextextended(%s, 0))", [f"{company}:{tender}"])
+        saver = threading.Thread(target=store.save, args=(company, tender, digest, graph))
+        saver.start()
+        saver.join(0.5)
+        waited = saver.is_alive() and store.load(company, tender, digest) is None
+        other.rollback()
+        saver.join(10)
+        stored = store.load(company, tender, digest)
+
+    assert waited and stored is not None and len(stored.clauses) == len(graph.clauses)
+
+
+def test_saves_of_one_tender_at_the_same_moment_all_go_through_and_one_copy_stays(database: str) -> None:
+    company, tender = uuid4(), uuid4()
+    versions = [tender_pages(), tender_pages()[:2]]
+    errors: list[Exception] = []
+
+    with open_pool(database, 4) as pool:
+        store = PostgresIndex(pool)
+
+        def save(pages: list[Page]) -> None:
+            try:
+                for _ in range(15):
+                    store.save(company, tender, digest_of(pages), build_graph(clean(pages)))
+            except Exception as error:  # noqa: BLE001 - reported by the assertion below
+                errors.append(error)
+
+        savers = [threading.Thread(target=save, args=(pages,)) for pages in versions]
+        for saver in savers:
+            saver.start()
+        for saver in savers:
+            saver.join()
+        loaded = [store.load(company, tender, digest_of(pages)) for pages in versions]
+
+    assert errors == [] and sum(graph is not None for graph in loaded) == 1
 
 
 def test_a_load_during_a_save_gives_a_whole_tender_or_none_never_an_empty_one(database: str) -> None:

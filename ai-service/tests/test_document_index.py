@@ -7,8 +7,11 @@ import psycopg
 from fastapi.testclient import TestClient
 
 from app.embedding.deps import get_knowledge, uses_clause_search
+from app.embedding.embedder import EmbedderError
+from app.embedding import search as clause_search
 from app.embedding.search import ClauseSearch
-from app.embedding.store import MemoryIndex, digest_of
+from app.embedding.graph import build_graph
+from app.embedding.store import MemoryIndex, clean, digest_of
 from app.main import app
 from app.shared import Page
 from tests.tender_text import tender_pages
@@ -115,3 +118,54 @@ def test_an_index_that_cannot_be_stored_is_a_named_error_for_the_backend(client:
 
     assert response.status_code == 503
     assert response.json() == {"detail": "Chưa lưu được chỉ mục HSMT. Vui lòng nạp lại sau ít phút."}
+
+
+def test_an_answer_uses_the_stored_graph_and_does_not_split_the_pages_again(
+    client: TestClient, use_llm, context: dict,
+) -> None:
+    app.dependency_overrides[uses_clause_search] = lambda: True
+    use_llm({"found": False, "answer": "Chưa tìm thấy trong các trang đã đọc.", "citations": []})
+    ids = {"companyId": str(uuid4()), "tenderId": str(uuid4())}
+    long = pages(extra=25)
+    client.post("/v1/document-indexes", json=ids | {"pages": long})
+    index: MemoryIndex = app.state.index
+    digest = digest_of([Page(**page) for page in long])
+    # A stored copy that splitting the same pages again cannot give: only the first chapter.
+    marked = build_graph(clean([Page(**page) for page in long[:2]]))
+    index.save(UUID(ids["companyId"]), UUID(ids["tenderId"]), digest, marked)
+    question = {"question": "Bảo đảm dự thầu?", "context": context, "pages": long}
+
+    stored = client.post("/v1/answers", json=question | ids).json()["explanation"]["scope"]
+    other_company = client.post("/v1/answers", json=question | ids | {"companyId": str(uuid4())}).json()
+    rebuilt = client.post("/v1/answers", json=question).json()["explanation"]["scope"]
+
+    assert stored["clausesSearched"] == len(marked.clauses) < rebuilt["clausesSearched"]
+    assert other_company["explanation"]["scope"] == rebuilt
+
+
+def test_with_a_slow_embedder_the_command_answers_with_what_it_has_and_the_rest_follows(
+    client: TestClient, monkeypatch,
+) -> None:
+    class StallsOnce:
+        """Too slow for more than one batch within the command, as a model without a GPU on a long tender."""
+
+        name = "fake-model"
+        calls = 0
+
+        def embed(self, texts, seconds):
+            self.calls += 1
+            if self.calls == 2:
+                raise EmbedderError("too slow")
+            return [[1.0, 0.0] for _ in texts]
+
+    monkeypatch.setattr(clause_search, "INDEX_BATCH", 4)
+    index = MemoryIndex()
+    app.dependency_overrides[get_knowledge] = lambda: ClauseSearch(index, StallsOnce())
+    body = index_body()
+
+    answered = client.post("/v1/document-indexes", json=body).json()
+
+    # The test client runs what was put off before it returns, so the store is complete by now.
+    digest = digest_of([Page(**page) for page in body["pages"]])
+    stored = index.vector_keys(UUID(body["companyId"]), UUID(body["tenderId"]), digest, "fake-model")
+    assert answered["vectors"] == 4 < answered["clauses"] == len(stored)

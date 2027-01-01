@@ -6,4 +6,4 @@ import java.util.UUID;
 /** Sự kiện service phát ra; job nhận sau khi transaction đã commit. */
 public record QuestionAsked(
         UUID questionId, UUID companyId, String text, BidContext context, List<PageData> pages,
-        List<Object> lossCases) {}
+        List<Object> lossCases, List<String> caseIds) {}

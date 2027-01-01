@@ -1,3 +1,5 @@
+import pytest
+
 from app.etl.clauses import split_clauses
 from app.etl.links import Link, find_links
 from app.shared import Page
@@ -84,3 +86,75 @@ def test_a_number_with_the_chapter_of_the_instructions_or_the_data_sheet_finds_i
     targets = {link.quote: link.target for link in links_of(pages) if "Chương" in link.quote}
 
     assert targets == {"Mục 18.2 Chương I": "I/18.2", "Mục 18.2 Chương II": "II/E-CDNT 18.2"}
+
+
+def refers(sentence: str) -> list[tuple[str | None, str]]:
+    """Targets and quotes of the references one sentence of Chương V makes, over the sample tender."""
+    pages = [*tender_pages(), Page(page=66, text=f"Chương V. YÊU CẦU VỀ KỸ THUẬT\n{sentence}")]
+    return [(link.target, link.quote) for link in links_of(pages) if link.page == 66]
+
+
+@pytest.mark.parametrize(("sentence", "targets"), [
+    ("Xem Mục 18.2 và 18.8 E-CDNT.", ["I/18.2", "I/18.8"]),
+    ("Xem Mục 18.2, 18.8 E-CDNT.", ["I/18.2", "I/18.8"]),
+    ("Xem Mục 18.2 của E-CDNT.", ["I/18.2"]),
+    ("Xem Mục 18.2, E-CDNT.", ["I/18.2"]),
+    ("Xem mục 18.2 E-CDNT.", ["I/18.2"]),
+    ("Thực hiện theo E-CDNT 18.2 nêu trên.", ["I/18.2"]),
+    ("Xem Mục 2, Chương III.", ["III/p50#1"]),
+    ("Xem Mục 2 của Chương III.", ["III/p50#1"]),
+])
+def test_common_ways_of_writing_a_reference_are_links(sentence: str, targets: list[str]) -> None:
+    assert [target for target, _ in refers(sentence)] == targets
+
+
+@pytest.mark.parametrize("sentence", [
+    "Xem Mục 40.2 và 40.3 E-CDNT.", "Theo E-CDNT 40.2 và 40.3.",
+])
+def test_each_missing_number_of_a_list_is_an_open_link(sentence: str) -> None:
+    assert [target for target, _ in refers(sentence)] == [None, None]
+
+
+@pytest.mark.parametrize("sentence", [
+    "Hạng mục 2, Chương III gồm máy tính.", "Xem danh mục 18 E-CDNT.", "Cột hai | E-CDNT 18.2 | Nội dung khác.",
+    "Theo quy định tại mục E-CDNT 18.2 Chương này.", "Xem Mục 1, Chương III, Nghị định số 24/2099/NĐ-CP.",
+])
+def test_words_that_are_not_a_reference_make_no_link(sentence: str) -> None:
+    assert [quote for _, quote in refers(sentence) if "18.2" in quote or "Chương III" in quote] == []
+
+
+def test_the_label_of_a_data_row_is_not_a_reference_to_its_instruction() -> None:
+    links = links_of(tender_pages())
+
+    assert [link for link in links if link.kind == "REFERS_TO" and link.source == "II/E-CDNT 18.2"] == []
+
+
+def test_a_numbered_part_of_a_heading_links_to_the_piece_that_holds_it() -> None:
+    filler = "Nội dung đánh giá chung của hồ sơ dự thầu. " * 30
+    heading = "Chương III. TIÊU CHUẨN ĐÁNH GIÁ\nMục 2. Tiêu chuẩn năng lực"
+    pages = [
+        Page(page=1, text=f"{heading}\n2.1. {filler}\n2.2. Nhân sự chủ chốt. {filler}"),
+        Page(page=2, text="Chương V. YÊU CẦU\nXem Mục 2.2 Chương III và Mục 2.9 Chương III."),
+    ]
+    clauses = split_clauses(pages)
+    holder = next(c.id for c in clauses if c.text.startswith("2.2."))
+
+    targets = [link.target for link in find_links(clauses) if link.page == 2]
+
+    assert holder != clauses[0].id
+    assert targets == [holder, None]
+
+
+@pytest.mark.parametrize("leader", [" ", " ........ ", " … "])
+def test_a_line_of_the_contents_is_not_taken_for_the_heading(leader: str) -> None:
+    pages = [
+        Page(page=2, text=f"Chương III. TIÊU CHUẨN ĐÁNH GIÁ{leader}45\nMục 2. Tiêu chuẩn năng lực{leader}46"),
+        Page(page=3, text=f"Chương IV. BIỂU MẪU{leader}60"),
+        Page(page=45, text="Chương III. TIÊU CHUẨN ĐÁNH GIÁ\nMục 2. Tiêu chuẩn năng lực\nDoanh thu tối thiểu."),
+        Page(page=60, text="Chương V. YÊU CẦU\nXem Mục 2 Chương III."),
+    ]
+    clauses = {clause.id: clause for clause in split_clauses(pages)}
+
+    link, = [link for link in find_links(list(clauses.values())) if link.page == 60]
+
+    assert clauses[link.target].page == 45

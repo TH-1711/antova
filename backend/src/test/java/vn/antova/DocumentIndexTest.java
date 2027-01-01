@@ -7,11 +7,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -23,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.antova.aihub.dto.PageData;
 import vn.antova.aihub.entity.IndexStatus;
@@ -48,7 +44,7 @@ class DocumentIndexTest extends ApiTestSupport {
         var token = register(newEmail());
         when(aiClient.indexDocument(any(), any(), anyList())).thenReturn(new IndexResult(317, 116));
 
-        load(token).andExpect(jsonPath("$.data.indexStatus").value("PENDING"));
+        saveDocument(token, "Trang một").andExpect(jsonPath("$.data.indexStatus").value("PENDING"));
 
         assertThat(waitForIndex(token)).isEqualTo("DONE");
         mvc.perform(get(DOCUMENT).header("Authorization", token))
@@ -67,18 +63,18 @@ class DocumentIndexTest extends ApiTestSupport {
                 .thenReturn(new IndexResult(1, 0))
                 .thenThrow(new IllegalStateException("lỗi lạ"));
 
-        load(token);
+        saveDocument(token, "Trang một");
         assertThat(waitForIndex(token)).isEqualTo("FAILED");
         mvc.perform(get(DOCUMENT).header("Authorization", token))
                 .andExpect(jsonPath("$.data.indexFailureReason").value("Chưa kết nối được dịch vụ AI."));
         mvc.perform(get(DOCUMENT + "/pages/1").header("Authorization", token))
                 .andExpect(jsonPath("$.data.text").value("Trang một"));
 
-        load(token).andExpect(jsonPath("$.data.indexStatus").value("PENDING"));
+        saveDocument(token, "Trang một").andExpect(jsonPath("$.data.indexStatus").value("PENDING"));
         assertThat(waitForIndex(token)).isEqualTo("DONE");
         assertThat(stored(token).getIndexFailureReason()).isNull();
 
-        load(token).andExpect(jsonPath("$.data.clauseCount").isEmpty());
+        saveDocument(token, "Trang một").andExpect(jsonPath("$.data.clauseCount").isEmpty());
         assertThat(waitForIndex(token)).isEqualTo("FAILED");
         assertThat(stored(token).getIndexFailureReason()).isNotBlank();
     }
@@ -96,16 +92,16 @@ class DocumentIndexTest extends ApiTestSupport {
             }
             oldJob.set(Thread.currentThread());
             oldStarted.countDown();
-            releaseOld.await(5, TimeUnit.SECONDS);
+            releaseOld.await(WAIT_CEILING.toSeconds(), TimeUnit.SECONDS);
             return new IndexResult(1, 1);
         });
 
-        load(token, "Bản cũ");
-        assertThat(oldStarted.await(5, TimeUnit.SECONDS)).isTrue();
-        load(token, "Bản mới");
+        putDocument(token, "Bản cũ");
+        assertThat(oldStarted.await(WAIT_CEILING.toSeconds(), TimeUnit.SECONDS)).isTrue();
+        saveDocument(token, "Bản mới");
         assertThat(waitForIndex(token)).isEqualTo("DONE");
         releaseOld.countDown();
-        assertThat(oldJob.get().join(Duration.ofSeconds(5))).isTrue();
+        assertThat(oldJob.get().join(WAIT_CEILING)).isTrue();
 
         assertThat(stored(token).getIndexStatus()).isEqualTo(IndexStatus.DONE);
         assertThat(stored(token).getClauseCount()).isEqualTo(9);
@@ -118,7 +114,7 @@ class DocumentIndexTest extends ApiTestSupport {
         var token = register(newEmail());
         when(aiClient.indexDocument(any(), any(), anyList())).thenReturn(new IndexResult(clauses, links));
 
-        load(token);
+        saveDocument(token, "Trang một");
 
         assertThat(waitForIndex(token)).isEqualTo("FAILED");
         mvc.perform(get(DOCUMENT).header("Authorization", token))
@@ -137,29 +133,6 @@ class DocumentIndexTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.data.indexStatus").value("FAILED"))
                 .andExpect(jsonPath("$.data.indexFailureReason")
                         .value("Lập chỉ mục HSMT bị gián đoạn. Nạp lại HSMT để lập lại."));
-    }
-
-    private ResultActions load(String token) throws Exception {
-        return load(token, "Trang một");
-    }
-
-    private ResultActions load(String token, String page) throws Exception {
-        var body = "{\"content\":\"" + page + "\"}";
-        return mvc.perform(json(put(DOCUMENT), body).header("Authorization", token))
-                .andExpect(status().isOk());
-    }
-
-    private String waitForIndex(String token) throws Exception {
-        for (int i = 0; i < 100; i++) {
-            var body = mvc.perform(get(DOCUMENT).header("Authorization", token))
-                    .andReturn().getResponse().getContentAsString();
-            String state = JsonPath.read(body, "$.data.indexStatus");
-            if (!state.equals("PENDING")) {
-                return state;
-            }
-            Thread.sleep(50);
-        }
-        return "PENDING";
     }
 
     private TenderDocument stored(String token) {

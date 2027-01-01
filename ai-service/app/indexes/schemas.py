@@ -29,5 +29,7 @@ class IndexResult(ApiModel):
     unresolved_links: list[OpenLink] = Field(max_length=MAX_LISTED)
     unresolved_link_count: int
     empty_pages: list[int]
-    # 0 without an embedding model, or when it failed: the index is then searched by words and references only.
+    # How many clauses have a vector when this is written. 0 without an embedding model or when it failed: the
+    # index is then searched by words and references. Fewer than clauses with a slow model: the rest are made
+    # after this response, and until then those clauses are found by words and references only.
     vectors: int

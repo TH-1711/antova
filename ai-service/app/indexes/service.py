@@ -1,4 +1,4 @@
-from app.embedding.search import ClauseSearch, index_clauses
+from app.embedding.search import ClauseSearch, finish_vectors, index_clauses
 from app.indexes.schemas import MAX_LISTED, IndexRequest, IndexResult, OpenLink
 
 
@@ -14,3 +14,8 @@ def index_document(request: IndexRequest, search: ClauseSearch) -> IndexResult:
         empty_pages=[page.page for page in request.pages if not page.text.strip()],
         vectors=vectors,
     )
+
+
+def finish_index(request: IndexRequest, search: ClauseSearch) -> None:
+    """Makes the vectors the index command had no time for. Runs after its response was sent."""
+    finish_vectors(search, (request.company_id, request.tender_id), request.pages)

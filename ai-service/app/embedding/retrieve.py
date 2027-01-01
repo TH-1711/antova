@@ -1,8 +1,9 @@
 """Finds the clauses that can answer a question: matching words pick where to start, references lead to the rest."""
 
 import re
+import unicodedata
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Container, Sequence
 from dataclasses import dataclass
 from itertools import chain
 from typing import Literal
@@ -10,7 +11,7 @@ from typing import Literal
 from app.embedding.graph import Graph
 from app.etl.clauses import DATA_SHEET_CHAPTER, INSTRUCTIONS_CHAPTER, Clause
 from app.etl.evidence import NEGATIONS
-from app.etl.links import Link
+from app.etl.links import NOT_COMPOUND, NUMBER_LIST, Link
 from app.etl.relevance import rank_texts
 from app.shared import Page
 
@@ -23,8 +24,11 @@ RANK_SMOOTHING = 60
 # What the model sees above each clause. A quote must never include it.
 LABEL = "## "
 
-# Also without accents, and with the chapter a reader may add: "muc 2 chuong III".
-_NAMED = re.compile(r"(?:m[ụu]c|e-\s?cdnt)\s+(\d+(?:\.\d+)*)(?:\s+ch[ưu][ơo]ng\s+([ivx]+)\b)?", re.IGNORECASE)
+# Also without accents, with a list of numbers, and with the chapter a reader may add: "muc 2 chuong III".
+_NAMED = re.compile(
+    rf"(?:{NOT_COMPOUND}m[ụu]c|e-\s?cdnt)\s+({NUMBER_LIST})(?:\s*,?\s*(?:c[ủu]a\s+)?ch[ưu][ơo]ng\s+([ivx]+)\b)?",
+    re.IGNORECASE,
+)
 _NUMBERED_CHAPTERS = (INSTRUCTIONS_CHAPTER, DATA_SHEET_CHAPTER)
 
 # ALL: the tender is short and was sent whole. NUMBER: the question names the clause.
@@ -65,11 +69,12 @@ def retrieve(
     ranking = _ranking(worded, nearest, graph)
     reached = graph.spread(dict(ranking[:SEEDS]) | dict.fromkeys(named, 1.0), MAX_HOPS, HOP_DECAY)
     by_score = sorted(reached, key=lambda clause_id: -reached[clause_id].score)
-    # Text matches below the seeds fill what room is left, after everything the references led to.
-    rest = [clause_id for clause_id, _ in ranking[SEEDS:] if clause_id not in reached]
+    # Matches below the seeds fill what room is left, after everything the references led to.
+    below = _with_other_halves([clause_id for clause_id, _ in ranking[SEEDS:]], graph, reached)
+    rest = list(below)
 
     def hit(clause_id: str) -> Hit:
-        trail = reached[clause_id].trail if clause_id in reached else ()
+        trail = reached[clause_id].trail if clause_id in reached else below.get(clause_id, ())
         if clause_id in named:
             return Hit(graph.clause(clause_id), "NUMBER", trail)
         by_seed: FoundBy = "TEXT" if graph.position(clause_id) in worded else "MEANING"
@@ -79,6 +84,22 @@ def retrieve(
     hits = [hit(clause_id) for clause_id in sent]
     on_the_way = {end for one in hits for link in one.trail for end in (link.source, link.target)} - set(sent)
     return Retrieval(_in_order(hits, graph), graph, _in_order([hit(clause_id) for clause_id in on_the_way], graph))
+
+
+def _with_other_halves(ranked: list[str], graph: Graph, taken: Container[str]) -> dict[str, tuple[Link, ...]]:
+    """The matches in order, each followed by the other half of its rule, with the link that led there.
+
+    References are not followed from these matches. But an instruction without its data sheet row, or the row
+    without its instruction, is read wrongly, so the two go together while there is room.
+    """
+    own = set(ranked)
+    listed: dict[str, tuple[Link, ...]] = {}
+    for clause_id in ranked:
+        for half, reach in graph.spread({clause_id: 1.0}, 0, 1).items():
+            if half not in taken:
+                # A half that matched by itself keeps saying so: it was not found through the link.
+                listed.setdefault(half, () if half in own else reach.trail)
+    return listed
 
 
 def sends_whole(graph: Graph, max_chars: int) -> bool:
@@ -115,13 +136,15 @@ def quotable_parts(found: Retrieval) -> list[Page]:
     A clause cut out of the middle of a sentence keeps the negation that stands right before it, so a quote of
     its first words cannot drop a "không" that the cut left in the clause above.
     """
-    parts: list[Page] = []
-    for hit in found.hits:
-        first, *rest = hit.clause.parts
-        word = found.graph.word_before(hit.clause.id)
-        lead = f"{word} " if word.casefold() in NEGATIONS else ""
-        parts += [first.model_copy(update={"text": lead + first.text}), *rest]
-    return parts
+    return [part for hit in found.hits for part in quotable_clause(found.graph, hit.clause)]
+
+
+def quotable_clause(graph: Graph, clause: Clause) -> list[Page]:
+    """The pages of one clause as a quote is checked against them, with the negation the cut left above."""
+    first, *rest = clause.parts
+    word = graph.word_before(clause.id)
+    lead = f"{word} " if word.casefold() in NEGATIONS else ""
+    return [first.model_copy(update={"text": lead + first.text}), *rest]
 
 
 def _in_order(hits: Sequence[Hit], graph: Graph) -> tuple[Hit, ...]:
@@ -136,10 +159,11 @@ def _sent_size(clause: Clause) -> int:
 def _named(question: str, graph: Graph) -> list[str]:
     """Clauses the question names by number. With a chapter that has headings, the clauses under that heading."""
     named: list[str] = []
-    for match in _NAMED.finditer(question):
+    for match in _NAMED.finditer(unicodedata.normalize("NFC", question)):
         chapter = (match[2] or "").upper()
         headed = chapter and chapter not in _NUMBERED_CHAPTERS
-        named += graph.under_heading(chapter, match[1]) if headed else graph.numbered(match[1])
+        for number in re.findall(r"\d+(?:\.\d+)*", match[1]):
+            named += graph.under_heading(chapter, number) if headed else graph.numbered(number)
     return named
 
 

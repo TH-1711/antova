@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import vn.antova.aihub.dto.CasesUsed;
 import vn.antova.aihub.dto.CitationData;
 import vn.antova.aihub.entity.Citation;
 import vn.antova.aihub.entity.Question;
@@ -33,14 +34,19 @@ public class QuestionLogic extends BidRunLogic<Question> {
         return insert(new Question(companyId, bidId, text.strip(), Instant.now()));
     }
 
-    /** Có câu trả lời thì phải có căn cứ. Không tìm thấy thì câu trả lời nói rõ điều đó và không có căn cứ. */
+    /**
+     * Có câu trả lời thì phải có căn cứ: câu trích, hoặc ca trượt đã gửi kèm câu hỏi. Không tìm thấy thì câu trả lời
+     * nói rõ điều đó và không có câu trích.
+     */
     public void complete(
-            UUID id, AiMode mode, boolean found, String answer, List<CitationData> citations, String explanation) {
+            UUID id, AiMode mode, boolean found, String answer, List<CitationData> citations, CasesUsed cases,
+            String explanation) {
         var question = findPending(id).orElse(null);
         if (question == null) {
             return;
         }
-        if (found == citations.isEmpty() || !citations.stream().allMatch(CitationData::hasSource)) {
+        var groundsFit = found ? !citations.isEmpty() || cases.isGrounded() : citations.isEmpty();
+        if (!groundsFit || !citations.stream().allMatch(CitationData::hasSource)) {
             question.fail("AI trả lời thiếu căn cứ.");
             return;
         }

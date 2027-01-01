@@ -1,5 +1,6 @@
 """Two things the clause search does beyond one question and one answer: asking again, and old lost bids."""
 
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -103,7 +104,8 @@ def test_a_question_about_experience_gets_the_old_cases_and_says_which_one_it_us
     response, llm = ask("Công ty từng trượt vì gì ở phần bảo lãnh dự thầu?", reply, lossCases=CASES)
 
     body = response.json()
-    assert response.status_code == 200 and body["citations"] == [] and "caseIds" not in body
+    # The backend accepts an answer without a quote of the tender only when it names the cases it rests on.
+    assert response.status_code == 200 and body["citations"] == [] and body["caseIds"] == ["l1"]
     assert llm.instructions[0].endswith(CASE_NOTE)
     assert [case["id"] for case in llm.data[0]["lossCases"]] == ["l1", "l2"]
     assert body["explanation"]["experience"] == {
@@ -196,6 +198,7 @@ def test_a_stray_case_id_is_ignored_when_no_case_was_sent(ask) -> None:
     response, _ = ask("Giá trị bảo đảm dự thầu?", reply, lossCases=CASES)
 
     assert response.status_code == 200 and "experience" not in response.json()["explanation"]
+    assert "caseIds" not in response.json()
 
 
 def test_a_number_from_a_case_the_answer_did_not_use_has_no_source(ask) -> None:
@@ -228,3 +231,44 @@ def test_a_general_question_over_many_cases_still_gets_the_first_ones_listed() -
     picked = pick_cases("Rút ra được gì?", cases)
 
     assert [(one.case.id, one.found_by) for one in picked] == [(f"x{n}", "LISTED") for n in range(5)]
+
+
+def test_a_model_that_writes_null_for_the_cases_is_not_asked_twice(ask) -> None:
+    reply = {"found": True, "answer": "Lấy từ E-TBMT.", "citations": [ROW], "caseIds": None}
+
+    response, llm = ask("Giá trị bảo đảm dự thầu?", reply)
+
+    assert response.status_code == 200 and len(llm.instructions) == 1
+
+
+def test_the_first_answer_is_held_to_the_time_too(ask, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(by_clause, "ANSWER_SECONDS", 0.2)
+    late = {"found": True, "answer": "Lấy từ E-TBMT.", "citations": [ROW], "seconds": 0.8}
+    started = time.monotonic()
+
+    response, _ = ask("Giá trị bảo đảm dự thầu?", late)
+
+    assert time.monotonic() - started < 0.6 and response.status_code == 504
+
+
+def test_a_second_answer_that_drops_the_old_case_of_the_first_does_not_replace_it(ask) -> None:
+    question = "Công ty từng trượt vì gì ở phần giá trị bảo đảm dự thầu?"
+    first = {"found": True, "answer": "Từng trượt vì bảo lãnh 60 ngày. Giá trị theo E-BDL.",
+             "citations": [INSTRUCTION], "caseIds": ["l1"]}
+    second = {"found": True, "answer": "Giá trị lấy từ E-TBMT.", "citations": [INSTRUCTION, ROW]}
+
+    response, llm = ask(question, first, second, lossCases=CASES)
+
+    body = response.json()
+    assert len(llm.instructions) == 2 and body["answer"] == first["answer"] and body["caseIds"] == ["l1"]
+
+
+def test_today_is_the_day_in_vietnam_where_a_law_starts_and_ends(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):  # noqa: ANN001, ANN206 - the signature of datetime.now
+            return datetime(2026, 12, 31, 23, 30, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(by_clause, "datetime", Clock)
+
+    assert by_clause._today() == date(2027, 1, 1)

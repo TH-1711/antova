@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.antova.aihub.dto.CasesUsed;
 import vn.antova.aihub.dto.CitationData;
 import vn.antova.aihub.dto.LossCasesNeeded;
 import vn.antova.aihub.dto.QuestionAsked;
@@ -48,7 +49,7 @@ public class QuestionService {
         var lessons = new LossCasesNeeded(user, context.tender().category());
         events.publishEvent(lessons);
         events.publishEvent(new QuestionAsked(
-                question.getId(), user.companyId(), question.getText(), context, pages, lessons.cases()));
+                question.getId(), user.companyId(), question.getText(), context, pages, lessons.cases(), lessons.caseIds()));
         return toResponse(question);
     }
 
@@ -64,8 +65,9 @@ public class QuestionService {
 
     /** Job gọi khi AI trả kết quả. */
     public void complete(
-            UUID id, AiMode mode, boolean found, String answer, List<CitationData> citations, String explanation) {
-        questionLogic.complete(id, mode, found, answer, citations, explanation);
+            UUID id, AiMode mode, boolean found, String answer, List<CitationData> citations, CasesUsed cases,
+            String explanation) {
+        questionLogic.complete(id, mode, found, answer, citations, cases, explanation);
     }
 
     /** Job gọi khi AI lỗi. reason trống khi không có lời giải thích cho người dùng. */

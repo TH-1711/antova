@@ -37,7 +37,8 @@ public class LossCaseService {
     @EventListener
     @Transactional(readOnly = true)
     public void supply(LossCasesNeeded request) {
-        request.provide(relevant(request.user(), request.category()));
+        var cases = relevant(request.user(), request.category());
+        request.provide(cases, cases.stream().map(c -> c.id().toString()).toList());
     }
 
     public LossCaseResponse create(CurrentUser user, LossCaseRequest request) {

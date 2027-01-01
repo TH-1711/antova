@@ -3,7 +3,7 @@
 import logging
 import time
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import date, datetime, timedelta, timezone
 
 from app.answers.instructions import CASE_NOTE, CLAUSE_NOTE, INSTRUCTIONS, MAX_PAGES_CHARS
 from app.answers.rewriting import search_terms
@@ -17,6 +17,7 @@ from app.embedding.trace import (
     CaseRead, Experience, Explanation, cited_clauses, cited_ids, explain, skipped_rows,
 )
 from app.errors import AiError, ModelError
+from app.etl.clauses import Clause
 from app.etl.evidence import normalize
 from app.etl.grounding import as_pages, require_grounded
 from app.llm.client import Llm
@@ -27,7 +28,10 @@ LOG = logging.getLogger(__name__)
 # A second question to the model only when the first one left this much of the 60 seconds the backend waits.
 ASK_AGAIN_WITHIN = 20.0
 # Search, first answer and second answer together end by this, so the backend never gives up on a good answer.
+# The rest of its 60 seconds is for what comes after the model: reading laws and saving the trace.
 ANSWER_SECONDS = 50.0
+# A law starts and ends by the calendar of Vietnam, which has no summer time.
+VIETNAM = timezone(timedelta(hours=7))
 
 
 def answer_by_clause(request: AnswerRequest, llm: Llm, rewriter: Llm | None, search: ClauseSearch) -> AnswerResult:
@@ -40,7 +44,8 @@ def answer_by_clause(request: AnswerRequest, llm: Llm, rewriter: Llm | None, sea
         "pages": labelled_pages(found), "loss_cases": [picked.case for picked in cases or []],
     })
     instructions = INSTRUCTIONS + CLAUSE_NOTE + (CASE_NOTE if cases else "")
-    output = _ask(llm, instructions, sent, found, cases)
+    in_time = with_fallback([llm], ANSWER_SECONDS - (time.monotonic() - started))
+    output = _ask(in_time, instructions, sent, found, cases)
     again = _ask_again(llm, instructions, sent, found, cases, output, time.monotonic() - started)
     output = again or output
     citations = output.citations if output.found else []
@@ -49,6 +54,7 @@ def answer_by_clause(request: AnswerRequest, llm: Llm, rewriter: Llm | None, sea
     _record(request, search, found, citations, explanation.flags, seconds)
     return AnswerResult(
         mode="API", found=output.found, answer=output.answer, citations=citations, explanation=explanation,
+        case_ids=output.case_ids,
     )
 
 
@@ -92,11 +98,10 @@ def _ask_again(
 ) -> ClauseAnswerOutput | None:
     """A second answer when the first quoted an instruction and passed over its data sheet row, which it was sent.
 
-    None when there was no need or no time, or when the second answer does not quote one of those rows: the first
-    one then stands. The second call gets only the time that is left, and a late answer is dropped.
+    None when there was no need or no time, or when the second answer is not better: the first one then stands.
+    The second call gets only the time that is left, and a late answer is dropped.
     """
-    was_sent = {hit.clause.id for hit in found.hits}
-    skipped = [(rule, row) for rule, row in skipped_rows(found, first.citations) if row.id in was_sent]
+    skipped = _skipped(found, first)
     if not skipped or elapsed > ASK_AGAIN_WITHIN:
         return None
     rows = ", ".join(f"dòng {row.number} cho Mục {rule.number}" for rule, row in skipped)
@@ -109,8 +114,23 @@ def _ask_again(
     except AiError as error:
         LOG.warning("The second answer failed, the first one stands: %s", type(error).__name__)
         return None
+    return second if _is_better(found, first, second, skipped) else None
+
+
+def _skipped(found: Retrieval, output: ClauseAnswerOutput) -> list[tuple[Clause, Clause]]:
+    """The instructions the answer quotes whose data sheet row was sent and is not quoted."""
+    was_sent = {hit.clause.id for hit in found.hits}
+    return [(rule, row) for rule, row in skipped_rows(found, output.citations) if row.id in was_sent]
+
+
+def _is_better(
+    found: Retrieval, first: ClauseAnswerOutput, second: ClauseAnswerOutput, skipped: list[tuple[Clause, Clause]],
+) -> bool:
+    """Quotes a row the first passed over, passes over fewer rows, and keeps every old case the first rested on."""
+    if not second.found or not set(first.case_ids) <= set(second.case_ids):
+        return False
     quoted = set(cited_ids(found, second.citations))
-    return second if second.found and any(row.id in quoted for _, row in skipped) else None
+    return any(row.id in quoted for _, row in skipped) and len(_skipped(found, second)) < len(skipped)
 
 
 def _explain(
@@ -142,11 +162,16 @@ def _with_laws(
 ) -> Explanation:
     """Adds the legal documents the quoted clauses name, and a flag when one is not in force today."""
     clauses = cited_clauses(found, citations)
-    laws = cited_laws(clauses, known_laws(search.index, law_codes(clauses)), datetime.now(UTC).date())
+    today = _today()
+    laws = cited_laws(clauses, known_laws(search.index, law_codes(clauses), today), today)
     if not laws:
         return explanation
     lapsed = ["LAW_NOT_IN_FORCE"] if any(law.status == "NOT_IN_FORCE" for law in laws) else []
     return explanation.model_copy(update={"laws": laws, "flags": [*explanation.flags, *lapsed]})
+
+
+def _today() -> date:
+    return datetime.now(VIETNAM).date()
 
 
 def _record(

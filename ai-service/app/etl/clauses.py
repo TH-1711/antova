@@ -70,12 +70,18 @@ class _Draft:
 def split_clauses(pages: list[Page]) -> list[Clause]:
     """Every line of every page ends up in exactly one clause, in reading order."""
     splitter = _Splitter()
-    for page in pages:
-        for line in page.text.split("\n"):
-            text = line.strip().removeprefix(_EMPTY_CELL).strip()
-            if text:
-                splitter.add(page, text)
+    lines = [
+        (page, text) for page in pages for line in page.text.split("\n")
+        if (text := line.strip().removeprefix(_EMPTY_CELL).strip())
+    ]
+    for index, (page, text) in enumerate(lines):
+        splitter.add(page, text, _line_after(lines, index))
     return splitter.finish()
+
+
+def _line_after(lines: list[tuple[Page, str]], index: int) -> str:
+    """The next line of the tender, past the chapter heading a new page may repeat."""
+    return next((text for _, text in lines[index + 1:index + 3] if not chapter_heading(text)), "")
 
 
 class _Splitter:
@@ -93,7 +99,7 @@ class _Splitter:
         # A line numbered "1." inside an item opens a list, whose next lines must not pass for the next items.
         self._in_list = False
 
-    def add(self, page: Page, text: str) -> None:
+    def add(self, page: Page, text: str, following: str) -> None:
         chapter = chapter_heading(text)
         if chapter and chapter[0] == self._chapter:
             # The heading again at the top of a page: the item that runs over the page break goes on.
@@ -110,7 +116,7 @@ class _Splitter:
         elif row := _DATA_ROW.match(text):
             self._item = 0
             self._start(f"{DATA_ROW_PREFIX}{row[1]}")
-        elif self._chapter == INSTRUCTIONS_CHAPTER and (body := self._begin_item(text)) is not None:
+        elif self._chapter == INSTRUCTIONS_CHAPTER and (body := self._begin_item(text, following)) is not None:
             text = body
         if self._item:
             self._add_item_text(page, text)
@@ -122,13 +128,13 @@ class _Splitter:
         counts: dict[str, int] = {}
         return [_clause(draft, counts) for draft in self._done]
 
-    def _begin_item(self, text: str) -> str | None:
+    def _begin_item(self, text: str, following: str) -> str | None:
         """The text that follows the item title, or None when the line does not begin an item."""
         row = _ITEM_ROW.match(text)
         if row and int(row[1]) > self._item:
             number, title, body = int(row[1]), row[2].strip(), row[3]
             self._in_rows = True
-        elif plain := self._plain_item(text):
+        elif plain := self._plain_item(text, following):
             number, title, body = plain
         else:
             return None
@@ -137,12 +143,16 @@ class _Splitter:
         self._item_title = f"{number}. {title}".strip()
         return body
 
-    def _plain_item(self, text: str) -> tuple[int, str, str] | None:
+    def _plain_item(self, text: str, following: str) -> tuple[int, str, str] | None:
         """An item without cell borders, told from a numbered list inside an item by its first sub-clause or its place."""
         line = _ITEM_LINE.match(text)
-        if self._in_rows or not line:
+        if not line:
             return None
         number = int(line[1])
+        if self._in_rows:
+            # Among table rows only the next item is taken, and only with its first sub-clause right below.
+            confirmed = number == self._item + 1 and re.match(rf"{number}\.1\.? ", following)
+            return (number, line[2].strip(), "") if confirmed else None
         if number <= self._item:
             self._in_list = self._in_list or number == 1
             return None
@@ -155,17 +165,26 @@ class _Splitter:
 
     def _add_item_text(self, page: Page, text: str) -> None:
         """Sub-clauses run on inside one long cell, so the text is cut where the next number begins a sentence."""
-        marker = re.compile(rf"(?:^|(?<=[.:;)\]”\"] )){self._item}\.(\d{{1,2}})\. ")
+        # Where a sentence ends, "N.n. " starts the next sub-clause. The last dot is sometimes left out.
+        before = r"(?:^|(?<=[.:;)\]”\"] ))"
+        marker = re.compile(rf"{before}{self._item}\.(\d{{1,2}})(?:\. |(?P<bare> ))")
         start = 0
         for match in marker.finditer(text):
             # A lower number is a mention inside a sentence, not the next sub-clause.
-            if int(match[1]) <= self._sub:
+            if int(match[1]) <= self._sub or (match["bare"] and not self._starts_bare(match)):
                 continue
             self._append(page, text[start:match.start()])
             self._sub = int(match[1])
             self._start(f"{self._item}.{self._sub}")
             start = match.start()
         self._append(page, text[start:])
+
+    def _starts_bare(self, match: re.Match[str]) -> bool:
+        """Without its last dot a number starts a sub-clause only at the head of a line, next in the count and
+        before a capital. Anything else is an amount, a date or a decimal of a sentence."""
+        rest = match.string[match.end():]
+        next_one = match.start() == 0 and int(match[1]) == self._sub + 1
+        return next_one and rest[:1].isupper() and not rest.startswith(("VND", "USD"))
 
     def _append(self, page: Page, text: str) -> None:
         text = text.strip()

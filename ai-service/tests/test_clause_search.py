@@ -1,4 +1,7 @@
+import unicodedata
+
 from app.embedding.graph import Graph, build_graph
+from app.embedding import retrieve as retrieval
 from app.embedding.retrieve import LABEL, labelled_pages, quotable_parts, retrieve, sends_whole
 from app.etl.clauses import PACK_CHARS, split_clauses
 from app.etl.grounding import ungrounded
@@ -140,3 +143,45 @@ def test_labels_count_when_deciding_whether_the_whole_tender_is_sent() -> None:
 
     assert not sends_whole(graph, text_only)
     assert sends_whole(graph, text_only + 2_000)
+
+
+def test_words_that_only_end_in_muc_do_not_name_a_clause() -> None:
+    graph = build_graph(tender_pages())
+
+    def named(question: str) -> set[str]:
+        return {hit.clause.id for hit in retrieve(question, graph, SMALL).hits if hit.found_by == "NUMBER"}
+
+    for word in ("Danh", "hạng", "chuyên", "tiểu", "đề", "hang"):
+        assert named(f"{word} mục 18 máy tính có yêu cầu gì?") == set()
+    both = {"I/18.2", "I/18.8", "II/E-CDNT 18.2"}
+    assert named("Mục 18.2 và 18.8 quy định gì?") == both
+    assert named("muc 18.2, 18.8 noi gi") == both
+    assert named(unicodedata.normalize("NFD", "Mục 18.8 nói gì?")) == {"I/18.8"}
+    assert named("Mục 18.8 và 17 ngày nữa thì sao?") == {"I/18.8"}
+
+
+
+def test_a_match_below_the_seeds_still_brings_the_other_half_of_its_rule(monkeypatch) -> None:
+    # No seeds, so nothing is reached by following references: every match is one that only fills the room left.
+    monkeypatch.setattr(retrieval, "SEEDS", 0)
+    graph = build_graph(tender_pages())
+
+    found = retrieve("Thời hạn có hiệu lực của E-HSDT", graph, SMALL)
+
+    hits = {hit.clause.id: hit for hit in found.hits}
+    row = hits["II/E-CDNT 17.1"]
+    assert "I/17.1" in hits and hits["I/17.1"].found_by == "TEXT"
+    assert row.found_by in ("TEXT", "LINK")
+    assert row.found_by == "TEXT" or [(link.source, link.kind) for link in row.trail] == [("I/17.1", "PAIRS_WITH")]
+
+
+def test_the_other_half_is_sent_right_after_its_match_and_not_at_its_own_lower_rank() -> None:
+    graph = build_graph(tender_pages())
+
+    listed = retrieval._with_other_halves(["I/18.2", "I/17.1", "II/E-CDNT 18.2"], graph, taken={"II/E-CDNT 17.1"})
+
+    # The row of 18.2 matched by itself, so it has no trail, but it is pulled up to follow its instruction.
+    assert list(listed) == ["I/18.2", "II/E-CDNT 18.2", "I/17.1"]
+    assert listed["II/E-CDNT 18.2"] == ()
+    without_own_match = retrieval._with_other_halves(["I/18.2"], graph, taken=set())
+    assert [link.kind for link in without_own_match["II/E-CDNT 18.2"]] == ["PAIRS_WITH"]

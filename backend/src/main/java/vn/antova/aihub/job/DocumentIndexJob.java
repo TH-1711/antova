@@ -24,7 +24,9 @@ public class DocumentIndexJob {
         this.documentService = documentService;
     }
 
-    // AI khóa chỉ mục theo nội dung trang, chỉ dùng cho câu hỏi kèm đúng trang đó, nên request cũ tới muộn vô hại.
+    // AI chỉ dùng chỉ mục khi mã băm trang khớp, không khớp thì tự tách lại trong bộ nhớ, nên câu trả lời không sai.
+    // Nhưng hai lần nạp cùng gói chạy chồng nhau mà request cũ xong sau thì AI giữ chỉ mục cũ: bản mới được tìm
+    // không có vector cho tới lần nạp sau, chất lượng tìm kém hơn.
     @Async
     @TransactionalEventListener
     public void run(DocumentSaved event) {

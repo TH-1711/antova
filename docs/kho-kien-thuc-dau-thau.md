@@ -193,7 +193,7 @@ HSMT sửa đổi: so `text_hash` từng điều khoản, chỉ nạp và trích
 - Mô hình: BGE-M3, theo thiết kế gốc. Chạy trong hạ tầng của mình, nên nội dung hồ sơ không ra ngoài khi tính vector.
 - Đi qua một cửa duy nhất `embedding/embedder.py`, như `llm/` là cửa duy nhất gọi mô hình. Cửa này gọi một máy chủ trong mạng nội bộ qua `POST /v1/embeddings` kiểu OpenAI, đặt bằng `ANTOVA_EMBEDDER_URL`. Mỗi vector ghi tên mô hình, đổi mô hình thì vector cũ không được dùng.
 - **Chưa có embedder thì hệ thống vẫn chạy** bằng so chữ và đồ thị. Vector là lớp thêm, không phải điều kiện.
-- Đã thử BGE-M3 trên HSMT mẫu, số đo ở mục 12. Chưa chốt chỗ chạy mô hình: số đo lấy từ một máy chủ tạm trên máy phát triển. Bản ai-service trên Vercel nhiều khả năng không chạy được mô hình cỡ này trong tiến trình, cần một container riêng (mục 13).
+- Đã thử BGE-M3 trên HSMT mẫu, số đo ở mục 12. Mô hình chạy trong container `embedder` của `docker-compose.yml` (Text Embeddings Inference, cổng 8090 chỉ mở cho máy đó). Bản ai-service trên Vercel không chạy được mô hình cỡ này trong tiến trình, nên nơi triển khai cần một máy chạy container này (mục 13).
 
 ## 6. Truy xuất: RAG lai và GraphRAG
 
@@ -450,7 +450,7 @@ Quyết định bằng số, trên cùng một bộ câu hỏi:
 | Dẫn đúng trang | 19 câu hỏi cũ | 8 tới 9 trên 19 ở cấu hình A |
 | Câu trả lời có con số khớp câu trích | Code đếm | Chưa có |
 | Ý có căn cứ kiểm được | Code đếm, mục tiêu là mọi ý | Chưa có |
-| Dẫn chiếu tìm thấy đích | Code đếm | 115 trên 116 ở HSMT mẫu |
+| Dẫn chiếu tìm thấy đích | Code đếm | 124 trên 125 ở HSMT mẫu |
 | Tỷ lệ sót khi trích | So với đáp án người duyệt | Chưa có đáp án đã duyệt |
 | Thời gian tìm | Ghi vào `ai.trace` | Đã ghi thời gian tìm. Chưa ghi số lượt gọi mô hình |
 
@@ -474,15 +474,15 @@ Mã nằm trên nhánh `feat/kho-kien-thuc`, đã commit từng giai đoạn, ch
 | Giai đoạn | Đã có | Chưa có |
 |---|---|---|
 | 0 | Cắt điều khoản, nối dẫn chiếu, tìm theo đồ thị, `explanation`, lệnh đo bằng mô hình thật | Dẫn chiếu tới biểu mẫu và E-ĐKC |
-| 1 | `ai.document`, `ai.node`, `ai.edge`, `ai.node_vector`, `ai.trace`. `POST /v1/document-indexes`. Vector làm phiếu bầu thứ ba. Backend: job nạp, lưu và trả `explanation` | Container máy chủ vector. Lệnh dựng lại chỉ mục. Script dev chưa đặt `ANTOVA_AI_DATABASE_URL` |
+| 1 | `ai.document`, `ai.node`, `ai.edge`, `ai.node_vector`, `ai.trace`. `POST /v1/document-indexes`. Vector làm phiếu bầu thứ ba. Backend: job nạp, lưu và trả `explanation` | Lệnh dựng lại chỉ mục. Script dev chưa đặt `ANTOVA_AI_DATABASE_URL` (container máy chủ vector đã có, bật qua `ANTOVA_EMBEDDER_URL`) |
 | 2 | Câu hỏi về kinh nghiệm dùng ca trượt backend gửi kèm. Hỏi lại khi bỏ sót dòng E-CDNT. `explanation` cho cảnh báo rủi ro. Bảng kiểm `notFound` | `when`, `otherwise`, `inferred`. Đọc lại từng dòng. Mẫu kiểm và API chấm. Nạp yêu cầu và dặn dò. Trục loại yêu cầu |
 | 3 | Code đọc chỗ HSMT dẫn văn bản luật, báo hiệu lực theo ngày. `PUT` và `DELETE /v1/knowledge-items/{id}` | Nguồn văn bản luật, bảng luật ở backend. So với LightRAG. Xếp lại bằng reranker |
 
 Phần chưa có của giai đoạn 2 và 3 đều chờ một quyết định ở mục 13 hoặc một nguồn dữ liệu, không phải chờ viết mã.
 
-**Số đo trên HSMT mẫu 171 trang** (317 điều khoản, 116 quan hệ, 1 dẫn chiếu không có đích):
+**Số đo trên HSMT mẫu 171 trang** (317 điều khoản, 125 quan hệ sau lượt soát ngày 31/12/2026, trước đó 116, 1 dẫn chiếu không có đích):
 
-- Cắt và tìm mất khoảng 25 ms mỗi câu hỏi. Nạp vào PostgreSQL 53 ms, nạp lại cùng nội dung 14 ms. Tính 317 vector mất 28 giây trên Apple GPU, mỗi câu hỏi thêm 45 tới 90 ms.
+- Cắt và tìm mất khoảng 25 ms mỗi câu hỏi. Nạp vào PostgreSQL 53 ms, nạp lại cùng nội dung 14 ms. Tính 317 vector mất 28 giây trên Apple GPU, mỗi câu hỏi thêm 45 tới 90 ms. Với container trong `docker-compose.yml` (Docker 2 CPU, không GPU): lệnh nạp trả lời sau 37 giây với 56 trên 317 vector, phần còn lại tính nốt ở nền, đủ sau khoảng 6 phút; mỗi câu hỏi thêm khoảng 100 ms.
 - Thử toàn tuyến trên máy, backend thật gọi ai-service thật và PostgreSQL 17: nạp HSMT xong 0,6 giây thì chỉ mục báo `DONE`, câu trả lời lưu được `explanation` và chỉ trả khi đọc từng câu hỏi.
 
 SmartBot thật, 18 câu tự đặt, mỗi câu hai lượt, một câu chỉ tính đúng khi đúng cả hai lượt:
@@ -500,13 +500,29 @@ SmartBot thật, 18 câu tự đặt, mỗi câu hai lượt, một câu chỉ t
 
 **Soát chéo:** hai lượt soát mã ai-service bởi agent khác tìm ra 22 lỗi. Đã sửa 21 lỗi, mỗi lỗi có test. Lỗi còn lại là giới hạn đã biết: một dòng dài hơn 24.000 ký tự thành một điều khoản không bao giờ được gửi, cách tìm theo trang cũng có giới hạn này với một trang quá dài. Lượt soát backend không thấy lỗi chặn, năm điểm nêu ra đã sửa. Không lượt nào thấy dữ liệu của công ty này lộ sang công ty khác.
 
+**Soát chéo cả nhánh ngày 31/12/2026**, ba agent chưa đọc mã, mỗi agent một vùng, chỉ đọc:
+
+| Vùng | Tìm ra | Đã xử lý |
+|---|---|---|
+| Cắt, nối, tìm, giải thích | 6 điểm lớn, 8 điểm nhỏ, không có lỗi chặn | Sửa 13, mỗi điểm có test. Điểm thứ 14 (cột "gửi đủ trang" thiên về cách tìm theo điều khoản) ghi thành lời chú cạnh bảng đo |
+| Kho, API, luồng trả lời | 4 điểm lớn, 8 điểm nhỏ, không có lỗi chặn | Sửa cả 12, có test. Riêng thứ tự hai lệnh nạp chỉ sửa một nửa: hai lệnh chạy lần lượt, lệnh tới sau được giữ; chưa có số phiên bản từ backend để từ chối lệnh nạp bản cũ tới muộn |
+| Backend | 2 điểm lớn, 2 điểm nhỏ, không có lỗi chặn | Sửa cả 4 |
+
+- Điểm đáng kể nhất: backend loại mọi câu trả lời không có câu trích, nên câu trả lời chỉ dựa trên ca trượt (đúng thứ `lossCases` sinh ra để làm) không bao giờ thành công. Nay response có `caseIds`, backend nhận khi mọi id là ca nó đã gửi kèm câu hỏi đó.
+- Lần test backend hỏng một lần không rõ lý do nhiều khả năng do job lập chỉ mục chạy nền đua với lúc test khai mock. Các test nạp HSMT nay chờ job xong rồi mới đi tiếp.
+- Lời giải thích từng có thể nói sai: báo một quyết định là luật, cho luật cũ mượn hiệu lực của luật mới, trỏ "Mục 2.2 Chương III" vào đoạn không có 2.2, coi "danh mục 18" là số mục. Các chỗ này đã sửa theo hướng không chắc thì nói ít đi.
+- Không lượt nào thấy đường để công ty này đọc, ghi đè hay xóa dữ liệu của công ty khác.
+- Khi đo với container BGE-M3 lộ thêm một lỗ hổng của khâu tìm: điều khoản được chọn để lấp phần ký tự còn trống không kéo theo nửa còn lại của nó (Mục 7.5 được gửi mà dòng E-CDNT 7.5 thì không). Đã sửa, có test.
+- Riêng khâu tìm, không gọi mô hình và không viết lại câu hỏi, đo lại sau khi sửa trên 17 câu có ghi trang đáp án: có vector của container 17 trên 17 (câu lời thường 8 trên 8), không vector 13 trên 17 (câu lời thường 4 trên 8). Trước lượt sửa, không vector là 11 trên 17.
+- Bảng đo với SmartBot ở trên lấy trước lượt sửa này và chưa đo lại.
+
 Chuyển sang database đồ thị khi gặp một trong ba dấu hiệu: thường xuyên đi từ 4 bước trở lên trên hàng triệu quan hệ và đo thấy chậm, cần thuật toán đồ thị, hoặc người dùng cần tự khám phá đồ thị. Khi đó PostgreSQL vẫn là bản gốc, chỉ viết lại lớp truy vấn trong `embedding/`.
 
 ## 13. Cần chốt
 
 | # | Câu hỏi | Ai | Đang tạm lấy |
 |---|---|---|---|
-| 1 | Embedder chạy ở đâu. VNPT có API tính vector không | Thịnh, ban tổ chức | Container riêng chạy BGE-M3. Mã đã gọi được mọi máy chủ kiểu OpenAI `/v1/embeddings`, chưa có container |
+| 1 | Embedder chạy ở đâu. VNPT có API tính vector không | Thịnh, ban tổ chức | Container riêng chạy BGE-M3, đã có trong `docker-compose.yml`. Còn mở: máy nào chạy nó ở nơi triển khai, và có GPU không (không GPU thì một HSMT 171 trang cần khoảng 6 phút mới đủ vector) |
 | 2 | Một bộ tên loại yêu cầu (việc T3) | Thịnh, Hiếu | Tên trong `criteria.py` |
 | 3 | Các bảng và job ở mục 9.2 | Hiếu | Như mục 9.2 |
 | 4 | Bộ chấm xử lý `when` và `otherwise` thế nào | Hiếu | Chưa biết điều kiện thì Chưa rõ |

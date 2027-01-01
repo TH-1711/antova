@@ -24,13 +24,18 @@ OF_DOCUMENT = (
     " from ai.node n join ai.document d on d.id = n.document_id"
     " where d.company_id = %s and d.tender_id = %s and d.content_hash = %s and d.splitter = %s"
 )
+VECTORS_OF_DOCUMENT = (
+    " from ai.node_vector v join ai.node n on n.id = v.node_id join ai.document d on d.id = n.document_id"
+    " where d.company_id = %s and d.tender_id = %s and d.content_hash = %s and d.splitter = %s and v.model = %s"
+)
 
 
 class PostgresVectors:
     def __init__(self, pool: Pool) -> None:
         self._pool = pool
 
-    def save(self, company_id: UUID, tender_id: UUID, digest: str, model: str, vectors: Vectors) -> None:
+    def save(self, company_id: UUID, tender_id: UUID, digest: str, model: str, vectors: Vectors) -> int:
+        """How many were stored. Fewer than given when the tender was replaced while they were being made."""
         with self._pool.connection() as connection, connection.transaction():
             connection.execute("create extension if not exists vector")
             vector = self._vector_type(connection)
@@ -43,6 +48,18 @@ class PostgresVectors:
             ).format(vector=vector)
             with connection.cursor() as cursor:
                 cursor.executemany(insert, rows)
+        return len(rows)
+
+    def keys(self, company_id: UUID, tender_id: UUID, digest: str, model: str) -> set[str]:
+        with self._pool.connection() as connection:
+            try:
+                rows = connection.execute(
+                    "select n.key" + VECTORS_OF_DOCUMENT, [company_id, tender_id, digest, SPLITTER, model],
+                ).fetchall()
+            except UndefinedTable:
+                # No tender was ever embedded.
+                return set()
+        return {row["key"] for row in rows}
 
     def nearest(
         self, company_id: UUID, tender_id: UUID, digest: str, model: str, query: list[float], limit: int,
@@ -53,10 +70,8 @@ class PostgresVectors:
                 return []
             name = sql.Identifier(schema["nspname"])
             search = sql.SQL(
-                "select n.key from ai.node_vector v join ai.node n on n.id = v.node_id"
-                " join ai.document d on d.id = n.document_id"
-                " where d.company_id = %s and d.tender_id = %s and d.content_hash = %s and d.splitter = %s"
-                " and v.model = %s order by v.embedding operator({schema}.<=>) %s::{schema}.vector limit %s"
+                "select n.key" + VECTORS_OF_DOCUMENT
+                + " order by v.embedding operator({schema}.<=>) %s::{schema}.vector limit %s"
             ).format(schema=name)
             values = [company_id, tender_id, digest, SPLITTER, model, _literal(query), limit]
             try:

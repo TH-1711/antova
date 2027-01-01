@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
+import vn.antova.aihub.dto.CasesUsed;
 import vn.antova.aihub.dto.CitationData;
 import vn.antova.aihub.dto.QuestionAsked;
 import vn.antova.aihub.service.QuestionService;
@@ -33,8 +34,9 @@ public class QuestionJob {
                     event.companyId(), event.context().tender().id(), event.text(), event.context(), event.pages(),
                     event.lossCases());
             var citations = result.citations().stream().map(c -> new CitationData(c.page(), c.quote())).toList();
+            var cases = new CasesUsed(result.caseIds(), event.caseIds());
             questionService.complete(event.questionId(), result.mode(), result.found(), result.answer(), citations,
-                    result.explanationJson());
+                    cases, result.explanationJson());
         } catch (AiException e) {
             LOG.warn("Trả lời câu hỏi {} thất bại: {}", event.questionId(), e.getMessage());
             questionService.fail(event.questionId(), e.getMessage());

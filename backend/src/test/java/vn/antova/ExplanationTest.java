@@ -107,7 +107,7 @@ class ExplanationTest extends ApiTestSupport {
 
     private void stubAnswer(JsonNode explanation) {
         when(aiClient.answer(any(), any(), anyString(), any(), anyList(), anyList())).thenReturn(new AnswerResult(
-                AiMode.MOCK, true, "Có", List.of(new Source(51, "Có quy mô")), explanation));
+                AiMode.MOCK, true, "Có", List.of(new Source(51, "Có quy mô")), null, explanation));
     }
 
     private void extractRequirements(String token) throws Exception {

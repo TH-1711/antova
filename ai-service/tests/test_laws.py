@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from typing import Any
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.embedding.deps import uses_clause_search
@@ -120,3 +121,46 @@ def test_a_number_belongs_to_the_document_right_before_it_and_a_decision_is_not_
     # The law of another year is another document, so it never takes the days of the current one.
     assert [(c.code, c.article) for c in older] == [("Luật Đấu thầu năm 2013", ""), ("Luật Đấu thầu", "Điều 16")]
     assert find_law_citations("Quyết định số 15/2099/QĐ-CNTT phê duyệt E-HSMT.") == []
+
+
+@pytest.mark.parametrize("text", [
+    "theo Luật Đấu thầu và Quyết định số 15/2099/QĐ-CNTT",
+    "Luật Đấu thầu. Hợp đồng số 12/2024/HĐ-TV",
+    "Luật Đấu thầu; 12/2024/HĐ-TV",
+    "Thông tư quy định mẫu kèm Tờ trình số 3/2099/TTr-BKH",
+    "Nghị định số 5/2099/QĐ-TTg",
+    "Luật số 5/2099/NĐ-CP",
+])
+def test_the_number_of_another_kind_of_document_is_not_reported_as_a_law(text: str) -> None:
+    assert {c.code for c in find_law_citations(text)} <= {"Luật Đấu thầu"}
+
+
+@pytest.mark.parametrize("text", [
+    "Luật Đấu thầu 2013", "Luật Đấu thầu năm 2013", "Luật Đấu thầu ngày 26/11/2013",
+    "Luật Đấu thầu ngày 26 tháng 11 năm 2013",
+])
+def test_an_older_bidding_law_keeps_its_year(text: str) -> None:
+    assert [c.code for c in find_law_citations(text)] == ["Luật Đấu thầu năm 2013"]
+
+
+def test_a_year_later_in_the_sentence_is_not_part_of_the_law() -> None:
+    found = find_law_citations("Luật Đấu thầu áp dụng cho kế hoạch năm 2013.")
+
+    assert [c.code for c in found] == ["Luật Đấu thầu"]
+    assert [c.code for c in find_law_citations("Luật Đấu thầu năm 2023 số 22/2023/QH15")] == ["22/2023/QH15"]
+
+
+@pytest.mark.parametrize("written", [
+    "Nghị định 24/2024/NĐ- CP", "Nghị định 24/2024/N\u00d0-CP",
+    "nghị định 24/2024/nđ-cp", "NGHỊ ĐỊNH 24/2024/NĐ-CP",
+])
+def test_one_code_however_the_tender_types_it(written: str) -> None:
+    found = find_law_citations(f"Theo {written} của Chính phủ.")
+
+    code = "24/2024/NĐ-CP"
+    assert [(c.code, c.document, c.quote) for c in found] == [(code, f"Nghị định số {code}", written)]
+
+
+def test_the_bidding_law_in_lower_case_is_found_but_bidding_legislation_is_not() -> None:
+    assert [c.code for c in find_law_citations("Theo Luật đấu thầu.")] == ["Luật Đấu thầu"]
+    assert find_law_citations("Theo quy định của pháp luật đấu thầu.") == []

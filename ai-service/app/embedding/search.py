@@ -1,8 +1,10 @@
 """The clause search as one piece: the stored tender, the vote of the vectors when there are any, the retrieval."""
 
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from threading import Lock
 from uuid import UUID
 
 import psycopg
@@ -17,7 +19,15 @@ from app.shared import Page
 LOG = logging.getLogger(__name__)
 # How many clauses the vectors may vote for. More would let far matches crowd out the word matches.
 NEAREST = 20
+# What is lost when the time runs out in the middle of a batch, so it is small.
+INDEX_BATCH = 8
+# A model without a GPU needs minutes for a long tender. The index command answers within INDEX_SECONDS, and
+# the clauses it had no time for are embedded after its answer, for at most this long.
+FINISH_SECONDS = 1_800.0
 Owner = tuple[UUID, UUID]
+# The tenders whose vectors are being finished, so two index commands for the same pages do the work once.
+_FINISHING: set[tuple[Owner, str]] = set()
+_FINISHING_LOCK = Lock()
 
 
 @dataclass(frozen=True)
@@ -29,25 +39,85 @@ class ClauseSearch:
 
 
 def index_clauses(search: ClauseSearch, owner: Owner, pages: list[Page]) -> tuple[Graph, int]:
-    """Stores the tender and, with an embedder, the vector of each clause. Returns the graph and how many vectors."""
+    """Stores the tender and, with an embedder, the vector of each clause.
+
+    Returns the graph and how many of its clauses have a stored vector now.
+    """
     try:
         graph = indexed(search.index, *owner, pages)
     except psycopg.Error as error:
         LOG.warning("The index could not be stored: %s", type(error).__name__)
         raise StoreUnavailable("Chưa lưu được chỉ mục HSMT. Vui lòng nạp lại sau ít phút.") from error
-    # The path goes in, so a short row such as "≥ 60 ngày" still carries what it is about.
-    texts = [f"{clause.path}\n{clause.text}" for clause in graph.clauses]
-    vectors = embed_or_none(search.embedder, texts, INDEX_SECONDS)
-    if vectors is None or search.embedder is None:
+    if search.embedder is None:
         return graph, 0
-    by_clause = {clause.id: vector for clause, vector in zip(graph.clauses, vectors, strict=True)}
+    digest = digest_of(pages)
     try:
-        search.index.save_vectors(*owner, digest_of(pages), search.embedder.name, by_clause)
+        with _FINISHING_LOCK:
+            finishing = (owner, digest) in _FINISHING
+        if finishing:
+            # The same pages were indexed a moment ago and their vectors are still being made. Count, do not redo.
+            have = search.index.vector_keys(*owner, digest, search.embedder.name)
+            return graph, sum(clause.id in have for clause in graph.clauses)
+        return graph, _embed_missing(search.index, search.embedder, owner, digest, graph, INDEX_SECONDS)
     except psycopg.Error as error:
         # For example a database user that may not create the vector extension. The clauses are stored.
         LOG.warning("The vectors could not be stored, the index works on words: %s", type(error).__name__)
         return graph, 0
-    return graph, len(by_clause)
+
+
+def finish_vectors(search: ClauseSearch, owner: Owner, pages: list[Page]) -> None:
+    """Embeds the clauses index_clauses had no time for. Meant to run after the index command has answered."""
+    if search.embedder is None:
+        return
+    digest = digest_of(pages)
+    with _FINISHING_LOCK:
+        if (owner, digest) in _FINISHING:
+            return
+        _FINISHING.add((owner, digest))
+    try:
+        graph = search.index.load(*owner, digest)
+        if graph is not None:
+            _embed_missing(search.index, search.embedder, owner, digest, graph, FINISH_SECONDS)
+    except psycopg.Error as error:
+        LOG.warning("The vectors could not be finished, the index works on words: %s", type(error).__name__)
+    finally:
+        with _FINISHING_LOCK:
+            _FINISHING.discard((owner, digest))
+
+
+def _embed_missing(
+    index: IndexStore, embedder: Embedder, owner: Owner, digest: str, graph: Graph, seconds: float,
+) -> int:
+    """Embeds the clauses that have no vector yet, and returns how many have one afterwards.
+
+    Each batch is stored as it comes back. A model too slow for the whole tender keeps what it finished, and
+    whoever indexes the same pages next goes on from there.
+    """
+    have = index.vector_keys(*owner, digest, embedder.name)
+    missing = [clause for clause in graph.clauses if clause.id not in have]
+    stored = len(graph.clauses) - len(missing)
+    deadline, slowest = time.monotonic() + seconds, 0.0
+    for start in range(0, len(missing), INDEX_BATCH):
+        left = deadline - time.monotonic()
+        if left <= slowest:
+            # No time for one more batch. Asking anyway would keep the model busy with an answer nobody reads.
+            break
+        batch = missing[start:start + INDEX_BATCH]
+        # The path goes in, so a short row such as "≥ 60 ngày" still carries what it is about.
+        texts = [f"{clause.path}\n{clause.text}" for clause in batch]
+        began = time.monotonic()
+        vectors = embed_or_none(embedder, texts, min(left, INDEX_SECONDS))
+        if vectors is None:
+            break
+        slowest = max(slowest, time.monotonic() - began)
+        written = index.save_vectors(
+            *owner, digest, embedder.name, {clause.id: vector for clause, vector in zip(batch, vectors, strict=True)},
+        )
+        stored += written
+        if written < len(batch):
+            # The tender was replaced while its vectors were being made. The newer index request makes its own.
+            break
+    return stored
 
 
 def find_clauses(
