@@ -48,7 +48,12 @@ export function AiHubScreen() {
       <PageHeader
         title="AI Hub"
         description="Mỗi phòng ban có một agent. Bạn giao việc, agent chuẩn bị, bạn duyệt."
-        action={<LinkButton to="/ai-hub/agents">Cấu hình agent</LinkButton>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <LinkButton to="/ai-hub/ask">Hỏi phòng ban</LinkButton>
+            <LinkButton to="/ai-hub/agents">Cấu hình agent</LinkButton>
+          </div>
+        }
       />
       <BidPicker {...choice}>{(bid) => <Workspace key={bid.id} bid={bid} />}</BidPicker>
     </>

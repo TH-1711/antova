@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { AgentBuilderScreen } from '@/screens/agent-builder/AgentBuilderScreen';
 import { AiHubScreen } from '@/screens/ai-hub/AiHubScreen';
+import { AskDepartmentScreen } from '@/screens/ask-department/AskDepartmentScreen';
 import { AssessmentScreen } from '@/screens/assessment/AssessmentScreen';
 import { BidManagementScreen } from '@/screens/bid-management/BidManagementScreen';
 import { BidWorkspaceScreen } from '@/screens/bid-workspace/BidWorkspaceScreen';
@@ -55,6 +56,7 @@ const router = createBrowserRouter([
       { path: '/risk-radar', element: <RiskRadarScreen /> },
       { path: '/ai-hub', element: <AiHubScreen /> },
       { path: '/ai-hub/agents', element: <AgentBuilderScreen /> },
+      { path: '/ai-hub/ask', element: <AskDepartmentScreen /> },
     ],
   },
   { path: '*', element: <Navigate to="/tenders" replace /> },

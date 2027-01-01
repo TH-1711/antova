@@ -7,10 +7,12 @@ import type { IconName } from '@/components/Icon';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { SelectField } from '@/components/SelectField';
+import { useSession, type Role } from '@/lib/session';
 import { AgentEditor } from './AgentEditor';
+import { KnowledgePanel } from './KnowledgePanel';
 import { ownerOptions, useBuilder } from './useBuilder';
 
-function Content() {
+function Content({ role }: { role?: Role }) {
   const [params, setParams] = useSearchParams();
   const { data, error, reload } = useBuilder();
   if (error && !data) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
@@ -52,16 +54,21 @@ function Content() {
         owners={ownerOptions(agent, data.members)}
         onSaved={reload}
       />
+      {/* Trưởng phòng và Bid Manager sửa được agent; nhân viên phòng khác bị máy chủ từ chối. */}
+      {(role === 'ADMIN' || agent.editable) && (
+        <KnowledgePanel key={`kb:${agent.departmentId}`} departmentId={agent.departmentId} />
+      )}
     </>
   );
 }
 
 export function AgentBuilderScreen() {
+  const role = useSession()?.user.role;
   return (
     <>
       <BackLink to="/ai-hub">AI Hub</BackLink>
       <PageHeader title="Agent Builder" description="Mỗi phòng ban một agent: làm việc gì, đọc gì, dùng tool nào." />
-      <Content />
+      <Content role={role} />
     </>
   );
 }
