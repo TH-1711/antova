@@ -60,4 +60,5 @@ def _safe(output: ModelAnswer) -> bool:
     """Có câu trả lời, không nêu giá, và mọi con số đều nằm trong câu trích."""
     quoted = {number.key for citation in output.citations for number in find_numbers(citation.quote)}
     unsourced = any(number.key not in quoted for number in find_numbers(output.answer))
-    return bool(output.answer.strip()) and not unsourced and not find_bid_prices(output.answer)
+    priced = any(find_bid_prices(text) for text in (output.answer, *(c.quote for c in output.citations)))
+    return bool(output.answer.strip()) and not unsourced and not priced

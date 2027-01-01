@@ -54,12 +54,6 @@ def test_nothing_without_documents(client: TestClient) -> None:
         ("Xin trước 30 ngày.", "Bảo đảm dự thầu phải xin ngân hàng trước 5 ngày làm việc."),
     ],
 )
-def test_api_answer_is_dropped_when_not_proven(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, answer: str, quote: str,
-) -> None:
-    class Fake:
-        def ask(self, instructions, data, output):
-            return output(found=True, answer=answer, citations=[{"passage": 1, "quote": quote}])
-
-    monkeypatch.setattr(client.app.state, "llm", Fake(), raising=False)
+def test_api_answer_is_dropped_when_not_proven(client: TestClient, use_llm, answer: str, quote: str) -> None:
+    use_llm({"found": True, "answer": answer, "citations": [{"passage": 1, "quote": quote}]})
     assert ask(client, "Bảo đảm dự thầu xin ngân hàng trước mấy ngày?")["found"] is False
