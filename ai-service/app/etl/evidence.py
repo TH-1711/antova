@@ -11,8 +11,12 @@ from app.shared import Page
 MIN_QUOTE = 8
 # Từ phủ định một chữ. Kho kiến thức dùng để giữ lại từ đứng ngay trước một điều khoản.
 NEGATIONS = {"không", "chưa", "chẳng", "trừ"}
-# Phủ định đứng ngay trước câu trích, kể cả dạng hai ba chữ như "không được", "không phải", "không được phép".
-_NEGATION = re.compile(r"(?<!\S)(?:(?:không|chưa|chẳng)(?: (?:được|phải|cần|phép)){0,2}|trừ)\s*$")
+# Phủ định đứng ngay trước câu trích, kể cả dạng nhiều chữ như "không được phép", "không bắt buộc phải".
+_NEGATION = re.compile(
+    r"(?<!\S)(?:(?:không|chưa|chẳng)(?: (?:được|phải|cần|phép|bắt buộc|nhất thiết|yêu cầu|thiết)){0,3}|trừ|miễn)\s*$"
+)
+# Đứng ngay sau thì phải có "là", "thì" hoặc dấu hai chấm, để dòng kế bên không bị tính là phủ định.
+_WAIVER = re.compile(r"^(?: là| thì| ?:) không (?:bắt buộc|áp dụng|yêu cầu|cần thiết)")
 
 _INLINE_EXAMPLE = re.compile(r"\((?:ví|Ví) dụ[^)]*\)?|Ví dụ.*$")
 _NUMBERED_EXAMPLE = re.compile(r"^\W*Ví dụ \d+\s*:")
@@ -114,6 +118,9 @@ def _cut_problem(text: str, span: Span) -> str | None:
     negation = _NEGATION.search(before)
     if negation:
         return f'Câu trích bỏ mất chữ "{negation[0].strip()}" đứng ngay trước.'
+    waiver = _WAIVER.match(after)
+    if waiver:
+        return f'Câu trích bỏ mất đoạn "{waiver[0].strip(" :")}" đứng ngay sau.'
     return None
 
 
