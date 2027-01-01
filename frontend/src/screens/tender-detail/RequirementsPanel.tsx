@@ -4,7 +4,9 @@ import { Button } from '@/components/Button';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { GuardTag } from '@/components/GuardTag';
+import { Icon } from '@/components/Icon';
 import { Panel } from '@/components/Panel';
+import { RequirementIcon } from '@/components/RequirementIcon';
 import { Tag } from '@/components/Tag';
 import type { Extraction, Requirement } from '@/lib/api';
 import { ChangedParts } from './ChangedParts';
@@ -18,21 +20,27 @@ const COLUMNS: Column<Requirement>[] = [
     key: 'name',
     header: 'Yêu cầu',
     cell: (r) => (
-      <div className="grid justify-items-start gap-1">
-        <span className="font-semibold">{r.name}</span>
-        {!r.guardPassed && <GuardTag />}
-        {!r.guardPassed && <span className="text-muted text-sm">{r.guardReason}</span>}
+      <div className="flex items-center gap-3">
+        <RequirementIcon name={r.name} severity={r.severity} />
+        <div className="grid justify-items-start gap-1">
+          <span className="font-semibold">{r.name}</span>
+          {!r.guardPassed && <GuardTag />}
+          {!r.guardPassed && <span className="text-muted text-sm">{r.guardReason}</span>}
+        </div>
       </div>
     ),
   },
-  { key: 'condition', header: 'Điều kiện', cell: (r) => r.condition },
+  { key: 'condition', header: 'Điều kiện', cell: (r) => <span className="font-medium">{r.condition}</span> },
   {
     key: 'source',
     header: 'Căn cứ',
     cell: (r) => (
       <>
-        Trang {r.page}
-        <p className="text-muted text-sm">“{r.quote}”</p>
+        <span className="text-primary inline-flex items-center gap-1 font-semibold">
+          <Icon name="book" />
+          Trang {r.page}
+        </span>
+        <p className="text-muted border-line border-l-2 pl-2 text-sm italic">“{r.quote}”</p>
       </>
     ),
   },

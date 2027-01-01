@@ -12,7 +12,7 @@ import { BidSection } from './BidSection';
 import { DossierHeader } from './DossierHeader';
 import { GradeResults } from './GradeResults';
 import { RadarPanel } from './RadarPanel';
-import { useScore } from './useScore';
+import { useScore } from '@/lib/useScore';
 import { useTenderBid } from './useTenderBid';
 
 export function DossierBoardScreen() {

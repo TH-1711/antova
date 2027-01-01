@@ -19,13 +19,14 @@ async function loadItems(kind: CapabilityKind, signal: AbortSignal) {
   return items.filter((item) => !factIds.has(item.id));
 }
 
-export function CapabilitiesPanel({ kind }: { kind: KindInfo }) {
+export function CapabilitiesPanel({ kind, onChanged }: { kind: KindInfo; onChanged: () => void }) {
   const [editing, setEditing] = useState<Editing>(null);
   const { data, error, reload } = useQuery(kind.value, (signal) => loadItems(kind.value, signal));
 
   function finish() {
     setEditing(null);
     reload();
+    onChanged();
   }
 
   return (

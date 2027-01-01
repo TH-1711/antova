@@ -7,9 +7,9 @@ import type { Draft } from '@/lib/aiHub';
 import { useAction } from '@/lib/useAction';
 
 export const REVIEWS = {
-  WAITING: { label: 'Chờ bạn duyệt', tone: 'warning' },
-  APPROVED: { label: 'Đã duyệt', tone: 'success' },
-  REJECTED: { label: 'Cần sửa', tone: 'danger' },
+  WAITING: { label: 'Chờ phê duyệt', tone: 'warning' },
+  APPROVED: { label: 'Đã phê duyệt', tone: 'success' },
+  REJECTED: { label: 'Cần chỉnh sửa', tone: 'danger' },
 } as const;
 
 type Props = {
@@ -37,7 +37,7 @@ export function DraftReview({ draft, title, onReview, onReviewed }: Props) {
   const busy = { 'aria-disabled': pending, className: 'aria-disabled:opacity-60' };
 
   return (
-    <div role="group" aria-label={`Duyệt ${title}`} className="border-line mt-4 grid gap-3 border-t pt-4">
+    <div role="group" aria-label={`Duyệt ${title}`} className="bg-surface border-line rounded-panel grid content-start gap-3 border p-4">
       <div role="status">
         <Tag tone={tone}>{label}</Tag>
       </div>
@@ -45,10 +45,10 @@ export function DraftReview({ draft, title, onReview, onReviewed }: Props) {
       <TextAreaField label="Ghi chú duyệt" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="flex flex-wrap gap-3">
         <Button variant="primary" {...busy} onClick={() => void review(true)}>
-          Duyệt bản nháp
+          Phê duyệt
         </Button>
         <Button {...busy} onClick={() => void review(false)}>
-          Đánh dấu cần sửa
+          Yêu cầu chỉnh sửa
         </Button>
       </div>
     </div>

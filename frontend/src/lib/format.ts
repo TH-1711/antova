@@ -35,7 +35,23 @@ export const formatDate = (day: string) => date.format(new Date(day));
 export const isPastDay = (day: string, now = Date.now()) =>
   new Date(`${day}T23:59:59+07:00`).getTime() < now;
 
-const daysUntil = (iso: string, now: number) => Math.ceil((new Date(iso).getTime() - now) / DAY);
+export const daysUntil = (iso: string, now = Date.now()) => Math.ceil((new Date(iso).getTime() - now) / DAY);
+
+/** Còn từ 3 ngày trở xuống là gấp, từ 10 ngày trở xuống là sắp đến hạn. */
+export function urgencyOf(iso: string, now = Date.now()) {
+  const days = daysUntil(iso, now);
+  if (days <= 0) return 'closed';
+  if (days <= 3) return 'urgent';
+  return days <= 10 ? 'soon' : 'later';
+}
+
+const short = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+/** Số tiền gọn cho thẻ số liệu: "2,4 tỷ", "680 triệu". */
+export function formatShortMoney(value: number) {
+  if (value >= 1_000_000_000) return `${short.format(value / 1_000_000_000)} tỷ`;
+  if (value >= 1_000_000) return `${short.format(value / 1_000_000)} triệu`;
+  return money.format(value);
+}
 
 export const isClosed = (iso: string, now = Date.now()) => daysUntil(iso, now) <= 0;
 
