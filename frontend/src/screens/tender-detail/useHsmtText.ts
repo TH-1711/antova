@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { toPagedText } from './pagedText';
+import { toPagedText } from '@/lib/pagedText';
 
 const countPages = (text: string) => toPagedText(text).split('\f').filter((page) => page.trim()).length;
 

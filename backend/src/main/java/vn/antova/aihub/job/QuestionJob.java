@@ -11,6 +11,7 @@ import vn.antova.aihub.dto.QuestionAsked;
 import vn.antova.aihub.service.QuestionService;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiException;
+import vn.antova.common.async.AiExecutorConfig;
 
 /** Nhờ AI trả lời một câu hỏi của TovaBot, ngoài transaction. */
 @Component
@@ -26,7 +27,7 @@ public class QuestionJob {
         this.questionService = questionService;
     }
 
-    @Async
+    @Async(AiExecutorConfig.NAME)
     @TransactionalEventListener
     public void run(QuestionAsked event) {
         try {

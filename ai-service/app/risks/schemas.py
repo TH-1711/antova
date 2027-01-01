@@ -1,16 +1,19 @@
-from typing import Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field
 
+from app.core.labels import Label, Purpose
 from app.shared import ApiModel, BidContext, LossCase, Mode
 
 
 class DraftText(ApiModel):
-    kind: str
-    content: str
+    kind: Annotated[str, Label.COMPANY]
+    content: Annotated[str, Label.COMPANY]
 
 
 class RiskRequest(ApiModel):
+    sent_for: ClassVar[Purpose | None] = Purpose.SCAN_RISKS
+
     context: BidContext
     drafts: list[DraftText] = []
     loss_cases: list[LossCase] = Field(min_length=1)

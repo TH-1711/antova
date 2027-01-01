@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, JsonValue, computed_field, model_validator
 
+from app.core.labels import Label
 from app.core.text import text, without_hidden
 from app.drafts.schemas import MissingInfo
 from app.model.problem import Problem, ProblemCode
@@ -142,8 +143,8 @@ class CleanInput(ApiModel):
 class Answered(ApiModel):
     """What the user was asked and what they said, so a short answer such as "7" keeps its meaning."""
 
-    questions: list[str]
-    answer: str
+    questions: Annotated[list[str], Label.COMPANY]
+    answer: Annotated[str, Label.FREE_TEXT]
 
 
 class Work(CleanInput):

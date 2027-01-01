@@ -9,11 +9,13 @@ import vn.antova.aihub.dto.CitationData;
 import vn.antova.aihub.dto.DraftRequested;
 import vn.antova.aihub.dto.DraftResponse;
 import vn.antova.aihub.dto.DraftReviewRequest;
+import vn.antova.aihub.dto.LossCasesNeeded;
 import vn.antova.aihub.entity.Citation;
 import vn.antova.aihub.entity.Draft;
 import vn.antova.aihub.logic.DraftLogic;
 import vn.antova.common.persistence.AiMode;
 import vn.antova.common.security.CurrentUser;
+import vn.antova.forecast.service.DossierLockService;
 
 @Service
 @Transactional
@@ -21,24 +23,36 @@ public class DraftService {
 
     private final DraftLogic draftLogic;
     private final BidContextService bidContextService;
+    private final DossierLockService lockService;
+    private final ApprovalService approvalService;
     private final ApplicationEventPublisher events;
 
     public DraftService(
-            DraftLogic draftLogic, BidContextService bidContextService, ApplicationEventPublisher events) {
+            DraftLogic draftLogic,
+            BidContextService bidContextService,
+            DossierLockService lockService,
+            ApprovalService approvalService,
+            ApplicationEventPublisher events) {
         this.draftLogic = draftLogic;
         this.bidContextService = bidContextService;
+        this.lockService = lockService;
+        this.approvalService = approvalService;
         this.events = events;
     }
 
     /** Đang soạn đúng mục này thì trả lại lần đó. Đang soạn mục khác thì logic báo 409. */
     public DraftResponse request(CurrentUser user, UUID bidId, String kind) {
+        lockService.requireUnlocked(user, bidId);
         var context = bidContextService.get(user, bidId);
         var running = draftLogic.findRunning(user.companyId(), bidId).filter(d -> d.getKind().name().equals(kind));
         if (running.isPresent()) {
             return toResponse(running.get());
         }
         var draft = draftLogic.start(user.companyId(), bidId, kind, context);
-        events.publishEvent(new DraftRequested(draft.getId(), kind, context));
+        // Bài học chỉ là gợi ý cho AI, không thành căn cứ của bản nháp.
+        var lessons = new LossCasesNeeded(user, context.tender().category());
+        events.publishEvent(lessons);
+        events.publishEvent(new DraftRequested(draft.getId(), kind, context, lessons.cases()));
         return toResponse(draft);
     }
 
@@ -53,7 +67,12 @@ public class DraftService {
     }
 
     public DraftResponse review(CurrentUser user, UUID id, DraftReviewRequest request) {
-        return toResponse(draftLogic.review(user.companyId(), id, request.approved(), request.note()));
+        lockService.requireUnlocked(user, draftLogic.get(user.companyId(), id).getBidId());
+        var draft = draftLogic.review(user.companyId(), id, request.approved(), request.note());
+        if (request.approved()) {
+            approvalService.recordDraft(user, draft);
+        }
+        return toResponse(draft);
     }
 
     /** Job gọi khi AI trả kết quả. */

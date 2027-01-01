@@ -1,0 +1,32 @@
+# Để chạy tay trên máy. Lịch hằng ngày nằm trong vercel.json. Lệnh: npm run data:run
+name: antova-data
+services:
+  job:
+    build: .
+    environment:
+      ANTOVA_LAKE_DIR: /lake
+      ANTOVA_APIFY_TOKEN: ${ANTOVA_APIFY_TOKEN:-}
+      ANTOVA_APIFY_URL: ${ANTOVA_APIFY_URL:-}
+      ANTOVA_APIFY_MAX_ITEMS: ${ANTOVA_APIFY_MAX_ITEMS:-}
+      ANTOVA_APIFY_MAX_USD: ${ANTOVA_APIFY_MAX_USD:-}
+      ANTOVA_VNPT_VNSOCIAL_URL: ${ANTOVA_VNPT_VNSOCIAL_URL:-}
+      ANTOVA_VNPT_VNSOCIAL_USERNAME: ${ANTOVA_VNPT_VNSOCIAL_USERNAME:-}
+      ANTOVA_VNPT_VNSOCIAL_PASSWORD: ${ANTOVA_VNPT_VNSOCIAL_PASSWORD:-}
+      ANTOVA_BACKEND_URL: ${ANTOVA_BACKEND_URL:-}
+      ANTOVA_IMPORT_KEY: ${ANTOVA_IMPORT_KEY:-}
+    volumes:
+      - lake:/lake
+
+  # Chỉ chạy khi gọi npm run data:test.
+  test:
+    build: .
+    profiles: [test]
+    entrypoint: ["sh", "-c", "pip install -q -r requirements-dev.txt && python -m pytest -q -p no:cacheprovider"]
+    working_dir: /work
+    environment:
+      PYTHONPATH: /work
+    volumes:
+      - .:/work:ro
+
+volumes:
+  lake:

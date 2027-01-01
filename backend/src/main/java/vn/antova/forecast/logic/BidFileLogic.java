@@ -9,13 +9,15 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.common.web.ApiException;
+import vn.antova.common.text.Hashes;
+import vn.antova.forecast.dto.BidFileHash;
 import vn.antova.forecast.dto.BidFileResponse;
 import vn.antova.forecast.entity.Bid;
 import vn.antova.forecast.entity.BidFile;
 import vn.antova.forecast.entity.BidFileType;
 import vn.antova.forecast.repo.BidFileRepo;
 
-/** Quy tắc của file hồ sơ. Hồ sơ đã nộp thì khóa: không thêm, không thay, không xóa. */
+/** Quy tắc của file hồ sơ. Hồ sơ đã nộp hoặc đang khóa thì không thêm, không thay, không xóa. */
 @Component
 @Transactional(propagation = Propagation.MANDATORY)
 public class BidFileLogic {
@@ -27,9 +29,11 @@ public class BidFileLogic {
     private static final int MAX_NAME = 200;
 
     private final BidFileRepo fileRepo;
+    private final DossierLockLogic lockLogic;
 
-    public BidFileLogic(BidFileRepo fileRepo) {
+    public BidFileLogic(BidFileRepo fileRepo, DossierLockLogic lockLogic) {
         this.fileRepo = fileRepo;
+        this.lockLogic = lockLogic;
     }
 
     /** Trùng tên thì thay file cũ. Người gọi phải khóa dòng bid trước, để hai lần tải không chen nhau. */
@@ -48,6 +52,18 @@ public class BidFileLogic {
 
     public List<BidFileResponse> list(UUID companyId, UUID bidId) {
         return fileRepo.listInfo(companyId, bidId);
+    }
+
+    /** File cũ chưa lưu mã băm thì tính từ nội dung. */
+    public List<BidFileHash> hashes(UUID companyId, UUID bidId) {
+        return fileRepo.listHashes(companyId, bidId).stream()
+                .map(f -> f.sha256() != null ? f : hashNow(companyId, bidId, f))
+                .toList();
+    }
+
+    private BidFileHash hashNow(UUID companyId, UUID bidId, BidFileHash file) {
+        var content = get(companyId, bidId, file.id()).getContent();
+        return new BidFileHash(file.id(), file.fileName(), Hashes.sha256(content));
     }
 
     public BidFile get(UUID companyId, UUID bidId, UUID id) {
@@ -69,7 +85,8 @@ public class BidFileLogic {
         return new BidFile(bid.getCompanyId(), bid.getId(), name);
     }
 
-    private static void requireOpen(Bid bid) {
+    private void requireOpen(Bid bid) {
+        lockLogic.requireUnlocked(bid);
         if (bid.getStatus().locksDossier()) {
             throw new ApiException(HttpStatus.CONFLICT, "dossier_locked",
                     "Hồ sơ đã nộp nên đã khóa. Chuyển gói về đang soạn rồi mới sửa được.");

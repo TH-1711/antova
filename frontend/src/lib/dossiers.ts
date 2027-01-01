@@ -34,7 +34,6 @@ export const STAGES: readonly { id: DossierStage; label: string; unbuilt?: boole
   { id: 'PLANNING', label: 'Lập kế hoạch', unbuilt: true },
   { id: 'DRAFTING', label: 'Đang soạn' },
   { id: 'CHECKING', label: 'Đang kiểm' },
-  // TODO: chưa có chức năng trình duyệt.
-  { id: 'AWAITING_APPROVAL', label: 'Chờ duyệt', unbuilt: true },
+  { id: 'AWAITING_APPROVAL', label: 'Chờ duyệt' },
   { id: 'LOCKED', label: 'Đã khóa' },
 ];

@@ -82,6 +82,23 @@ class ScoreTest extends RequirementTestSupport {
     }
 
     @Test
+    void chamSoBoGuiCaCauChuaXacNhan() throws Exception {
+        var token = register(newEmail());
+        when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(new ExtractResult(AiMode.MOCK, List.of(
+                new ExtractedRequirement(NAME, CONDITION, 1, QUOTE, SEVERITY,
+                        "similar_contract_value", ">=", new BigDecimal("900000000"), "VND"))));
+        var location = mvc.perform(post(TENDER + "/extractions").header("Authorization", token))
+                .andReturn().getResponse().getHeader("Location");
+        assertThat(waitForStatus(location, token)).isEqualTo("DONE");
+        when(aiClient.score(anyString(), anyList(), anyList())).thenReturn(empty());
+
+        var body = "{\"dossier_id\":\"%s\",\"preliminary\":true}".formatted(TENDER_ID);
+        mvc.perform(json(SCORE, body).header("Authorization", token)).andExpect(status().isOk());
+
+        assertThat(sentRequirements()).hasSize(1);
+    }
+
+    @Test
     void thieuMaHoSoThiBaoLoi() throws Exception {
         var token = register(newEmail());
         mvc.perform(json(SCORE, "{}").header("Authorization", token)).andExpect(status().isBadRequest());

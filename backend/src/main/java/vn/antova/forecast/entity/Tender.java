@@ -28,6 +28,21 @@ public class Tender {
 
     protected Tender() {}
 
+    public Tender(String code) {
+        this.code = code;
+    }
+
+    public void describe(
+            String name, String investor, String category, String province, BigDecimal estimatedPrice,
+            Instant closingAt) {
+        this.name = name;
+        this.investor = investor;
+        this.category = category;
+        this.province = province;
+        this.estimatedPrice = estimatedPrice;
+        this.closingAt = closingAt;
+    }
+
     public UUID getId() {
         return id;
     }

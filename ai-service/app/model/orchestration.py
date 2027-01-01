@@ -1,7 +1,10 @@
 """What the orchestrator reads and decides. It is an agent: a model plans and sums up, code checks and carries out."""
 
+from typing import Annotated, ClassVar
+
 from pydantic import Field
 
+from app.core.labels import Label, Purpose
 from app.shared import ApiModel
 
 MAX_BRIEF = 300
@@ -10,12 +13,14 @@ MAX_BRIEF = 300
 class PlannedRequirement(ApiModel):
     """status is the verdict of the scorer when the bid was scored, else None."""
 
-    name: str
-    status: str | None = None
+    name: Annotated[str, Label.PUBLIC]
+    status: Annotated[str | None, Label.COMPANY] = None
 
 
 class PlannedAgent(ApiModel):
     """One department as the orchestrator sees it: what it would have to answer, and how much data it has."""
+
+    data_label: ClassVar[Label | None] = Label.COMPANY
 
     agent: str
     section: str
@@ -24,6 +29,8 @@ class PlannedAgent(ApiModel):
 
 
 class PlanTask(ApiModel):
+    sent_for: ClassVar[Purpose | None] = Purpose.PLAN
+
     agents: list[PlannedAgent]
 
 
@@ -59,6 +66,8 @@ class Plan(ApiModel):
 
 
 class AgentStanding(ApiModel):
+    data_label: ClassVar[Label | None] = Label.COMPANY
+
     agent: str
     section: str
     status: str
@@ -72,6 +81,9 @@ class AgentStanding(ApiModel):
 class SummaryTask(ApiModel):
     """Where every department stands when all of them have stopped. The counts are given, so a summary can
     name them without counting."""
+
+    data_label: ClassVar[Label | None] = Label.COMPANY
+    sent_for: ClassVar[Purpose | None] = Purpose.SUMMARIZE
 
     waiting_decision: int
     waiting_answer: int

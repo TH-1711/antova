@@ -17,6 +17,8 @@ Mở http://127.0.0.1:9005 rồi đăng ký một tài khoản. Backend chạy t
 
 `npm run dev:local` dùng PostgreSQL trong Docker dù `.env` đang trỏ sang Neon. Cần cả AI thì chạy `npm run dev:local -- --ai`.
 
+`npm run seed:tenders` nạp gói thầu trong `data/raw` vào backend đang chạy, cần `ANTOVA_IMPORT_KEY` trong `.env`. Chạy lại chỉ cập nhật theo mã. Chỉ thêm `-- --local` khi backend đang chạy bằng `npm run dev:local`, vì lệnh này không biết backend nối database nào. Database ở máy khác thì phải thêm `-- --db-chung`.
+
 ## Hai chế độ AI
 
 | `ANTOVA_AI_MODE` | AI làm gì |
@@ -28,7 +30,7 @@ Riêng **TovaBot** có thể trả lời bằng VNPT SmartBot, kể cả ở ch�
 
 Đặt trong `.env` rồi chạy lại `npm run dev:all`. Chọn `api` mà thiếu khóa thì FastAPI không khởi động, không tự lùi về mẫu.
 
-Chế độ `api` gửi nội dung HSMT và năng lực công ty tới Anthropic, sau khi che số điện thoại, email và số căn cước. TovaBot chạy bằng SmartBot thì gửi tới VNPT. Tên người và số tiền vẫn được gửi. Ở chế độ này phải nạp HSMT trước, trong trang chi tiết gói thầu. Hiện chỉ nhận chữ (.txt), chưa đọc PDF.
+Chế độ `api` gửi nội dung HSMT và năng lực công ty tới Anthropic, sau khi che số điện thoại, email, số giấy tờ tùy thân, ngày sinh, mã số thuế và số tài khoản. Giá dự thầu và đơn giá sản phẩm không được gửi. TovaBot chạy bằng SmartBot thì gửi tới VNPT, qua cùng một cửa. Tên người, địa chỉ và các số tiền khác vẫn được gửi. Loại dữ liệu nào được gửi cho việc gì nằm ở [data_routing.yaml](ai-service/app/rules/data_routing.yaml). Ở chế độ này phải nạp HSMT trước, trong trang chi tiết gói thầu. Hiện chỉ nhận chữ (.txt), chưa đọc PDF.
 
 Riêng API đọc PDF: điền khóa `ANTOVA_SMARTREADER_*` thì trang scan được gửi sang VNPT, kể cả ở chế độ `mock`. Xem [api-doc-pdf.md](docs/api-doc-pdf.md).
 

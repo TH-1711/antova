@@ -15,10 +15,16 @@ from app.llm.client import ClaudeLlm
 from app.llm.deps import get_llm
 from app.llm.smartbot import SmartBotLlm
 from app.main import app
-from app.requirements.schemas import ExtractionOutput
+from app.requirements.schemas import ExtractionRequest
 from app.shared import Page
+from tests.test_llm import ExtractionOutput
 
-DATA = Page(page=1, text="Nội dung mật của hồ sơ")
+
+def packet(content: str) -> ExtractionRequest:
+    return ExtractionRequest(tender_code="IB2500123456", pages=[Page(page=1, text=content)])
+
+
+DATA = packet("Nội dung mật của hồ sơ")
 USAGE = {"input_tokens": 120, "output_tokens": 8}
 
 
@@ -61,8 +67,8 @@ class Server:
         return reply
 
 
-def ask(server: Server, data: Page = DATA) -> ExtractionOutput:
-    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), httpx.MockTransport(server))
+def ask(server: Server, data: ExtractionRequest = DATA) -> ExtractionOutput:
+    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), httpx.MockTransport(server))
     return llm.ask("Trích", data, ExtractionOutput)
 
 
@@ -136,7 +142,7 @@ def test_broken_log_does_not_break_the_call() -> None:
 def test_too_long_input_is_refused_before_it_is_sent(records: Records) -> None:
     server = Server(done())
     with pytest.raises(ModelError, match=r"65\.000 token"):
-        ask(server, Page(page=1, text="a " * gateway.MAX_INPUT_TOKENS))
+        ask(server, packet("a " * gateway.MAX_INPUT_TOKENS))
     assert server.requests == []
     assert records.outcomes == ["input_too_long"]
 
@@ -176,7 +182,7 @@ def test_long_tender_is_cut_into_parts_that_all_pass(client: TestClient, records
                  "quote": "Nội dung yêu cầu số 1 mà nhà thầu"}
         return done(json.dumps({"criteria": [found]}))
 
-    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), httpx.MockTransport(handler))
+    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), httpx.MockTransport(handler))
     app.dependency_overrides[get_llm] = lambda: llm
     response = client.post("/v1/requirement-extractions", json={"tenderCode": "IB1", "pages": pages})
     assert response.status_code == 200, response.text

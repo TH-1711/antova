@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import vn.antova.common.text.Hashes;
 
 /** Một file trong hồ sơ dự thầu. Nội dung nặng, nên danh sách đọc bằng câu truy vấn không lấy cột content. */
 @Entity
@@ -23,6 +24,7 @@ public class BidFile {
     private String contentType;
     private long sizeBytes;
     private byte[] content;
+    private String sha256;
     private UUID uploadedBy;
     private Instant uploadedAt;
 
@@ -39,6 +41,7 @@ public class BidFile {
         this.contentType = contentType;
         this.content = content;
         this.sizeBytes = content.length;
+        this.sha256 = Hashes.sha256(content);
         this.uploadedBy = userId;
         this.uploadedAt = now;
     }

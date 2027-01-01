@@ -13,6 +13,7 @@ from typing import Protocol
 import httpx
 
 from app.core.deadline import TooSlow, run_within
+from app.llm.outbound import outbound_text
 
 LOG = logging.getLogger(__name__)
 BATCH = 32
@@ -45,7 +46,7 @@ class HttpEmbedder:
         deadline = time.monotonic() + seconds
         vectors: list[list[float]] = []
         for start in range(0, len(texts), BATCH):
-            batch = [text[:MAX_CHARS] for text in texts[start:start + BATCH]]
+            batch = [outbound_text(text)[:MAX_CHARS] for text in texts[start:start + BATCH]]
             vectors += self._embed_batch(batch, deadline - time.monotonic())
         return vectors
 

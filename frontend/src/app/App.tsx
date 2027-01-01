@@ -1,9 +1,12 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { AiHubScreen } from '@/screens/ai-hub/AiHubScreen';
+import { AssessmentScreen } from '@/screens/assessment/AssessmentScreen';
 import { BidManagementScreen } from '@/screens/bid-management/BidManagementScreen';
+import { BidWorkspaceScreen } from '@/screens/bid-workspace/BidWorkspaceScreen';
 import { CompanyProfileScreen } from '@/screens/company-profile/CompanyProfileScreen';
+import { DossierApprovalScreen } from '@/screens/dossier-approval/DossierApprovalScreen';
+import { EarlyAlertScreen } from '@/screens/early-alerts/EarlyAlertScreen';
 import { DossierBoardScreen } from '@/screens/dossier-board/DossierBoardScreen';
-import { DossierListScreen } from '@/screens/dossier-list/DossierListScreen';
 import { DossierUploadScreen } from '@/screens/dossier-upload/DossierUploadScreen';
 import { LoginScreen } from '@/screens/login/LoginScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
@@ -34,9 +37,13 @@ const router = createBrowserRouter([
       { path: '/tenders/:tenderId/requirements', element: <RequirementReviewScreen /> },
       { path: '/tenders/:tenderId/dossier', element: <DossierBoardScreen /> },
       { path: '/tenders/:tenderId/dossier/upload', element: <DossierUploadScreen /> },
+      { path: '/dossiers/:bidId/approval', element: <DossierApprovalScreen /> },
+      { path: '/bao-som', element: <EarlyAlertScreen /> },
       { path: '/taste-profile', element: <TasteProfileScreen /> },
+      { path: '/tenders/:tenderId/assessment', element: <AssessmentScreen /> },
       { path: '/bids', element: <BidManagementScreen /> },
-      { path: '/dossiers', element: <DossierListScreen /> },
+      { path: '/bids/:bidId', element: <BidWorkspaceScreen /> },
+      { path: '/dossiers', element: <Navigate to="/bids" replace /> },
       { element: <AdminOnly />, children: [{ path: '/company', element: <CompanyProfileScreen /> }] },
       { path: '/profile', element: <ProfileScreen /> },
       { path: '/risk-radar', element: <RiskRadarScreen /> },

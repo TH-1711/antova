@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.ResultActions;
 import vn.antova.aihub.dto.AgentEventsView;
@@ -36,6 +37,7 @@ import vn.antova.common.ai.AiClient.ScoreRow;
 import vn.antova.common.ai.AiException;
 import vn.antova.common.persistence.AiMode;
 import vn.antova.common.web.ApiException;
+import vn.antova.forecast.service.DossierLockService;
 
 /** Phiên làm việc với đội agent soạn hồ sơ: mở, đọc, trả lời, lưu phần đã duyệt. ai-service là bản giả. */
 class AgentSessionTest extends DossierTestSupport {
@@ -45,6 +47,9 @@ class AgentSessionTest extends DossierTestSupport {
     static final List<String> DECIDE = List.of("APPROVE", "RETURN");
 
     private final List<AgentRunStart> started = new ArrayList<>();
+
+    @Autowired
+    DossierLockService locks;
 
     @Test
     void nhomCuaYeuCauDuocLuuKhiTrichVaTrongKhiAiKhongGan() throws Exception {
@@ -188,6 +193,31 @@ class AgentSessionTest extends DossierTestSupport {
     }
 
     @Test
+    void dangKhoaHoSoThiKhongMoKhongTraLoiVaLuuBuSauKhiMoKhoa() throws Exception {
+        var token = register(newEmail());
+        var bid = saveBid(token);
+        confirmAll(extract(token, true), token);
+        aiStarts(waiting("finance", "CAPABILITY"));
+        var id = UUID.fromString(idOf(open(bid, token)));
+        var session = "/api/v1/agent-sessions/" + id;
+        when(aiClient.getAgentRun(eq(id), any(), eq(AgentRunView.class)))
+                .thenReturn(view(id, false, "NONE", approved("finance", "CAPABILITY")));
+        var user = DossierLockTest.userOf(token);
+        var lockId = locks.lock(user, DossierLockTest.bidId(bid), "{}").id();
+
+        open(bid, token).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("dossier_locked"));
+        reply(session, token, "APPROVE").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("dossier_locked"));
+        verify(aiClient, never()).replyAgentRun(any(), any(), anyString(), any(), any());
+        read(session, token).andExpect(status().isOk()).andExpect(jsonPath("$.data.open").value(true));
+        read(bid + "/drafts", token).andExpect(jsonPath("$.data.length()").value(0));
+
+        locks.unlock(user, DossierLockTest.bidId(bid), lockId, "Sửa hồ sơ");
+        read(session, token).andExpect(jsonPath("$.data.open").value(false));
+        read(bid + "/drafts", token).andExpect(jsonPath("$.data.length()").value(1));
+    }
+
+    @Test
     void aiTuChoiThiBoPhienConMatKetNoiThiGiuMaDeMoLai() throws Exception {
         var token = register(newEmail());
         var bid = saveBid(token);
@@ -279,7 +309,8 @@ class AgentSessionTest extends DossierTestSupport {
     private String extract(String token, boolean grouped) throws Exception {
         when(aiClient.extractRequirements(anyString(), anyList())).thenReturn(new ExtractResult(AiMode.MOCK, List.of(
                 new ExtractedRequirement("Doanh thu", ">= 5 tỷ", 1, "Doanh thu tối thiểu", "Gây loại",
-                        "avg_revenue", ">=", new BigDecimal("5000000000"), "VND", grouped ? GROUP : null),
+                        "avg_revenue", ">=", new BigDecimal("5000000000"), "VND", grouped ? GROUP : null,
+                        true, null),
                 new ExtractedRequirement("Bảo lãnh dự thầu", ">= 150 ngày", 3, "Hiệu lực 150 ngày", "Gây loại"))));
         var location = mvc.perform(post(TENDER + "/extractions").header("Authorization", token))
                 .andReturn().getResponse().getHeader("Location");

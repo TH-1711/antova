@@ -13,4 +13,6 @@ public record RequirementResponse(
         boolean edited,
         String originalName,
         String originalCondition,
-        String group) {}
+        String group,
+        boolean guardPassed,
+        String guardReason) {}

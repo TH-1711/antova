@@ -1,0 +1,28 @@
+{
+  "tender_id": "IB2600650798",
+  "title": "Sử dụng phần mềm phân tích chuyên sâu giám sát và bảo vệ rung động thiết bị BOP cho 01 tổ máy Nhà máy nhiệt điện Vũng Áng 1",
+  "buyer": "TỔNG CÔNG TY ĐIỆN LỰC DẦU KHÍ VIỆT NAM - CÔNG TY CỔ PHẦN",
+  "field": "phan_mem",
+  "province": "Hà Tĩnh",
+  "price_vnd": 12320000000,
+  "deadline": "2027-01-14T09:00:00+07:00",
+  "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-1-tbmt&id=269190c4-dd9f-4fc1-bd78-21ec3599d899&notifyId=269190c4-dd9f-4fc1-bd78-21ec3599d899&processApply=KHAC&bidMode=1_MTHS&notifyNo=IB2600650798&planNo=PL2600447924&step=tbmt&isInternet=1&bidForm=DTRR",
+  "fetched_at": "2027-01-01T21:02:08+07:00",
+  "files": [
+    {
+      "name": "1. HSMT goi Su dung phan mem giam sat rung dong BOP NMD VA1.pdf",
+      "path": "data/raw/files/IB2600650798/1. HSMT goi Su dung phan mem giam sat rung dong BOP NMD VA1.pdf",
+      "sha256": "194ba69f6e9070fc0273b5448c49363ef2fbdb6e9aacb0f46e074a8d2e6691ea"
+    },
+    {
+      "name": "2. PL 01. PVCV bao ve rung dong BOP.pdf",
+      "path": "data/raw/files/IB2600650798/2. PL 01. PVCV bao ve rung dong BOP.pdf",
+      "sha256": "8234a8685492e47588673b0a23a861c2413b6da97d941ba4184fa4eeedf0e401"
+    },
+    {
+      "name": "3. PL 02. Danh muc vat tu va dich vu.pdf",
+      "path": "data/raw/files/IB2600650798/3. PL 02. Danh muc vat tu va dich vu.pdf",
+      "sha256": "d1877305496acf1b920b2f91a1521387449bbae6c6f15b4cac2232d665d73aa6"
+    }
+  ]
+}

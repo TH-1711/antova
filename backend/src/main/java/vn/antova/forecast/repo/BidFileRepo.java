@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.common.persistence.BaseRepo;
+import vn.antova.forecast.dto.BidFileHash;
 import vn.antova.forecast.dto.BidFileResponse;
 import vn.antova.forecast.entity.BidFile;
 
@@ -29,6 +30,15 @@ public interface BidFileRepo extends BaseRepo<BidFile, UUID> {
             order by f.fileName, f.id
             """)
     List<BidFileResponse> listInfo(UUID companyId, UUID bidId);
+
+    /** Không lấy cột content. */
+    @Query("""
+            select new vn.antova.forecast.dto.BidFileHash(f.id, f.fileName, f.sha256)
+            from BidFile f
+            where f.companyId = :companyId and f.bidId = :bidId
+            order by f.fileName, f.id
+            """)
+    List<BidFileHash> listHashes(UUID companyId, UUID bidId);
 
     /** Xóa thẳng, không nạp nội dung file lên trước. Trả số dòng đã xóa. */
     @Modifying

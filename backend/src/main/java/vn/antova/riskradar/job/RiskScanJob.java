@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiException;
+import vn.antova.common.async.AiExecutorConfig;
 import vn.antova.riskradar.dto.RiskScanRequested;
 import vn.antova.riskradar.dto.WarningData;
 import vn.antova.riskradar.service.RiskScanService;
@@ -25,7 +26,7 @@ public class RiskScanJob {
         this.riskScanService = riskScanService;
     }
 
-    @Async
+    @Async(AiExecutorConfig.NAME)
     @TransactionalEventListener
     public void run(RiskScanRequested event) {
         try {

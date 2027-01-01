@@ -12,7 +12,9 @@ def test_health(client: TestClient) -> None:
 def test_extraction_matches_backend_contract(client: TestClient) -> None:
     body = client.post("/v1/requirement-extractions", json={"tenderCode": "IB2500123456"}).json()
     assert body["mode"] == "MOCK"
-    assert set(body["requirements"][0]) == {"name", "condition", "page", "quote", "severity"}
+    # REL-02: the first sample requirement also carries a threshold for the scorer, plus the gate fields.
+    assert set(body["requirements"][0]) >= {"name", "condition", "page", "quote", "severity", "metric", "op",
+                                            "value", "unit"}
 
 
 def test_draft_matches_backend_contract(client: TestClient, context: dict) -> None:

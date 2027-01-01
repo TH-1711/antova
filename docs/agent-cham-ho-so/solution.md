@@ -2,6 +2,34 @@
 
 Giải pháp để Hiếu (Spring Boot) và Thịnh (ai-service) làm song song. Trạng thái: **đề xuất, chờ hai người chốt**. Căn cứ: mã trên `main` ngày 01/01/2027.
 
+## Đọc trước nếu bạn làm ai-service (T1 tới T3)
+
+**Hiện trạng ngày 01/01/2027:**
+
+- Spring Boot H1 tới H4 đã viết xong và qua test với `AiClient` giả. Chưa chạy cùng ai-service thật.
+- `POST /v1/score-turns` **chưa có** trong ai-service. Đó là việc của bạn.
+- Giao diện (mục 9) và S4, S5 (mục 16) chưa làm.
+
+**Làm theo:** [AGENTS.md](../../AGENTS.md), rồi mục 4, 6, 8 và 13 của tài liệu này. T1 (bản `mock`) gộp trước.
+
+**So với bản đề xuất đầu, hợp đồng đã đổi:**
+
+1. Response có thêm `asked`: `{"requirementId", "field"}` hoặc `null`.
+2. `proposal.value` phải lấy theo chữ người dùng gõ, không lấy số của mô hình.
+3. Lỗi trả 502, 503 hoặc 504 kèm `detail`.
+
+**Những chỗ dễ sai, theo mã Spring Boot đang gửi và nhận:**
+
+- `id` thật là chuỗi UUID, không phải `yc-1`. Trả `asked.requirementId` đúng chuỗi đã nhận.
+- `proposal.unit` là `VND`, `hợp đồng` hoặc `người`, viết có dấu. Khác với `hop_dong`, `nguoi` trong `score.requirements`. Sai chữ thì Spring Boot bỏ gợi ý.
+- `mode` phải là `MOCK` hoặc `API`. Thiếu `mode` thì lượt thành `FAILED`.
+- `proposal.value` là số JSON nguyên, ví dụ `6200000000`.
+- `score.requirements` có thể có `metric`, `op`, `value` là `null`. `score.facts` chỉ gồm chỉ số đã xác nhận.
+- `message` có thể là `""`. `history` chỉ gồm `message` và `reply`, cũ trước mới sau.
+- `detail` dài quá 300 ký tự thì người dùng chỉ thấy lời báo lỗi chung.
+
+Mẫu JSON Spring Boot đọc được nằm ở test `luotChamGuiDungTenTruongVaDocGoiY` trong `backend/src/test/java/vn/antova/AiClientTest.java`.
+
 ## 1. Tóm tắt
 
 - Người dùng trao đổi được với agent ngay lúc chấm: hỏi vì sao chưa đạt, được hỏi lại số còn thiếu, bổ sung rồi chấm lại.
@@ -59,7 +87,7 @@ sequenceDiagram
     AI->>M: kết quả chấm, câu hỏi của người dùng
     M-->>AI: lời giải thích, số người dùng vừa nêu
     AI->>AI: kiểm số đó có thật trong tin nhắn
-    AI-->>SB: reply, proposal
+    AI-->>SB: reply, proposal, asked
     SB->>DB: lưu lượt DONE
     FE->>SB: GET /api/v1/score-turns/{id}, tới khi xong
     FE-->>U: lời giải thích, thẻ "Bổ sung vào kho năng lực"
@@ -89,7 +117,11 @@ sequenceDiagram
 | `GET /api/v1/bids/{bidId}/score-turns` | 20 lượt mới nhất | 200 |
 | `GET /api/v1/score-turns/{id}` | Hỏi lại tới khi khác `PENDING` | 200 |
 
-Body khi tạo: `{"message": "Khoảng 6,2 tỷ"}`. Tối đa 1000 ký tự. Để trống nghĩa là "chấm và cho biết còn thiếu gì".
+Body khi tạo: `{"message": "Khoảng 6,2 tỷ"}`. Để trống nghĩa là "chấm và cho biết còn thiếu gì".
+
+- `message` được bỏ trống hoặc không gửi. Backend cắt khoảng trắng hai đầu, lưu thành `""`, rồi mới so trùng và đếm tối đa 1000 ký tự.
+- `POST` trả 202 với `status: "PENDING"`. Khi đó `aiMode`, `failureReason`, `reply`, `proposal`, `asked` đều là `null`.
+- Danh sách xếp mới nhất trước.
 
 ```json
 {
@@ -102,12 +134,15 @@ Body khi tạo: `{"message": "Khoảng 6,2 tỷ"}`. Tối đa 1000 ký tự. Đ�
     "failureReason": null,
     "reply": "Con số này cao hơn mức yêu cầu. Gắn báo cáo tài chính và xác nhận thì hệ thống mới tính.",
     "proposal": { "field": "finance.avg_revenue", "value": 6200000000, "unit": "VND" },
+    "asked": { "requirementId": "<id yêu cầu>", "field": "finance.avg_revenue" },
     "createdAt": "2027-01-01T11:00:00Z"
   }
 }
 ```
 
 `proposal` là `null` khi người dùng không nêu số nào dùng được. Mỗi lượt tối đa một chỉ số.
+
+`asked` là yêu cầu agent đang hỏi trong `reply`, để giao diện tô sáng đúng dòng. `asked` là `null` khi không còn chỉ số nào cần hỏi.
 
 | Lỗi | HTTP | Khi nào |
 |---|---|---|
@@ -151,7 +186,8 @@ AI lỗi thì lượt thành `FAILED` kèm `failureReason`, người dùng gửi
 {
   "mode": "API",
   "reply": "Con số này cao hơn mức yêu cầu. Gắn báo cáo tài chính và xác nhận thì hệ thống mới tính.",
-  "proposal": { "field": "finance.avg_revenue", "value": 6200000000, "unit": "VND" }
+  "proposal": { "field": "finance.avg_revenue", "value": 6200000000, "unit": "VND" },
+  "asked": { "requirementId": "yc-1", "field": "finance.avg_revenue" }
 }
 ```
 
@@ -162,6 +198,9 @@ AI lỗi thì lượt thành `FAILED` kèm `failureReason`, người dùng gửi
 | `message` | Chuỗi rỗng khi người dùng không gõ gì, không gửi `null` |
 | `reply` | 1 tới 4000 ký tự |
 | `proposal.field`, `unit` | Chỉ nhận các cặp trong bảng dưới |
+| `proposal.value` | Số nguyên từ 0, tối đa 18 chữ số, đã quy về đơn vị gốc theo chữ trong `message`, không lấy số của mô hình. "6,2 tỷ" là 6200000000 |
+| `asked` | Do code chọn, không phải AI. `requirementId` là một `id` trong `score.requirements`, `field` nằm trong bảng dưới. Không hỏi gì thì `null` |
+| Lỗi | ai-service trả 502, 503 hoặc 504 kèm `detail` là câu tiếng Việt. Lỗi, quá 60 giây, hoặc `reply` sai độ dài thì lượt thành `FAILED` |
 
 | `field` | `unit` |
 |---|---|
@@ -171,19 +210,21 @@ AI lỗi thì lượt thành `FAILED` kèm `failureReason`, người dùng gửi
 
 ## 7. Việc của Hiếu: Spring Boot
 
-Theo mẫu: luồng `Question` trong module `aihub`. Khác mẫu: không có `citation`, thêm ba cột gợi ý chỉ số.
+Theo mẫu: luồng `Question` trong module `aihub`. Khác mẫu: không có `citation`, thêm ba cột gợi ý chỉ số và hai cột câu đang hỏi.
 
 | Bước | Làm gì | File |
 |---|---|---|
-| H1 | Bảng, entity, repo, logic | `018-score-turn.sql`, `ScoreTurn`, `ScoreTurnRepo`, `ScoreTurnLogic` |
+| H1 | Bảng, entity, repo, logic | `021-score-turn.sql`, `ScoreTurn`, `ScoreTurnRepo`, `ScoreTurnLogic` |
 | H2 | Service và API cho giao diện | `ScoreTurnService`, `ScoreTurnController`, `ScoreTurnRequest`, `ScoreTurnResponse` |
 | H3 | Gọi ai-service | `ScoreTurnRequested`, `ScoreTurnJob`, hàm `scoreTurn` trong `AiClient` |
 | H4 | Test | `ScoreTurnTest` |
 
+**Đã làm xong H1 tới H4.** Thêm ngoài bảng trên: `ScoreTurnProposal`, `ScoreTurnAsked`, `ScoreTurnTestSupport`.
+
 ```sql
 --liquibase formatted sql
 
---changeset antova:018-score-turn
+--changeset antova:021-score-turn
 create table score_turn (
     id uuid primary key,
     company_id uuid not null references company (id),
@@ -198,6 +239,8 @@ create table score_turn (
     proposed_field varchar(60),
     proposed_value numeric(18, 0),
     proposed_unit varchar(20),
+    asked_requirement_id uuid,
+    asked_field varchar(60),
     constraint score_turn_one_running unique (bid_id, running)
 );
 create index score_turn_by_company_bid on score_turn (company_id, bid_id, created_at);
@@ -205,9 +248,10 @@ create index score_turn_by_company_bid on score_turn (company_id, bid_id, create
 
 - `ScoreTurn` kế thừa `BidRun`, `ScoreTurnLogic` kế thừa `BidRunLogic`. Chống chạy trùng và lọc theo công ty đã có sẵn ở đó.
 - Service đọc đủ dữ liệu rồi phát sự kiện. Job gọi `AiClient` ngoài transaction, như `QuestionJob`.
-- Logic kiểm lại `proposal` trước khi lưu: `field` và `unit` đúng bảng ở mục 6, giá trị là số nguyên không âm. Sai thì bỏ gợi ý, vẫn lưu `reply`.
+- Logic kiểm lại `proposal` trước khi lưu: `field` và `unit` đúng bảng ở mục 6, giá trị là số nguyên không âm, tối đa 18 chữ số. Sai thì bỏ gợi ý, vẫn lưu `reply`.
+- Logic kiểm `asked`: `requirementId` thuộc các yêu cầu đã gửi đi, `field` đúng bảng ở mục 6. Sai thì lưu `null`, vẫn lưu `reply`. Cột `asked_requirement_id` không có khóa ngoại, để trích lại HSMT không vướng lượt cũ.
 - **Lượt chấm không ghi `dossier_score`.** Chỉ `/api/v1/score` ghi. Nếu cả hai cùng ghi, lượt chạy chậm có thể đè kết quả mới bằng kết quả cũ.
-- Số 018 đang trống trên `main`. Kiểm lại ngay trước khi gộp.
+- Số 018 tới 020 đã dùng, 021 đang trống trên `main` ở máy Hiếu. Kiểm lại ngay trước khi gộp.
 
 ## 8. Việc của Thịnh: ai-service
 
@@ -225,9 +269,9 @@ Một lượt chạy theo thứ tự cố định:
 2. Code chọn **một** yêu cầu cần hỏi: đang "Chưa rõ", có ngưỡng, và kho chưa có chỉ số đó còn hạn. Ưu tiên yêu cầu "Gây loại".
 3. Gọi mô hình một lần, gửi kết quả chấm, yêu cầu cần hỏi, lịch sử và tin nhắn.
 4. Kiểm `proposal`: `field` phải có trong `fields.yaml`, số phải có trong tin nhắn. Sai thì bỏ gợi ý.
-5. Trả `reply` và `proposal`.
+5. Trả `reply`, `proposal` và `asked`. `asked` lấy từ yêu cầu chọn ở bước 2.
 
-- Bước 4 dùng `number_in_quote()` trong `app/service/numbers.py`, lấy giá trị theo chữ người dùng gõ. Loại số có đơn vị thời gian, để "3 năm" không thành doanh thu.
+- Bước 4 dùng `number_in_quote()` trong `app/service/numbers.py`, lấy giá trị theo chữ người dùng gõ (`key` của số tìm được). Hàm này cũng khớp khi mô hình trả `6.2` cho "6,2 tỷ", nên không lấy số của mô hình. Loại số có đơn vị thời gian, để "3 năm" không thành doanh thu.
 - Dùng mô hình qua `AnswererDep` như TovaBot, nên bật SmartBot thì lượt chấm cũng chạy bằng SmartBot.
 - Ở `mock`, bước 1, 2 và 4 vẫn chạy thật, chỉ câu chữ là mẫu.
 - Chưa dùng LangGraph, vì mỗi lượt chỉ gọi mô hình một lần và lịch sử do Spring Boot giữ.
@@ -239,6 +283,7 @@ Một lượt chạy theo thứ tự cố định:
 - Nhân viên (STAFF) không vào được kho năng lực, nên thẻ ghi "Nhờ quản trị viên bổ sung chỉ số này".
 - Chỉ số đã có thì sửa mục cũ, không tạo mục thứ hai, vì hai số khác nhau sẽ thành "Chưa rõ". Riêng `contract.similar_value` thì mỗi hợp đồng một mục.
 - Ghi rõ "Dữ liệu mẫu" khi `aiMode` là `MOCK`.
+- Có `asked` ở lượt mới nhất thì tô sáng dòng `requirementId` trên bảng hồ sơ. Không còn dòng đó thì bỏ qua.
 
 ## 10. Quyết định và lý do
 
@@ -283,6 +328,8 @@ Mỗi người một nhánh tách từ `main`. Ai cần đổi hợp đồng th�
 |---|---|---|
 | Tin nhắn trống, kho thiếu doanh thu | Agent hỏi doanh thu, nêu mức yêu cầu và số trang | Thịnh |
 | Người dùng gõ "6,2 tỷ" | `proposal.value` là 6200000000, bảng chưa đổi | Cả hai |
+| Người dùng gõ "5 tỷ", mô hình trả số 5 | `proposal.value` là 5000000000 | Thịnh |
+| Agent hỏi doanh thu | `asked` trỏ đúng yêu cầu doanh thu | Cả hai |
 | AI trả số không có trong tin nhắn | Không có `proposal` | Thịnh |
 | AI nói "đạt" khi code chấm không đạt | Bảng vẫn "Không đạt" | Cả hai |
 | Chỉ còn yêu cầu bằng chữ | Agent nói rõ cần người đọc, không tự kết luận | Thịnh |

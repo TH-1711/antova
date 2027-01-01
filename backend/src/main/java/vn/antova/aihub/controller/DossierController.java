@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.antova.aihub.dto.DossierStageResponse;
+import vn.antova.aihub.dto.ExtractionProgressResponse;
 import vn.antova.aihub.dto.SavedScoreResponse;
 import vn.antova.aihub.service.DossierService;
 import vn.antova.common.security.CurrentUser;
@@ -26,6 +27,12 @@ public class DossierController {
     @GetMapping("/score")
     public DataResponse<SavedScoreResponse> score(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID bidId) {
         return new DataResponse<>(dossierService.score(CurrentUser.from(jwt), bidId));
+    }
+
+    @GetMapping("/status")
+    public DataResponse<ExtractionProgressResponse> status(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID bidId) {
+        return new DataResponse<>(dossierService.status(CurrentUser.from(jwt), bidId));
     }
 
     @GetMapping("/stage")

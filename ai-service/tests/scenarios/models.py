@@ -4,7 +4,9 @@ from collections.abc import Callable
 from threading import Event, Lock
 from typing import Any
 
+from app.core.labels import Destination
 from app.drafts.schemas import AskingOutput
+from app.llm.outbound import prepare
 from app.reviews.schemas import ReviewTask
 
 REVISED = "Revised."
@@ -49,6 +51,8 @@ class FakeLlm:
     def ask(self, instructions: str, data: Any, output: Any) -> Any:
         kind = "review" if isinstance(data, ReviewTask) else "write"
         self.log.append((kind, data))
+        # A paid model would refuse here what the gate refuses, so no agent may get stuck on it.
+        prepare(data, Destination.VNPT)
         self.before(kind, data)
         if kind == "review":
             return output.model_validate(self._review(data))

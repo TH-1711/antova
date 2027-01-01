@@ -26,6 +26,7 @@ import vn.antova.common.persistence.AiMode;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.ApiException;
 import vn.antova.forecast.service.BidService;
+import vn.antova.forecast.service.DossierLockService;
 
 /**
  * Phiên làm việc với đội agent. Trạng thái từng agent nằm ở ai-service: service này chỉ giữ mã phiên theo công
@@ -46,16 +47,19 @@ public class AgentSessionService {
     private final BidContextService bidContextService;
     private final BidService bidService;
     private final ScoreService scoreService;
+    private final DossierLockService lockService;
 
     public AgentSessionService(
             AgentSessionLogic sessionLogic, DraftLogic draftLogic, DossierScoreLogic scoreLogic,
-            BidContextService bidContextService, BidService bidService, ScoreService scoreService) {
+            BidContextService bidContextService, BidService bidService, ScoreService scoreService,
+            DossierLockService lockService) {
         this.sessionLogic = sessionLogic;
         this.draftLogic = draftLogic;
         this.scoreLogic = scoreLogic;
         this.bidContextService = bidContextService;
         this.bidService = bidService;
         this.scoreService = scoreService;
+        this.lockService = lockService;
     }
 
     /**
@@ -64,6 +68,7 @@ public class AgentSessionService {
      */
     public AgentSessionPrepared prepare(CurrentUser user, UUID bidId, AgentSessionRequest request) {
         var kind = parseKind(request.kind());
+        lockService.requireUnlocked(user, bidId);
         var context = bidContextService.get(user, bidId);
         var open = sessionLogic.findOpen(user.companyId(), bidId, kind);
         if (open.isPresent() && open.get().isStarted()) {
@@ -78,7 +83,7 @@ public class AgentSessionService {
         }
         var session = open.orElseGet(() -> sessionLogic.open(
                 user.companyId(), bidId, kind, confirmed.size() - grouped.size()));
-        var score = scoreService.input(user, context.tender().id());
+        var score = scoreService.input(user, context.tender().id(), false);
         return new AgentSessionPrepared(
                 session.getId(), startOf(user, session, context, grouped, request.agents(), score));
     }
@@ -114,26 +119,31 @@ public class AgentSessionService {
             throw new ApiException(HttpStatus.CONFLICT, "agent_state_changed",
                     "Phiên này không còn nhận trả lời. Tải lại trang để xem trạng thái mới.");
         }
+        lockService.requireUnlocked(user, session.getBidId());
         var tender = bidService.get(user, session.getBidId()).tender();
         var text = request.text() == null ? "" : request.text();
         return new AgentReply(
                 request.action(), request.version(), text, request.acceptsProblems(), tender.closingAt(),
-                scoreService.input(user, tender.id()));
+                scoreService.input(user, tender.id(), false));
     }
 
     /**
      * Ghép ảnh chụp của ai-service vào phiên. Phần người dùng đã duyệt được lưu vào bảng draft ở đây, kể cả lưu
      * bù cho lần trước bị hỏng. Phiên không còn việc gì thì đóng, để gói mở được phiên mới.
+     * Hồ sơ đang khóa thì chưa lưu và chưa đóng: lần đọc sau khi mở khóa lưu bù.
      */
     public AgentSessionResponse snapshot(CurrentUser user, UUID id, AgentRunView run) {
         var session = sessionLogic.get(user.companyId(), id);
+        if (!session.isOpen() || !lockService.isUnlocked(user, session.getBidId())) {
+            return toResponse(session, run);
+        }
         for (var task : run.tasks()) {
             if (task.isApproved()) {
                 draftLogic.saveApproved(session.getCompanyId(), session.getBidId(), session.getId(), task.section(),
                         run.mode(), task.draft(), task.citations());
             }
         }
-        if (session.isOpen() && run.isFinished()) {
+        if (run.isFinished()) {
             session.close();
         }
         return toResponse(session, run);

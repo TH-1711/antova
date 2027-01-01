@@ -9,8 +9,10 @@ from uuid import UUID, uuid4
 
 from app.agents import sdk
 from app.agents.consult import ConsultTask
+from app.core.labels import Destination
 from app.embedding.store import IndexStore, MemoryIndex
 from app.llm.mock_llm import MockLlm
+from app.llm.outbound import prepare
 from app.mcp.gateway import McpGateway
 from app.mcp.law_server import LAWS_SERVER, law_server
 from app.mcp.server import local_client
@@ -61,6 +63,8 @@ class RecordingLlm(MockLlm):
         kind = next((name for task, name in KINDS.items() if isinstance(data, task)), "write")
         self.calls.append(kind)
         self.data.append(data)
+        # A paid model would refuse here what the gate refuses, so no agent may get stuck on it.
+        prepare(data, Destination.VNPT)
         self._before(kind, data)
         return super().ask(instructions, data, output)
 

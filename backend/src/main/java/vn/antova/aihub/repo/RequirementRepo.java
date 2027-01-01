@@ -18,6 +18,8 @@ public interface RequirementRepo extends BaseRepo<Requirement, UUID> {
 
     List<Requirement> findByExtractionIdInOrderByPageNumberAscNameAsc(Collection<UUID> extractionIds);
 
+    List<Requirement> findByIdIn(Collection<UUID> ids);
+
     /**
      * Đọc để sửa: khóa dòng tới khi commit, để hai lần lưu cùng lúc không ghi đè nhau.
      * Yêu cầu không có company_id, nên lọc qua lần trích chứa nó.

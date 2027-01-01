@@ -5,11 +5,14 @@ const frontend = { cwd: at('frontend') };
 const lint = { name: 'Frontend ESLint', command: () => nodeTool('eslint/bin/eslint.js', '.', '--cache', '--cache-location', 'node_modules/.cache/eslint'), options: frontend, warns: true };
 const types = { name: 'Frontend kiểu dữ liệu', command: () => nodeTool('typescript/bin/tsc', '--noEmit'), options: frontend };
 const rules = { name: 'Kích thước mã và golden ref', command: () => [process.execPath, at('scripts/check-rules.mjs')], warns: true };
+// Node tự mở rộng mẫu **, không cần shell.
+const scripts = { name: 'Script test', command: () => [process.execPath, '--test', 'scripts/**/*.test.mjs'] };
 const TASKS = {
   arch: [{ name: 'Backend ArchUnit', command: () => mavenCommand('-o', 'test', '-Dtest=ArchitectureTest'), java: true }],
   be: [{ name: 'Backend test', command: () => mavenCommand('-o', 'test'), java: true }],
   lint: [lint],
   rules: [rules],
+  scripts: [scripts],
   fe: [lint, types],
   ai: [{ name: 'FastAPI test', command: () => [python(), '-m', 'pytest', '-q'], options: { cwd: at('ai-service') } }],
   build: [
@@ -21,6 +24,11 @@ const TASKS = {
 
 const tasks = process.argv.slice(2).flatMap((name) => TASKS[name] ?? []);
 const env = tasks.some((t) => t.java) ? loadEnv() : process.env;
+// Biến môi trường đè application-test.yml: khóa nhập trong .env làm TenderImportTest nhận 401,
+// còn SPRING_DATASOURCE_* khiến test chạy thẳng vào database thật.
+for (const name of Object.keys(env)) {
+  if (/^(ANTOVA_IMPORT_KEY$|SPRING_DATASOURCE_)/i.test(name)) delete env[name];
+}
 const results = await Promise.all(tasks.map(async (t) => {
   const began = Date.now();
   const { code, output } = await run(t.command(), { ...t.options, env });

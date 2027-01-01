@@ -3,6 +3,7 @@ package vn.antova.riskradar.controller;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.DataResponse;
 import vn.antova.common.web.PageResponse;
+import vn.antova.riskradar.dto.LossCaseCount;
 import vn.antova.riskradar.dto.LossCaseRequest;
 import vn.antova.riskradar.dto.LossCaseResponse;
 import vn.antova.riskradar.service.LossCaseService;
@@ -39,6 +41,12 @@ public class LossCaseController {
             @RequestParam(defaultValue = "1") @Min(1) @Max(100_000) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int perPage) {
         return PageResponse.from(lossCaseService.list(CurrentUser.from(jwt), page, perPage));
+    }
+
+    /** Mỗi lĩnh vực một dòng, nên danh sách ngắn và không phân trang. */
+    @GetMapping("/counts")
+    public DataResponse<List<LossCaseCount>> counts(@AuthenticationPrincipal Jwt jwt) {
+        return new DataResponse<>(lossCaseService.counts(CurrentUser.from(jwt)));
     }
 
     @PostMapping

@@ -9,7 +9,6 @@
     <version>4.2.1</version>
     <relativePath/>
   </parent>
-
   <groupId>vn.antova</groupId>
   <artifactId>antova-backend</artifactId>
   <version>0.1.0</version>

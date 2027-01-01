@@ -99,7 +99,6 @@ class BidFlowTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.data.pageCount").value(0));
         saveDocument(token, "Trang một\\f \\fTrang ba")
                 .andExpect(jsonPath("$.data.pageCount").value(2));
-        extractRequirements(token);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<?>> pages = ArgumentCaptor.forClass(List.class);
@@ -117,10 +116,14 @@ class BidFlowTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.error.code").value("no_requirements"));
 
         extractRequirements(token);
-        when(aiClient.writeDraft(anyString(), any()))
+        when(aiClient.writeDraft(anyString(), any(), anyList()))
                 .thenReturn(new DraftResult(AiMode.API, "Nội dung", List.of(SOURCE)));
         var draft = start(bid + "/drafts", request, token);
         assertThat(waitForStatus(draft, token)).isEqualTo("DONE");
+        // Ca trượt đi kèm làm bài học, còn căn cứ vẫn chỉ là câu trong HSMT.
+        ArgumentCaptor<List<?>> lessons = ArgumentCaptor.captor();
+        Mockito.verify(aiClient).writeDraft(anyString(), any(), lessons.capture());
+        assertThat(lessons.getValue()).isNotEmpty();
         mvc.perform(json(patch(draft), "{\"approved\":true}").header("Authorization", token))
                 .andExpect(jsonPath("$.data.review").value("APPROVED"))
                 .andExpect(jsonPath("$.data.aiMode").value("API"))

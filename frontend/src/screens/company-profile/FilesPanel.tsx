@@ -3,14 +3,16 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { DataTable, type Column } from '@/components/DataTable';
+import { DownloadButton } from '@/components/DownloadButton';
 import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
 import { fileApi, type CapabilityFile } from '@/lib/capabilities';
 import { formatDateTime } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
-import { DownloadButton } from './DownloadButton';
+import { ExtractionPanel } from './ExtractionPanel';
 import { UploadForm } from './UploadForm';
+import { useExtraction } from './useExtraction';
 
 const decimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const formatSize = (bytes: number) =>
@@ -20,6 +22,7 @@ export function FilesPanel() {
   const { data, error, reload } = useQuery('files', fileApi.list);
   // Đổi key để xóa ô chọn file sau khi tải lên xong.
   const [uploads, setUploads] = useState(0);
+  const extraction = useExtraction();
 
   function uploaded() {
     setUploads((n) => n + 1);
@@ -41,13 +44,23 @@ export function FilesPanel() {
         {data?.length === 0 && (
           <EmptyState title="Chưa có file nào" description="Tải giấy tờ lên để làm minh chứng cho chỉ số." />
         )}
-        {data && data.length > 0 && <FileTable rows={data} onRemoved={reload} />}
+        {data && data.length > 0 && (
+          <FileTable rows={data} extracting={extraction.pending} onExtract={extraction.start} onRemoved={reload} />
+        )}
       </Panel>
+      {data && <ExtractionPanel extraction={extraction} files={data} />}
     </>
   );
 }
 
-function FileTable({ rows, onRemoved }: { rows: CapabilityFile[]; onRemoved: () => void }) {
+type TableProps = {
+  rows: CapabilityFile[];
+  extracting: boolean;
+  onExtract: (file: CapabilityFile) => void;
+  onRemoved: () => void;
+};
+
+function FileTable({ rows, extracting, onExtract, onRemoved }: TableProps) {
   const { pending, error, run } = useAction();
 
   async function remove(id: string) {
@@ -63,7 +76,12 @@ function FileTable({ rows, onRemoved }: { rows: CapabilityFile[]; onRemoved: () 
       header: 'Thao tác',
       cell: (f) => (
         <div className="flex flex-wrap items-start gap-2">
-          <DownloadButton id={f.id} fileName={f.fileName} label="Tải về" />
+          {f.contentType === 'application/pdf' && (
+            <Button aria-label={`Trích chỉ số từ ${f.fileName}`} disabled={extracting} onClick={() => onExtract(f)}>
+              Trích chỉ số
+            </Button>
+          )}
+          <DownloadButton fileName={f.fileName} label="Tải về" load={() => fileApi.content(f.id)} />
           <ConfirmButton
             label={`Xóa ${f.fileName}`}
             question={`Xóa “${f.fileName}”? Việc này không hoàn tác được.`}

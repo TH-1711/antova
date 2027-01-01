@@ -8,7 +8,7 @@ public enum DossierStage {
     PLANNING,
     DRAFTING,
     CHECKING,
-    // TODO: chưa có chức năng trình duyệt nên chưa hồ sơ nào đạt tới giai đoạn này.
+    /** Đủ bản nháp của mọi mục, đang chờ người duyệt. */
     AWAITING_APPROVAL,
     LOCKED
 }

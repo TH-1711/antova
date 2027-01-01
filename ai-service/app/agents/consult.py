@@ -6,10 +6,12 @@ The asker never reads the other department's data, only the answer. The asked ag
 
 import re
 from collections.abc import Mapping, Sequence
+from typing import Annotated, ClassVar
 
 from pydantic import Field
 
 from app.agents.agent import Agent
+from app.core.labels import Label, Purpose
 from app.drafts.schemas import MissingInfo
 from app.service.bid_price import mentions_bid_price
 from app.shared import ApiModel, Capability
@@ -23,8 +25,10 @@ _DIGITS = re.compile(r"\d+(?:[.,\s]\d+)*")
 class ConsultTask(ApiModel):
     """What the asked agent gets: the question of a colleague and its own data of that kind."""
 
-    kind: str
-    question: str
+    sent_for: ClassVar[Purpose | None] = Purpose.CONSULT
+
+    kind: Annotated[str, Label.COMPANY]
+    question: Annotated[str, Label.COMPANY]
     facts: list[Capability]
 
 

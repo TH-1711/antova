@@ -1,0 +1,39 @@
+# Luật gửi dữ liệu cho mô hình chạy bên ngoài (VNPT, Claude). Sửa ở đây, không sửa trong mã.
+# Mô hình chạy trong máy mình (LOCAL) nhận dữ liệu nguyên vẹn.
+#
+# Số định danh (email, điện thoại, căn cước, mã số thuế, số tài khoản...) luôn bị che, dù nhãn nào.
+# Từ vựng của phần đó nằm ở luật masking trong guardrail.yaml.
+
+# Mỗi nhãn xử lý thế nào:
+#   KEEP         gửi, chỉ che số định danh
+#   HIDE_PRICE   như KEEP, và che thêm giá dự thầu
+#   BLOCK_PRICE  có giá dự thầu thì không gửi gì cả, báo cho người dùng biết
+#   DROP         bỏ giá trị khỏi gói gửi
+labels:
+  PUBLIC: KEEP             # HSMT và những gì trích từ đó
+  COMPANY: HIDE_PRICE      # năng lực, ca trượt, bản nháp
+  FREE_TEXT: BLOCK_PRICE   # người dùng tự gõ: câu hỏi, ghi chú, dặn dò
+  SECRET: DROP
+
+# Loại năng lực có số tiền là bí mật. PRODUCT: số tiền là đơn giá hàng hóa.
+secret_amounts: [PRODUCT]
+
+# Mỗi việc được nhận loại năng lực nào. Loại không có trong danh sách thì bị bỏ khỏi gói gửi.
+needs:
+  EXTRACT: []
+  MODERATE: []
+  REWRITE_QUESTION: []
+  READ_COMPANY: []
+  # Agent điều phối chỉ thấy số lượng năng lực và trạng thái, không thấy năng lực.
+  PLAN: []
+  SUMMARIZE: []
+  ANSWER: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
+  REVIEW: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
+  SCAN_RISKS: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
+  # Phòng được hỏi chỉ nhận loại năng lực của câu hỏi, và code đã lọc loại đó trước khi tới đây.
+  CONSULT: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
+  # Bài soạn nhận đủ năm loại. Thiếu loại nào thì mô hình chép yêu cầu của HSMT thành điều công ty đã đạt.
+  DRAFT_COVER_LETTER: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
+  DRAFT_CAPABILITY: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
+  DRAFT_TECHNICAL: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
+  DRAFT_PERSONNEL: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
