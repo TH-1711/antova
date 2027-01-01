@@ -58,6 +58,15 @@ public class CapabilityFileLogic {
         return fileRepo.findByIdAndCompanyId(id, companyId).orElseThrow(CapabilityFileLogic::notFound);
     }
 
+    /** Phần đọc chữ chỉ nhận PDF, chưa đọc ảnh rời. */
+    public CapabilityFile getPdf(UUID companyId, UUID id) {
+        var file = get(companyId, id);
+        if (!file.getContentType().equals(EvidenceFileType.PDF.contentType())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "file_not_pdf", "Chỉ trích được chỉ số từ file PDF.");
+        }
+        return file;
+    }
+
     /** Mọi id phải là file của công ty này. */
     public void requireOwned(UUID companyId, Set<UUID> ids) {
         if (!ids.isEmpty() && fileRepo.countByCompanyIdAndIdIn(companyId, ids) != ids.size()) {

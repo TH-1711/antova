@@ -80,7 +80,30 @@ export type Fact = Omit<FactInput, 'value' | 'evidence'> & {
   confirmedAt: string | null;
 };
 
+/** Chỉ số AI đề xuất từ một file. Chưa lưu gì cho tới khi người dùng bấm lưu. */
+export type Proposal = {
+  field: string;
+  name: string;
+  value: number;
+  unit: string;
+  page: number;
+  quote: string;
+  /** Đọc từ trang scan, con số cần nhìn lại. */
+  scanned: boolean;
+};
+
+export type FileExtraction = {
+  aiMode: 'MOCK' | 'API';
+  facts: Proposal[];
+  /** Số đề xuất bị loại vì không khớp giấy tờ. */
+  dropped: number;
+  unreadPages: number[];
+};
+
 export const fileApi = {
+  /** Chỉ file PDF. Tốn tiền khi AI chạy thật, nên chỉ gọi khi người dùng bấm. */
+  extract: (id: string) =>
+    requestData<FileExtraction>(`/capabilities/files/${id}/extractions`, { method: 'POST' }),
   list: (signal: AbortSignal) => requestData<CapabilityFile[]>('/capabilities/files', { signal }),
   /** Form có đúng một trường "file". */
   upload: (form: FormData) => requestData<CapabilityFile>('/capabilities/files', { method: 'POST', body: form }),

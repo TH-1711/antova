@@ -35,6 +35,11 @@ public class CapabilityFileService {
         return new CapabilityFileContent(file.getFileName(), file.getContentType(), file.getContent());
     }
 
+    @Transactional(readOnly = true)
+    public byte[] pdfContent(CurrentUser user, UUID id) {
+        return fileLogic.getPdf(user.companyId(), id).getContent();
+    }
+
     public void delete(CurrentUser user, UUID id) {
         fileLogic.delete(user.companyId(), id);
     }

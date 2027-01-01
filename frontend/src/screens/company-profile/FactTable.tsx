@@ -5,16 +5,10 @@ import { DataTable, type Column } from '@/components/DataTable';
 import { DownloadButton } from '@/components/DownloadButton';
 import { Tag } from '@/components/Tag';
 import { capabilityApi, factApi, fileApi, metricOf, type Fact } from '@/lib/capabilities';
-import { formatDate, formatMoney, isPastDay } from '@/lib/format';
+import { formatDate, isPastDay } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
+import { formatValue } from './formatValue';
 
-const count = new Intl.NumberFormat('vi-VN');
-
-function formatValue({ value, unit }: Fact) {
-  if (value === null) return 'Chưa nhập';
-  if (unit === 'VND') return formatMoney(value);
-  return `${count.format(value)} ${unit ?? ''}`.trim();
-}
 
 function Status({ fact }: { fact: Fact }) {
   return (
@@ -55,7 +49,7 @@ const COLUMNS: Column<Fact>[] = [
       </>
     ),
   },
-  { key: 'value', header: 'Giá trị', align: 'right', cell: formatValue },
+  { key: 'value', header: 'Giá trị', align: 'right', cell: (f) => formatValue(f.value, f.unit) },
   { key: 'evidence', header: 'Minh chứng', cell: (f) => <EvidenceList fact={f} /> },
   { key: 'expires', header: 'Hiệu lực đến', cell: (f) => (f.expiresOn ? formatDate(f.expiresOn) : 'Không có hạn') },
   { key: 'status', header: 'Trạng thái', cell: (f) => <Status fact={f} /> },

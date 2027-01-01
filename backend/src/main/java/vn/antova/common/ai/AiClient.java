@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
@@ -115,6 +116,18 @@ public class AiClient {
 
     private record ErrorBody(Object detail) {}
 
+    /** Chữ của một trang PDF. scanned là trang đọc bằng nhận dạng chữ. */
+    public record PdfText(int page, String text, boolean scanned) {}
+
+    public record PdfUnread(int page) {}
+
+    public record PdfPages(List<PdfText> pages, List<PdfUnread> unreadPages) {}
+
+    public record ProposedFact(
+            String field, String name, BigDecimal value, String unit, int page, String quote, boolean scanned) {}
+
+    public record FactsResult(AiMode mode, List<ProposedFact> facts, int dropped) {}
+
     private final RestClient http;
 
     public AiClient(@Value("${antova.ai.base-url}") String baseUrl) {
@@ -176,9 +189,24 @@ public class AiClient {
                 ScoreTurnResult.class);
     }
 
+    /** Đọc chữ theo trang, gồm cả trang scan. Không gọi mô hình. */
+    public PdfPages readPdf(byte[] content) {
+        return send(http.post().uri("/v1/documents/pages").contentType(MediaType.APPLICATION_PDF).body(content),
+                PdfPages.class);
+    }
+
+    /** Chỉ số đề xuất từ một giấy tờ công ty. Người dùng duyệt rồi mới lưu. */
+    public FactsResult extractFacts(List<PdfText> pages) {
+        return post("/v1/company-facts", Map.of("pages", pages), FactsResult.class);
+    }
+
     private <T> T post(String path, Map<String, Object> body, Class<T> type) {
+        return send(http.post().uri(path).body(body), type);
+    }
+
+    private <T> T send(RestClient.RequestHeadersSpec<?> request, Class<T> type) {
         try {
-            var result = http.post().uri(path).body(body).retrieve().body(type);
+            var result = request.retrieve().body(type);
             if (result == null) {
                 throw new IllegalStateException("Dịch vụ AI trả về nội dung rỗng.");
             }
