@@ -11,12 +11,13 @@
     "dev": "node scripts/dev.mjs",
     "dev:all": "node scripts/dev.mjs --ai",
     "dev:local": "node scripts/dev.mjs --local",
-    "test": "node scripts/check.mjs be fe ai rules",
+    "test": "node scripts/check.mjs be fe ai scripts rules",
     "test:arch": "node scripts/check.mjs arch lint rules",
     "build": "node scripts/check.mjs build",
     "data:up": "docker compose --env-file .env -f data-pipeline/compose.yml up -d --build",
     "data:down": "docker compose --env-file .env -f data-pipeline/compose.yml down",
-    "data:test": "docker compose --env-file .env -f data-pipeline/compose.yml run --rm --no-deps test"
+    "data:test": "docker compose --env-file .env -f data-pipeline/compose.yml run --rm --no-deps test",
+    "seed:tenders": "node scripts/seed-tenders.mjs"
   },
   "dependencies": {
     "@neon/config": "^1.20.2",

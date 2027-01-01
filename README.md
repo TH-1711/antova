@@ -17,6 +17,8 @@ Mở http://127.0.0.1:9005 rồi đăng ký một tài khoản. Backend chạy t
 
 `npm run dev:local` dùng PostgreSQL trong Docker dù `.env` đang trỏ sang Neon. Cần cả AI thì chạy `npm run dev:local -- --ai`.
 
+`npm run seed:tenders` nạp gói thầu trong `data/raw` vào backend đang chạy, cần `ANTOVA_IMPORT_KEY` trong `.env`. Chạy lại chỉ cập nhật theo mã. Chỉ thêm `-- --local` khi backend đang chạy bằng `npm run dev:local`, vì lệnh này không biết backend nối database nào. Database ở máy khác thì phải thêm `-- --db-chung`.
+
 ## Hai chế độ AI
 
 | `ANTOVA_AI_MODE` | AI làm gì |
