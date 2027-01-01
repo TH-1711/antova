@@ -32,7 +32,8 @@ public class RiskScanJob {
             var result = aiClient.scanRisks(event.context(), event.drafts(), event.lossCases());
             var items = result.warnings().stream()
                     .map(w -> new WarningData(
-                            w.title(), w.detail(), w.severity(), w.lossCaseId(), w.page(), w.quote()))
+                            w.title(), w.detail(), w.severity(), w.lossCaseId(), w.page(), w.quote(),
+                            w.explanationJson()))
                     .toList();
             riskScanService.complete(event.scanId(), result.mode(), items);
         } catch (AiException e) {

@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.common.persistence.AiMode;
 import vn.antova.common.persistence.BidRunLogic;
+import vn.antova.common.persistence.Explanations;
 import vn.antova.common.web.ApiException;
 import vn.antova.riskradar.dto.WarningData;
 import vn.antova.riskradar.entity.LossCase;
@@ -61,7 +62,7 @@ public class RiskScanLogic extends BidRunLogic<RiskScan> {
         }
         warningRepo.saveAll(items.stream()
                 .map(w -> new RiskWarning(id, w.title(), w.detail(), RiskSeverity.valueOf(w.severity()),
-                        titles.get(w.lossCaseId()), w.page(), w.quote()))
+                        titles.get(w.lossCaseId()), w.page(), w.quote(), Explanations.fit(w.explanation(), id)))
                 .toList());
         scan.complete(mode);
     }

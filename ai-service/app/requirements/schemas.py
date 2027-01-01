@@ -51,3 +51,6 @@ class ExtractionResult(ApiModel):
     mode: Mode
     requirements: list[ExtractedRequirement]
     needs_review: list[Unproven] = []
+    # Kinds of requirement that nearly every tender has and that no part of this one gave. Only for a long HSMT.
+    # "Not found in what was read", never "the tender has none": a person looks before relying on it.
+    not_found: list[Metric] = []

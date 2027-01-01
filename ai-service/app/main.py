@@ -8,7 +8,12 @@ from app.answers.router import router as answers_router
 from app.clients.smart_reader import SmartReaderClient
 from app.config import database_url, load_settings, load_smart_reader_keys
 from app.drafts.router import router as drafts_router
+from app.embedding.embedder import HttpEmbedder
+from app.embedding.search import ClauseSearch
+from app.embedding.store import open_index
 from app.errors import AiError
+from app.indexes.router import router as indexes_router
+from app.knowledge.router import router as knowledge_router
 from app.llm.fallback import answering_model, claude_models, moderating_model, rewriting_model
 from app.repositories.llm_log_repository import open_llm_log
 from app.requirements.router import router as requirements_router
@@ -28,16 +33,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     keys = load_smart_reader_keys()
     reader = SmartReaderClient(keys) if keys else None
     app.state.llm, app.state.answerer, app.state.rewriter, app.state.smart_reader = llm, answerer, rewriter, reader
-    with open_llm_log(database_url()), open_run_service(llm, database_url(), moderator) as runs:
-        app.state.runs = runs
+    app.state.clause_search = settings.clause_search
+    embedder = HttpEmbedder(settings.embedder_url, settings.embedder_model) if settings.embedder_url else None
+    url = database_url()
+    with open_llm_log(url), open_run_service(llm, url, moderator) as runs, open_index(url) as index:
+        app.state.runs, app.state.index, app.state.knowledge = runs, index, ClauseSearch(index, embedder)
         yield
-    for client in (llm, answerer, rewriter, moderator, reader):
+    for client in (llm, answerer, rewriter, moderator, reader, embedder):
         if client:
             client.close()
 
 
 app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
-for router in (requirements_router, drafts_router, reviews_router, answers_router, risks_router, run_router, document_router, score_router):
+ROUTERS = (
+    requirements_router, drafts_router, reviews_router, answers_router, risks_router, run_router, document_router,
+    score_router, indexes_router, knowledge_router,
+)
+for router in ROUTERS:
     app.include_router(router)
 
 
