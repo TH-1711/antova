@@ -8,8 +8,9 @@ agent bỏ câu đúng để theo câu nghe thuyết phục.
 import re
 from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import Any, ClassVar
 
+from app.core.labels import Label, Purpose
 from app.shared import ApiModel, Capability
 
 Ask = Callable[[str, Any, type], Any]
@@ -79,6 +80,9 @@ Không nhường chỉ vì người khác ghi khác. Không giữ khi facts khô
 
 
 class DraftInput(ApiModel):
+    data_label: ClassVar[Label | None] = Label.COMPANY
+    sent_for: ClassVar[Purpose | None] = Purpose.REVIEW
+
     draft: str
 
 
@@ -94,6 +98,9 @@ class Claims(ApiModel):
 
 
 class FourDrafts(ApiModel):
+    data_label: ClassVar[Label | None] = Label.COMPANY
+    sent_for: ClassVar[Purpose | None] = Purpose.REVIEW
+
     legal: str
     people: str
     technical: str
@@ -111,6 +118,9 @@ class Conflicts(ApiModel):
 
 
 class DefendInput(ApiModel):
+    data_label: ClassVar[Label | None] = Label.COMPANY
+    sent_for: ClassVar[Purpose | None] = Purpose.REVIEW
+
     facts: list[Capability]
 
 

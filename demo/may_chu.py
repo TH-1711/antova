@@ -254,6 +254,10 @@ def stream(work: Callable[[Emit], None]) -> StreamingResponse:
             work(lambda kind, **data: events.put({"kind": kind, **data}))
         except (AiError, RunError, OSError, RuntimeError) as error:
             events.put({"kind": "error", "text": str(error)})
+        except Exception:
+            # Lỗi trong mã cũng phải hiện ra, nếu không trang dừng giữa chừng mà không ai biết vì sao.
+            LOG.exception("Bước demo dừng vì lỗi chưa lường trước")
+            events.put({"kind": "error", "text": "Bước này dừng vì lỗi trong mã. Xem cửa sổ đang chạy demo."})
         finally:
             events.put(None)
 
