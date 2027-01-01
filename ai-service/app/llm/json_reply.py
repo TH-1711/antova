@@ -10,7 +10,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.errors import ModelError
 from app.llm.client import GUARD
-from app.llm.masking import mask
+from app.service import egress
 
 LOG = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ def ask_for_json(
     send nhận lời dặn và dữ liệu đã che, trả về chữ của mô hình.
     """
     system = f"{GUARD}\n\n{instructions}\n\n{describe(output)}"
-    message = mask(data.model_dump_json(by_alias=True))
+    message = egress.outbound(data)
     try:
         return parse(send(system, message), output)
     except BadReply as error:

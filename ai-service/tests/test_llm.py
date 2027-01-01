@@ -25,7 +25,7 @@ class ExtractionOutput(ApiModel):
 
 
 def llm(handler) -> ClaudeLlm:
-    return ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), httpx.MockTransport(handler))
+    return ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), httpx.MockTransport(handler))
 
 
 def reply(stop_reason: str, text: str = '{"requirements": []}') -> httpx.Response:
@@ -104,7 +104,7 @@ def test_each_call_is_measured_without_content() -> None:
     body = {"stop_reason": "end_turn", "model": "claude-x", "usage": {"input_tokens": 120, "output_tokens": 8},
             "content": [{"type": "text", "text": '{"requirements": []}'}]}
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json=body))
-    ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), transport, on_call=calls.append).ask(
+    ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), transport, on_call=calls.append).ask(
         "Trích", DATA, ExtractionOutput)
     assert (calls[0].model, calls[0].input_tokens, calls[0].output_tokens) == ("claude-x", 120, 8)
 

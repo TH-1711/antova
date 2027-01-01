@@ -42,6 +42,8 @@ class Settings:
     mode: str
     model: str = DEFAULT_MODEL
     api_key: str = field(default="", repr=False)
+    # Off: nothing is sent to a model hosted abroad (Claude). See app/service/egress.py.
+    foreign_model: bool = False
     # Tried in this order when the main model fails or is too slow. Empty: only the main model runs.
     fallback_models: tuple[str, ...] = ()
     # Rewrites a question in tender terms before TovaBot looks for pages. Small, because it runs for every question.
@@ -80,6 +82,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         mode=env.get("ANTOVA_AI_MODE", "").strip().lower() or "mock",
         model=env.get("ANTOVA_LLM_MODEL", "").strip() or DEFAULT_MODEL,
         api_key=env.get("ANTOVA_LLM_API_KEY", "").strip(),
+        foreign_model=env.get("ANTOVA_LLM_FOREIGN", "").strip().lower() == "on",
         fallback_models=tuple(
             name.strip() for name in env.get("ANTOVA_LLM_FALLBACK_MODELS", "").split(",") if name.strip()
         ),
