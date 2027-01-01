@@ -14,6 +14,7 @@ import vn.antova.aihub.dto.DocumentPageResponse;
 import vn.antova.aihub.dto.DocumentRequest;
 import vn.antova.aihub.dto.DocumentResponse;
 import vn.antova.aihub.service.DocumentService;
+import vn.antova.aihub.service.ExtractionService;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.DataResponse;
 
@@ -23,9 +24,11 @@ import vn.antova.common.web.DataResponse;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final ExtractionService extractionService;
 
-    public DocumentController(DocumentService documentService) {
+    public DocumentController(DocumentService documentService, ExtractionService extractionService) {
         this.documentService = documentService;
+        this.extractionService = extractionService;
     }
 
     @GetMapping
@@ -44,6 +47,10 @@ public class DocumentController {
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID tenderId,
             @Valid @RequestBody DocumentRequest request) {
-        return new DataResponse<>(documentService.replace(CurrentUser.from(jwt), tenderId, request.content()));
+        var user = CurrentUser.from(jwt);
+        var saved = documentService.replace(user, tenderId, request.content());
+        // Hai transaction riêng: HSMT đã lưu thì job trích mới đọc đúng bản này.
+        extractionService.requestAfterSave(user, tenderId);
+        return new DataResponse<>(saved);
     }
 }

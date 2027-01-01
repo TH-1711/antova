@@ -3,7 +3,7 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
-import { capabilityApi, type Capability } from '@/lib/capabilities';
+import { capabilityApi, factApi, type Capability, type CapabilityKind } from '@/lib/capabilities';
 import { useQuery } from '@/lib/useQuery';
 import { CapabilityForm } from './CapabilityForm';
 import { CapabilityTable } from './CapabilityTable';
@@ -12,13 +12,21 @@ import type { KindInfo } from './kinds';
 /** Mục đang mở trong form: một mục có sẵn, mục mới, hoặc không có. */
 type Editing = Capability | 'new' | null;
 
-export function CapabilitiesPanel({ kind }: { kind: KindInfo }) {
+/** Chỉ số chấm cũng là mục năng lực nhưng sửa ở mục riêng: form này không biết đơn vị và minh chứng. */
+async function loadItems(kind: CapabilityKind, signal: AbortSignal) {
+  const [items, facts] = await Promise.all([capabilityApi.list(kind, signal), factApi.list(signal)]);
+  const factIds = new Set(facts.map((f) => f.id));
+  return items.filter((item) => !factIds.has(item.id));
+}
+
+export function CapabilitiesPanel({ kind, onChanged }: { kind: KindInfo; onChanged: () => void }) {
   const [editing, setEditing] = useState<Editing>(null);
-  const { data, error, reload } = useQuery(kind.value, (signal) => capabilityApi.list(kind.value, signal));
+  const { data, error, reload } = useQuery(kind.value, (signal) => loadItems(kind.value, signal));
 
   function finish() {
     setEditing(null);
     reload();
+    onChanged();
   }
 
   return (

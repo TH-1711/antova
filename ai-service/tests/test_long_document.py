@@ -63,7 +63,7 @@ def test_every_section_is_read_and_fields_for_scoring_are_added(client: TestClie
     llm = SectionLlm()
     body = extract(client, llm).json()
     assert sorted(llm.first) == [1, 2, 3]
-    assert set(body) == {"mode", "requirements", "needsReview"}
+    assert set(body) == {"mode", "requirements", "needsReview", "notFound"}
     first = body["requirements"][0]
     assert (first["condition"], first["severity"], first["page"]) == (">= 10 tháng", "Gây loại", 1)
     assert (first["group"], first["metric"], first["op"], first["value"]) == ("bao_hanh", "warranty_period", ">=", 10)
@@ -83,6 +83,9 @@ def test_wrong_threshold_with_a_real_quote_asks_the_user_to_read_again(client: T
     assert doubtful["severity"] == "Cần làm rõ"
     assert doubtful["condition"].startswith("Cần đọc lại trang gốc")
     assert "value" not in doubtful
+    assert doubtful["guardPassed"] is False
+    assert "99" in doubtful["guardReason"]
+    assert [r["guardPassed"] for r in body["requirements"]] == [True, False, True]
 
 
 def test_one_broken_section_fails_the_whole_run(client: TestClient) -> None:
@@ -125,3 +128,18 @@ def test_numbers_are_written_in_full(value: float, text: str) -> None:
 def test_quote_across_blank_lines_is_found() -> None:
     evidence = Evidence([Page(page=63, text="03\n\nNHÂN VIÊN\n \nKỸ THUẬT")])
     assert evidence.problem(63, "03\n\nNHÂN VIÊN KỸ THUẬT") is None
+
+
+def test_the_checklist_names_the_kinds_no_part_of_the_tender_gave(client: TestClient) -> None:
+    revenue = {"name": "Doanh thu", "group": "tai_chinh", "metric": "avg_revenue", "value": 1_900_000_000,
+               "unit": "VND", "quote": "Bảo hành tối thiểu 10 tháng"}
+    made_up = {"metric": "bid_validity", "group": "hop_le", "quote": "Hiệu lực tối thiểu 90 ngày"}
+
+    body = extract(client, SectionLlm(changes={1: revenue, 2: made_up})).json()
+
+    # Revenue was read. Validity was read too, though its quote is made up: it waits for a person, it is not missing.
+    assert "avg_revenue" not in body["notFound"] and "bid_validity" not in body["notFound"]
+    assert body["notFound"][:3] == ["net_worth", "tax_compliance", "defaulted_contracts"]
+    assert "bid_security_value" in body["notFound"]
+    # Warranty is not a kind every tender states once, so it is never on the checklist.
+    assert "warranty_period" not in body["notFound"] and "other" not in body["notFound"]

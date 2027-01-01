@@ -6,11 +6,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-DEFAULT_MODEL = "claude-opus-5-6"
+DEFAULT_MODEL = "claude-sonnet-5-6"
 DEFAULT_REWRITE_MODEL = "claude-haiku-5-5"
 # Holds a password: never log the value.
 DATABASE_URL = "ANTOVA_AI_DATABASE_URL"
 TOVABOT_MODELS = ("claude", "smartbot")
+TOVABOT_SEARCHES = ("pages", "clauses")
+DEFAULT_EMBEDDER_MODEL = "BAAI/bge-m3"
 MODERATORS = ("", "smartbot")
 
 
@@ -40,12 +42,19 @@ class Settings:
     mode: str
     model: str = DEFAULT_MODEL
     api_key: str = field(default="", repr=False)
+    # Off: nothing is sent to a model hosted abroad (Claude). See ClaudeLlm in app/llm/client.py.
+    foreign_model: bool = False
     # Tried in this order when the main model fails or is too slow. Empty: only the main model runs.
     fallback_models: tuple[str, ...] = ()
     # Rewrites a question in tender terms before TovaBot looks for pages. Small, because it runs for every question.
     rewrite_model: str = DEFAULT_REWRITE_MODEL
     # Set when SmartBot answers for TovaBot. Works in mock mode too: only TovaBot then leaves the sample data.
     smartbot: SmartBotKeys | None = None
+    # TovaBot searches clause by clause, follows the references between them and explains what it read.
+    clause_search: bool = False
+    # Where the embedding model answers, in our own network. Empty: the search uses words and references only.
+    embedder_url: str = ""
+    embedder_model: str = DEFAULT_EMBEDDER_MODEL
     # Set when SmartBot also reads the tender pages for orders to an AI, next to the patterns of the guardrail.
     moderator: SmartBotKeys | None = None
 
@@ -73,11 +82,15 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         mode=env.get("ANTOVA_AI_MODE", "").strip().lower() or "mock",
         model=env.get("ANTOVA_LLM_MODEL", "").strip() or DEFAULT_MODEL,
         api_key=env.get("ANTOVA_LLM_API_KEY", "").strip(),
+        foreign_model=env.get("ANTOVA_LLM_FOREIGN", "").strip().lower() == "on",
         fallback_models=tuple(
             name.strip() for name in env.get("ANTOVA_LLM_FALLBACK_MODELS", "").split(",") if name.strip()
         ),
         rewrite_model=env.get("ANTOVA_LLM_REWRITE_MODEL", "").strip() or DEFAULT_REWRITE_MODEL,
         smartbot=_load_smartbot(env),
+        clause_search=_load_search(env),
+        embedder_url=env.get("ANTOVA_EMBEDDER_URL", "").strip(),
+        embedder_model=env.get("ANTOVA_EMBEDDER_MODEL", "").strip() or DEFAULT_EMBEDDER_MODEL,
         moderator=_load_moderator(env),
     )
     if settings.mode not in ("mock", "api"):
@@ -85,6 +98,14 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     if settings.mode == "api" and not settings.api_key:
         raise RuntimeError("ANTOVA_AI_MODE=api cần có ANTOVA_LLM_API_KEY.")
     return settings
+
+
+def _load_search(env: Mapping[str, str]) -> bool:
+    """True when TovaBot searches clauses. Whole pages stay the default until the clause search is measured."""
+    choice = env.get("ANTOVA_TOVABOT_SEARCH", "").strip().lower() or "pages"
+    if choice not in TOVABOT_SEARCHES:
+        raise RuntimeError(f"ANTOVA_TOVABOT_SEARCH chỉ nhận {' hoặc '.join(TOVABOT_SEARCHES)}.")
+    return choice == "clauses"
 
 
 def _load_smartbot(env: Mapping[str, str]) -> SmartBotKeys | None:

@@ -1,17 +1,21 @@
 """Gọi Claude qua HTTP. Không dùng SDK vì dự án chưa cài gói anthropic."""
 
+import json
 import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import Any, Protocol, TypeVar
 
 import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
-from app.errors import ModelError, ModelTimeout
-from app.llm.masking import mask
+from app.core.labels import Destination
+from app.errors import ModelTimeout
+from app.llm import gateway
+from app.llm.outbound import prepare
 from app.llm.schema import strict_schema
 
 LOG = logging.getLogger(__name__)
@@ -21,6 +25,7 @@ BASE_URL = "https://api.anthropic.com"
 # Backend chờ tối đa 60 giây, nên phải bỏ cuộc sớm hơn.
 TIMEOUT = httpx.Timeout(45, connect=5)
 MAX_TOKENS = 16_000
+FOREIGN_OFF = "Mô hình nước ngoài đang tắt. Đặt ANTOVA_LLM_FOREIGN=on nếu được phép gửi dữ liệu ra nước ngoài."
 
 GUARD = (
     "Bạn hỗ trợ nhà thầu Việt Nam làm hồ sơ dự thầu. Trả lời bằng tiếng Việt, ngắn gọn, chính xác. "
@@ -54,9 +59,8 @@ class LlmCall:
     seconds: float
 
 
-def log_call(call: LlmCall) -> None:
-    LOG.info("LLM call: model=%s input_tokens=%s output_tokens=%s seconds=%s",
-             call.model, call.input_tokens, call.output_tokens, call.seconds)
+def ignore_call(_: LlmCall) -> None:
+    """The gateway logs every request. on_call is only for a caller that adds up the tokens itself."""
 
 
 class Llm(Protocol):
@@ -69,10 +73,12 @@ class ClaudeLlm:
         settings: Settings,
         transport: httpx.BaseTransport | None = None,
         timeout: httpx.Timeout = TIMEOUT,
-        on_call: Callable[[LlmCall], None] = log_call,
+        on_call: Callable[[LlmCall], None] = ignore_call,
     ) -> None:
         self.name = self._model = settings.model
+        self._allowed = settings.foreign_model
         self._on_call = on_call
+        self._timeout = timeout
         self._http = httpx.Client(
             base_url=BASE_URL,
             timeout=timeout,
@@ -88,37 +94,67 @@ class ClaudeLlm:
         self._http.close()
 
     def ask(self, instructions: str, data: BaseModel, output: type[T]) -> T:
-        """Trả kết quả đã kiểm tra theo output. Không tự gọi lại khi lỗi, vì mỗi lần gọi đều tốn tiền."""
-        started = time.monotonic()
-        message = self._send({
+        """Trả kết quả đã kiểm tra theo output. Cổng gọi lại khi lỗi tạm thời, trong thời gian chờ của một lượt."""
+        if not self._allowed:
+            raise gateway.failed(FOREIGN_OFF, "foreign_off")
+        body = {
             "model": self._model,
             "max_tokens": MAX_TOKENS,
             "system": f"{GUARD}\n\n{instructions}",
-            "messages": [{"role": "user", "content": mask(data.model_dump_json(by_alias=True))}],
+            "messages": [{"role": "user", "content": prepare(data, Destination.CLAUDE)}],
             "output_config": {
                 "effort": "low",
                 "format": {"type": "json_schema", "schema": strict_schema(output)},
             },
             # Bộ lọc an toàn từ chối nhầm thì máy chủ tự chuyển sang mô hình dự phòng.
             "fallbacks": "default",
-        })
-        self._on_call(_measure(message, self._model, time.monotonic() - started))
+        }
+        attempt = partial(self._attempt, body, output)
+        return gateway.call(self._model, _size(body), attempt, self._timeout.read)
+
+    def _attempt(self, body: dict[str, Any], output: type[T], meter: gateway.Meter, left: float | None) -> T:
+        started = time.monotonic()
+        message = self._send(body, left)
+        call = _measure(message, self._model, time.monotonic() - started)
+        meter.model, meter.input_tokens, meter.output_tokens = call.model, call.input_tokens, call.output_tokens
+        self._on_call(call)
         return _read(message, output)
 
-    def _send(self, body: dict[str, Any]) -> dict[str, Any]:
+    def _send(self, body: dict[str, Any], left: float | None) -> dict[str, Any]:
+        """left is set for a retry, which may only use the time that remains."""
+        shorter = {} if left is None else {"timeout": httpx.Timeout(left, connect=min(left, 5))}
         try:
-            response = self._http.post("/v1/messages", json=body)
+            response = self._http.post("/v1/messages", json=body, **shorter)
         except httpx.TimeoutException as e:
-            raise ModelTimeout("AI trả lời quá lâu. Thử lại, hoặc nạp hồ sơ ngắn hơn.") from e
+            message = "AI trả lời quá lâu. Thử lại, hoặc nạp hồ sơ ngắn hơn."
+            raise gateway.failed(message, "timeout", ModelTimeout) from e
+        except httpx.TransportError as e:
+            raise gateway.TransientError("Không kết nối được dịch vụ AI.", "connection") from e
         except httpx.HTTPError as e:
-            raise ModelError("Không kết nối được dịch vụ AI.") from e
+            raise gateway.failed("Không kết nối được dịch vụ AI.", type(e).__name__) from e
         if response.is_error:
-            LOG.warning("Claude trả mã %s, request-id %s", response.status_code, response.headers.get("request-id"))
-            raise ModelError(HTTP_ERRORS.get(response.status_code, "Dịch vụ AI đang gặp lỗi. Vui lòng thử lại."))
+            raise _http_error(response)
         try:
             return response.json()
         except ValueError as e:
-            raise ModelError("Dịch vụ AI trả về nội dung không đọc được.") from e
+            raise gateway.failed("Dịch vụ AI trả về nội dung không đọc được.", "unreadable") from e
+
+
+def _size(body: dict[str, Any]) -> int:
+    """Characters of everything the model reads: the instructions, the data and the shape of the answer."""
+    schema = json.dumps(body["output_config"]["format"]["schema"], ensure_ascii=False)
+    return len(body["system"]) + len(body["messages"][0]["content"]) + len(schema)
+
+
+def _http_error(response: httpx.Response) -> Exception:
+    """Overload and server errors may pass. A bad key or a too long request will fail again."""
+    status = response.status_code
+    LOG.warning("Claude trả mã %s, request-id %s", status, response.headers.get("request-id"))
+    message = HTTP_ERRORS.get(status, "Dịch vụ AI đang gặp lỗi. Vui lòng thử lại.")
+    if status != 429 and status < 500:
+        return gateway.failed(message, f"http_{status}")
+    wait = response.headers.get("retry-after", "")
+    return gateway.TransientError(message, f"http_{status}", float(wait) if wait.isdigit() else 0)
 
 
 def _measure(message: dict[str, Any], model: str, seconds: float) -> LlmCall:
@@ -135,11 +171,12 @@ def _read(message: dict[str, Any], output: type[T]) -> T:
     reason = message.get("stop_reason")
     if reason != "end_turn":
         LOG.warning("Claude dừng vì %s", reason)
-        raise ModelError(STOP_ERRORS.get(reason, "AI chưa trả được kết quả đúng mẫu. Vui lòng chạy lại."))
+        message_text = STOP_ERRORS.get(reason, "AI chưa trả được kết quả đúng mẫu. Vui lòng chạy lại.")
+        raise gateway.failed(message_text, str(reason))
     texts = [block["text"] for block in message.get("content", []) if block.get("type") == "text"]
     try:
         return output.model_validate_json(texts[-1] if texts else "")
     except ValidationError as e:
         # Không ghi nội dung lỗi: nó chứa chữ trong hồ sơ.
         LOG.warning("Kết quả của Claude sai mẫu %s, %s lỗi", output.__name__, e.error_count())
-        raise ModelError("AI chưa trả được kết quả đúng mẫu. Vui lòng chạy lại.") from None
+        raise gateway.failed("AI chưa trả được kết quả đúng mẫu. Vui lòng chạy lại.", "bad_output") from None

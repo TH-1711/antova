@@ -1,4 +1,4 @@
-import { getSession, signOut, type Session } from '@/lib/session';
+import { getSession, signOut, type Session, type User } from '@/lib/session';
 
 export type Page<T> = {
   data: T[];
@@ -16,6 +16,9 @@ export type Tender = {
   closingAt: string;
 };
 
+/** inviteCode chỉ có với ADMIN. */
+export type Me = User & { inviteCode: string | null };
+
 export type Requirement = {
   id: string;
   name: string;
@@ -28,6 +31,9 @@ export type Requirement = {
   /** Giá trị AI trích ban đầu, null khi chưa sửa. */
   originalName: string | null;
   originalCondition: string | null;
+  /** false: câu trích hoặc ngưỡng chưa được chứng minh. Giữ false cả khi người dùng đã sửa và xác nhận. */
+  guardPassed: boolean;
+  guardReason: string | null;
 };
 
 /** Phần chung của mọi lần chạy AI. aiMode là MOCK khi kết quả chỉ là dữ liệu mẫu. */
@@ -39,9 +45,17 @@ export type AiRun = {
   createdAt: string;
 };
 
+export type ExtractionStep = 'QUEUED' | 'READING' | 'SAVING' | 'DONE' | 'FAILED';
+
+export type DocumentChange = { label: string; page: number; status: 'ADDED' | 'CHANGED' | 'REMOVED' };
+
 export type Extraction = AiRun & {
   tenderId: string;
   requirements: Requirement[];
+  step: ExtractionStep;
+  percent: number;
+  /** Mục HSMT khác bản trích trước. null khi lần này đọc cả HSMT. */
+  changes: DocumentChange[] | null;
 };
 
 /** Màn hình chỉ dùng lần trích xong mới nhất. Danh sách xếp mới nhất trước. */
@@ -71,7 +85,8 @@ type ErrorBody = {
 
 function headersFor(body: unknown, token?: string): Record<string, string> {
   return {
-    ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    // FormData để trình duyệt tự đặt Content-Type kèm boundary.
+    ...(body === undefined || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
@@ -82,7 +97,7 @@ async function send(path: string, { method = 'GET', body, signal }: Options, tok
       method,
       signal,
       headers: headersFor(body, token),
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch (e) {
     if (signal?.aborted) throw e;
@@ -100,17 +115,26 @@ async function toApiError(response: Response): Promise<ApiError> {
   );
 }
 
-/** Dùng trong lib/ để khai báo từng nhóm API. Screen gọi qua các hàm đã khai báo, không gọi thẳng. */
-export async function request<T>(path: string, options: Options = {}): Promise<T> {
+/** Trả response thành công, lỗi thì ném ApiError. */
+async function respond(path: string, options: Options): Promise<Response> {
   const token = getSession()?.token;
   const response = await send(path, options, token);
-  if (response.status === 204) return undefined as T;
-  if (response.ok) return (await response.json()) as T;
+  if (response.ok) return response;
 
   const error = await toApiError(response);
   if (response.status === 401 && token) signOut();
   throw error;
 }
+
+/** Dùng trong lib/ để khai báo từng nhóm API. Screen gọi qua các hàm đã khai báo, không gọi thẳng. */
+export async function request<T>(path: string, options: Options = {}): Promise<T> {
+  const response = await respond(path, options);
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+/** Nội dung nhị phân, dùng để tải file về. */
+export const requestBlob = (path: string) => respond(path, {}).then((r) => r.blob());
 
 type Data<T> = { data: T };
 
@@ -121,11 +145,16 @@ export const requestData = <T>(path: string, options?: Options) =>
 export const api = {
   login: (body: { email: string; password: string }) =>
     request<Data<Session>>('/auth/login', { method: 'POST', body }).then((r) => r.data),
-  register: (body: { fullName: string; email: string; password: string; companyName: string }) =>
+  register: (body: { fullName: string; email: string; password: string; companyName: string; inviteCode: string }) =>
     request<Data<Session>>('/auth/register', { method: 'POST', body }).then((r) => r.data),
-  tenders: (query: { q: string; category: string; page: number }, signal: AbortSignal) =>
+  me: (signal: AbortSignal) => requestData<Me>('/auth/me', { signal }),
+  tenders: (
+    { q, category, page, perPage = 20 }: { q: string; category: string; page: number; perPage?: number },
+    signal: AbortSignal,
+  ) =>
     request<Page<Tender>>(
-      '/tenders?' + new URLSearchParams({ ...query, page: String(query.page) }).toString(),
+      '/tenders?' +
+        new URLSearchParams({ q, category, page: String(page), perPage: String(perPage) }).toString(),
       { signal },
     ),
   tender: (id: string, signal: AbortSignal) =>

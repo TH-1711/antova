@@ -13,6 +13,7 @@ MAX_CONTENT = 20_000
 
 def draft(request: DraftRequest) -> DraftResult:
     """GIẢ LẬP: ghép dữ liệu đầu vào vào một khung cố định, không gọi mô hình."""
+    # TODO(REL-01): bản giả lập bỏ qua loss_cases, vì ghép bài học vào nội dung sẽ lọt vào hồ sơ nộp đi.
     used = request.context.requirements[:5]
     return DraftResult(mode="MOCK", content=_content(request, used), citations=_cite(used))
 

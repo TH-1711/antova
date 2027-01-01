@@ -8,5 +8,6 @@
   "INSTRUCTION_IN_DOCUMENT": "Trang {page} có câu giống lệnh dành cho AI. Hãy đọc lại trang này.",
   "INPUT_TOO_LONG": "Dữ liệu gửi đi quá dài: {detail} ký tự",
   "REVIEWER_NOTE": "{detail}",
+  "PRICE_IN_TEXT": "Nội dung bạn nhập có giá dự thầu của công ty nên chưa được gửi cho AI. Bỏ con số đó rồi thử lại.",
   "MODEL_TOO_SLOW": "AI trả lời quá lâu. Vui lòng chạy lại."
 }

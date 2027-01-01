@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -27,11 +28,19 @@ import vn.antova.common.web.ApiException;
 @Transactional(propagation = Propagation.MANDATORY)
 public class DraftLogic extends BidRunLogic<Draft> {
 
+    private final DraftRepo draftRepo;
     private final CitationRepo citationRepo;
 
     public DraftLogic(DraftRepo draftRepo, CitationRepo citationRepo) {
         super(draftRepo);
+        this.draftRepo = draftRepo;
         this.citationRepo = citationRepo;
+    }
+
+    /** Bản đã soạn xong mới nhất của một mục. */
+    public Optional<Draft> latestDone(UUID companyId, UUID bidId, DraftKind kind) {
+        return draftRepo.findFirstByCompanyIdAndBidIdAndKindAndStatusOrderByCreatedAtDescIdDesc(
+                companyId, bidId, kind, RunStatus.DONE);
     }
 
     /** Bản nháp nào cũng phải dẫn về yêu cầu của HSMT, nên chưa trích yêu cầu thì chưa soạn được. */

@@ -7,6 +7,7 @@ Trợ lý AI cho nhà thầu nhỏ và vừa: tìm gói thầu, đọc HSMT, so�
 | `backend/` | Spring Boot 4.2, Java 21. Backend chính: tài khoản, nghiệp vụ, database |
 | `frontend/` | React 19, Vite, TypeScript, Tailwind 4. Chia theo screen |
 | `ai-service/` | FastAPI nội bộ: ETL, pipeline, trích yêu cầu, embedding, LLM |
+| `data-pipeline/` | Cron và Python: lấy gói thầu và tin tức mỗi ngày. Lịch nằm trong `vercel.json`, gửi gói thầu qua API của backend |
 | `golden/` | Golden ref: mẫu chuẩn theo bốn cấp |
 | `scripts/` | Các lệnh `npm run` ở thư mục gốc |
 
@@ -42,7 +43,7 @@ Chỉ commit khi người dùng yêu cầu.
 
 1. Backend đi đúng `controller → service → logic → repo`. Service, logic và repo đều có `@Transactional`.
 2. Chỉ Spring Boot ghi bảng nghiệp vụ. FastAPI chỉ được ghi schema `ai`.
-3. Chỉ lớp `job` gọi FastAPI, và luôn ngoài transaction.
+3. Chỉ lớp `controller` hoặc `job` gọi FastAPI, và luôn ngoài transaction. Frontend chỉ gọi Spring Boot.
 4. Dữ liệu riêng của công ty phải có `company_id`, lấy từ token, không lấy từ request.
 5. Frontend chia theo screen. Phần dùng từ hai screen trở lên nằm trong `components/`.
 6. Chỉ dùng mẫu và token có trong repo này, không đọc hay chép từ thư mục bên ngoài.

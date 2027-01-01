@@ -1,9 +1,11 @@
 """Turns a question in everyday words into the terms that a Vietnamese tender document uses."""
 
 import logging
+from typing import Annotated, ClassVar
 
 from pydantic import Field
 
+from app.core.labels import Label, Purpose
 from app.errors import AiError
 from app.llm.client import Llm
 from app.shared import ApiModel
@@ -18,7 +20,9 @@ INSTRUCTIONS = (
 
 
 class Question(ApiModel):
-    question: str
+    sent_for: ClassVar[Purpose | None] = Purpose.REWRITE_QUESTION
+
+    question: Annotated[str, Label.FREE_TEXT]
 
 
 class SearchTerms(ApiModel):

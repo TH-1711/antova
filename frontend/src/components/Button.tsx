@@ -1,13 +1,13 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 const STYLES = {
-  primary: 'bg-primary text-surface hover:bg-navy',
+  primary: 'bg-navy text-surface hover:bg-primary',
   secondary: 'border border-control bg-surface text-ink hover:border-primary',
 };
 
 /** Dáng nút, dùng chung cho Button và LinkButton. */
 export const buttonClass = (variant: keyof typeof STYLES) =>
-  `rounded-control inline-flex min-h-11 items-center justify-center gap-2 px-4 font-semibold transition-colors ${STYLES[variant]}`;
+  `rounded-control inline-flex min-h-10 items-center justify-center gap-2 px-4 font-semibold transition-colors ${STYLES[variant]}`;
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Mỗi vùng màn hình chỉ có một nút primary. */

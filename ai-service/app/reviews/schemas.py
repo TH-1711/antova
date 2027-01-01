@@ -1,7 +1,8 @@
-from typing import Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field
 
+from app.core.labels import Label, Purpose
 from app.shared import ApiModel, BidContext, Citation, DraftKind, IssueLevel, LossCase, Mode
 
 MAX_TEXT = 1000
@@ -28,9 +29,11 @@ class ReviewRequest(ApiModel):
 class ReviewTask(ApiModel):
     """Dữ liệu gửi mô hình. Không gửi lại câu trích, vì code đã đối chiếu xong."""
 
+    sent_for: ClassVar[Purpose | None] = Purpose.REVIEW
+
     kind: DraftKind
     context: BidContext
-    draft: str
+    draft: Annotated[str, Label.COMPANY]
     loss_cases: list[ReviewLossCase]
 
 

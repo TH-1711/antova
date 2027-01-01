@@ -59,17 +59,27 @@ def split_plain(title: str, pages: list[Page], max_chars: int = MAX_CHARS) -> li
     return [Section("", title, part) for part in _parts(lines, max_chars) if part]
 
 
+def chapter_heading(line: str) -> tuple[str, str] | None:
+    """Roman number and title of a real chapter heading. Real ones are all caps, contents lines and references are not."""
+    match = _CHAPTER.match(line)
+    return (match[1], match[2]) if match and match[2].isupper() else None
+
+
+def is_item_heading(line: str) -> bool:
+    """True for a heading such as "Mục 2. Tiêu chuẩn đánh giá"."""
+    return bool(_ITEM.match(line))
+
+
 def _blocks(pages: list[Page]) -> list[_Block]:
     blocks = [_Block("", "")]
     for page in pages:
         for line in page.text.split("\n"):
-            chapter, part = _CHAPTER.match(line), _PART.match(line)
-            # Tiêu đề thật viết hoa toàn bộ. Dòng trong mục lục và dòng dẫn chiếu thì không.
-            if chapter and chapter[2].isupper():
-                blocks.append(_Block(chapter[1], chapter[2]))
+            chapter, part = chapter_heading(line), _PART.match(line)
+            if chapter:
+                blocks.append(_Block(*chapter))
             elif part and part[1].isupper():
                 blocks.append(_Block("", line))
-            elif _ITEM.match(line):
+            elif is_item_heading(line):
                 blocks.append(_Block(blocks[-1].chapter, line))
             blocks[-1].lines.append((page.page, line))
     return [block for block in blocks if block.chapter in CHAPTERS and not SKIPPED.match(block.title)]

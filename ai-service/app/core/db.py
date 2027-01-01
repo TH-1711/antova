@@ -16,12 +16,16 @@ Pool = ConnectionPool[Connection[DictRow]]
 
 
 @contextmanager
-def open_pool(url: str, max_size: int) -> Iterator[Pool]:
-    """search_path sends the LangGraph tables, which carry no schema name, into the ai schema."""
+def open_pool(url: str, max_size: int, timeout: float | None = None) -> Iterator[Pool]:
+    """search_path sends the LangGraph tables, which carry no schema name, into the ai schema.
+
+    timeout is how long a caller waits for a connection, CONNECT_SECONDS when left out.
+    """
+    wait = CONNECT_SECONDS if timeout is None else timeout
     options = {
         "autocommit": True, "prepare_threshold": 0, "row_factory": dict_row, "options": f"-c search_path={SCHEMA}",
     }
-    with ConnectionPool(url, min_size=1, max_size=max_size, timeout=CONNECT_SECONDS, kwargs=options, **CHECKED) as pool:
+    with ConnectionPool(url, min_size=1, max_size=max_size, timeout=wait, kwargs=options, **CHECKED) as pool:
         with pool.connection() as connection:
             _require_schema(connection)
         yield pool

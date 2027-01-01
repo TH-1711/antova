@@ -68,6 +68,37 @@ def test_gate(changes: dict, status: str, reason: str) -> None:
         assert result.criterion.value is None
 
 
+GUARD_PAGE = Page(page=7, text="Nhà thầu không được chuyển nhượng hợp đồng cho bên khác.\n"
+                               "Nhà thầu không phải nộp bảo đảm thực hiện hợp đồng.\n"
+                               "Hàng hóa chưa được phép lưu hành tại Việt Nam.\n"
+                               "Doanh thu tối thiểu là 1.900.000.000 VND.\n"
+                               "(Ví dụ: bảo hành 36 tháng kể từ ngày nghiệm thu)")
+
+
+# Mỗi chốt của cổng có ít nhất một câu cố ý sai: có thật, không cắt mất nghĩa, không phải ví dụ, khớp ngưỡng.
+@pytest.mark.parametrize(("quote", "changes", "reason"), [
+    ("Doanh thu tối thiểu là 5.000.000.000 VND", {}, "Không thấy câu trích"),
+    ("chuyển nhượng hợp đồng cho bên khác", {}, '"không được"'),
+    ("được chuyển nhượng hợp đồng cho bên khác", {}, '"không"'),
+    ("nộp bảo đảm thực hiện hợp đồng", {}, '"không phải"'),
+    ("lưu hành tại Việt Nam", {}, '"chưa được phép"'),
+    ("bảo hành 36 tháng kể từ ngày nghiệm thu", {}, "ví dụ"),
+    ("Doanh thu tối thiểu là 1.900.000.000 VND", {"value": 2_000_000_000}, "không có trong câu trích"),
+    ("Doanh thu tối thiểu là 1.900.000.000 VND", {"op": "<="}, "ngược"),
+])
+def test_every_gate_rejects_a_deliberately_wrong_answer(quote: str, changes: dict, reason: str) -> None:
+    result = check(criterion(page=7, quote=quote, **changes), Evidence([GUARD_PAGE]))
+    assert result.check == "can_nguoi_xem"
+    assert reason in result.problem
+
+
+@pytest.mark.parametrize("quote", [
+    "không được chuyển nhượng hợp đồng cho bên khác", "không phải nộp bảo đảm thực hiện hợp đồng",
+])
+def test_quote_that_keeps_the_negation_passes(quote: str) -> None:
+    assert Evidence([GUARD_PAGE]).problem(7, quote) is None
+
+
 class ScriptedLlm:
     """Trả lần lượt các câu trả lời dặn trước và nhớ dữ liệu đã nhận."""
 

@@ -39,11 +39,19 @@ public class ExtractionController {
     @GetMapping("/tenders/{tenderId}/extractions")
     public DataResponse<List<ExtractionResponse>> list(
             @AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenderId) {
-        return new DataResponse<>(extractionService.list(CurrentUser.from(jwt), tenderId));
+        var user = CurrentUser.from(jwt);
+        // Giao diện theo dõi bằng đường này, nên hỏi ở đây cũng chạy lại việc bị bỏ dở.
+        extractionService.resumeAbandoned(user, tenderId);
+        return new DataResponse<>(extractionService.list(user, tenderId));
     }
 
     @GetMapping("/extractions/{id}")
     public DataResponse<ExtractionResponse> get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return new DataResponse<>(extractionService.get(CurrentUser.from(jwt), id));
+        var user = CurrentUser.from(jwt);
+        var extraction = extractionService.get(user, id);
+        if (extraction.status().equals("PENDING")) {
+            extractionService.resumeAbandoned(user, extraction.tenderId());
+        }
+        return new DataResponse<>(extraction);
     }
 }

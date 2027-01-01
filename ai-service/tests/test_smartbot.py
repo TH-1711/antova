@@ -17,12 +17,13 @@ from app.llm.client import LlmCall
 from app.llm.fallback import answering_model, rewriting_model
 from app.llm.smartbot import MAX_PROMPT_CHARS, TASK, SmartBotLlm
 from app.main import app
+from app.requirements.schemas import ExtractionRequest
 from app.shared import Page
 
 KEYS = SmartBotKeys("secret-token", "secret-id", "secret-key", "bot-1")
 NAMES = ("ACCESS_TOKEN", "TOKEN_ID", "TOKEN_KEY", "BOT_ID")
 ENV = {"ANTOVA_LLM_TOVABOT": "smartbot"} | {f"ANTOVA_VNPT_SMARTBOT_{name}": f"secret-{name}" for name in NAMES}
-DATA = Page(page=1, text="Gọi 0912 345 678")
+DATA = ExtractionRequest(tender_code="IB2500123456", pages=[Page(page=1, text="Gọi 0912 345 678")])
 ANSWER = '{"found": false, "answer": "Chưa tìm thấy", "citations": []}'
 LOSS = {"id": "l1", "title": "Trượt thầu", "category": "Phần mềm", "reason": "Thiếu hợp đồng", "lesson": "Kiểm tra sớm"}
 USAGE = {"summary": {"prompt_tokens": 120, "completion_tokens": 8}}
@@ -122,7 +123,8 @@ def test_network_errors_have_their_own_kind(problem: type[Exception], kind: type
 def test_prompt_over_the_limit_is_never_sent() -> None:
     handler, seen = queue(ANSWER)
     with pytest.raises(ModelError, match="quá dài"):
-        bot(handler).ask("Trả lời", Page(page=1, text="a" * MAX_PROMPT_CHARS), AnswerOutput)
+        long = ExtractionRequest(tender_code="IB2500123456", pages=[Page(page=1, text="a" * MAX_PROMPT_CHARS)])
+        bot(handler).ask("Trả lời", long, AnswerOutput)
     assert seen == []
 
 

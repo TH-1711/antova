@@ -21,9 +21,11 @@ import vn.antova.forecast.repo.BidRepo;
 public class BidLogic {
 
     private final BidRepo bidRepo;
+    private final DossierLockLogic lockLogic;
 
-    public BidLogic(BidRepo bidRepo) {
+    public BidLogic(BidRepo bidRepo, DossierLockLogic lockLogic) {
         this.bidRepo = bidRepo;
+        this.lockLogic = lockLogic;
     }
 
     /** status để trống là lấy mọi trạng thái. */
@@ -40,6 +42,12 @@ public class BidLogic {
     /** Của công ty khác thì báo không tìm thấy, để không lộ là bản ghi có tồn tại. */
     public Bid get(UUID companyId, UUID id) {
         return bidRepo.findByIdAndCompanyId(id, companyId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy gói đang dự thầu."));
+    }
+
+    /** Như get, nhưng giữ khóa dòng tới hết transaction, để hai lần ghi vào một hồ sơ chạy lần lượt. */
+    public Bid lock(UUID companyId, UUID id) {
+        return bidRepo.lockByIdAndCompanyId(id, companyId)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy gói đang dự thầu."));
     }
 
@@ -62,8 +70,15 @@ public class BidLogic {
         return bid;
     }
 
+    /** Khóa dòng bid trước, để việc xóa không chen giữa lúc hồ sơ đang được nộp hay khóa. */
     public void delete(UUID companyId, UUID id) {
-        bidRepo.delete(get(companyId, id));
+        var bid = lock(companyId, id);
+        lockLogic.requireUnlocked(bid);
+        if (bid.getStatus().locksDossier()) {
+            throw new ApiException(HttpStatus.CONFLICT, "dossier_locked",
+                    "Gói đã nộp hồ sơ nên không xóa được. Chuyển gói về đang soạn rồi mới xóa.");
+        }
+        bidRepo.delete(bid);
     }
 
     private static BidStatus parse(String status) {

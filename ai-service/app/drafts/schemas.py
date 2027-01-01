@@ -1,36 +1,51 @@
-from typing import Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field
 
-from app.shared import ApiModel, BidContext, Citation, DraftKind, IssueLevel, Mode, SourcedRequirement
+from app.core.labels import Label, Purpose
+from app.shared import (
+    ApiModel,
+    BidContext,
+    Citation,
+    DraftKind,
+    IssueLevel,
+    LossCase,
+    Mode,
+    SourcedRequirement,
+)
 
 CapabilityKind = Literal["PRODUCT", "PERSONNEL", "FINANCE", "CONTRACT", "DOCUMENT"]
 
 
 class PreviousIssue(ApiModel):
     level: IssueLevel
-    text: str
+    text: Annotated[str, Label.COMPANY]
 
 
 class PreviousDraft(ApiModel):
     """Bản trước cần sửa: lỗi do bước soi nêu và ghi chú của người duyệt."""
 
-    content: str
+    content: Annotated[str, Label.COMPANY]
     issues: list[PreviousIssue] = []
-    note: str | None = None
+    note: Annotated[str | None, Label.FREE_TEXT] = None
 
 
 class Brief(ApiModel):
     """Lời giao việc cho agent soạn. preferences là dặn dò của công ty, chỉ đổi cách viết và thứ tự ưu tiên."""
 
-    preferences: list[str] = []
+    preferences: Annotated[list[str], Label.FREE_TEXT] = []
     can_ask: bool = False
     previous: PreviousDraft | None = None
 
 
 class DraftSubject(ApiModel):
+    """loss_cases là bài học để tránh lặp lỗi, không bao giờ là căn cứ."""
+
+    sent_for: ClassVar[Purpose | None] = Purpose.DRAFT
+
     kind: DraftKind
     context: BidContext
+    loss_cases: list[LossCase] = Field(default=[], exclude_if=lambda cases: not cases)
 
 
 class DraftRequest(DraftSubject):
@@ -47,6 +62,8 @@ class NumberedContext(BidContext):
 
 class AgentTask(ApiModel):
     """Dữ liệu gửi mô hình khi có brief. Yêu cầu được đánh số để mô hình không phải chép lại câu trích."""
+
+    sent_for: ClassVar[Purpose | None] = Purpose.DRAFT
 
     kind: DraftKind
     context: NumberedContext

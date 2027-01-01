@@ -16,5 +16,24 @@ services:
       timeout: 3s
       retries: 30
 
+  # Máy chủ tính vector BGE-M3, để TovaBot tìm được điều khoản khi câu hỏi dùng lời khác với HSMT.
+  # Không bật thì hệ thống vẫn chạy, tìm bằng chữ và dẫn chiếu. Bật tay: docker compose up -d embedder.
+  # Lần đầu tải mô hình khoảng 2,3 GB về volume embedder-models, các lần sau khởi động trong vài giây.
+  embedder:
+    # Bản mặc định cho máy amd64. Máy arm64 (Apple Silicon) đặt ANTOVA_EMBEDDER_IMAGE_TAG=cpu-arm64-1.10.1,
+    # npm run dev:all tự chọn theo máy.
+    image: ghcr.io/huggingface/text-embeddings-inference:${ANTOVA_EMBEDDER_IMAGE_TAG:-cpu-1.10.1}
+    # Mỗi lô tối đa 2048 token: ai-service đã cắt mỗi điều khoản ở 2.000 ký tự, và mặc định 16384 làm bước
+    # làm nóng mô hình chạy hàng chục phút trên máy không có GPU.
+    command: ["--model-id", "BAAI/bge-m3", "--auto-truncate", "--max-batch-tokens", "2048"]
+    ports:
+      # Chỉ mở cho máy này: máy chủ không có xác thực, văn bản HSMT không được ra khỏi mạng của mình.
+      - "127.0.0.1:8090:80"
+    volumes:
+      - embedder-models:/data
+    # Chỉ chạy khi được gọi đích danh, để docker compose up không tự tải mô hình.
+    profiles: ["vectors"]
+
 volumes:
   db-data:
+  embedder-models:

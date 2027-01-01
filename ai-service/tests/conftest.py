@@ -4,22 +4,36 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.labels import Destination
+from app.llm import gateway
 from app.llm.deps import get_llm
+from app.llm.outbound import prepare
 from app.main import app
 
 
 class FakeLlm:
-    """Thay cho mô hình thật: trả đúng JSON được dặn trước và nhớ dữ liệu đã nhận."""
+    """Thay cho mô hình thật: trả đúng JSON được dặn trước và nhớ dữ liệu đã nhận.
+
+    sent là chữ thật sự rời máy sau cửa gửi, data là dữ liệu trước cửa.
+    """
 
     def __init__(self, reply: dict[str, Any]) -> None:
         self.reply = reply
         self.instructions: list[str] = []
         self.data: list[dict[str, Any]] = []
+        self.sent: list[str] = []
 
     def ask(self, instructions: str, data: Any, output: Any) -> Any:
+        self.sent.append(prepare(data, Destination.VNPT))
         self.instructions.append(instructions)
         self.data.append(data.model_dump(mode="json", by_alias=True))
         return output.model_validate(self.reply)
+
+
+@pytest.fixture(autouse=True)
+def no_pause_between_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The gateway still retries, but a test does not wait for it."""
+    monkeypatch.setattr(gateway, "PAUSES", (0, 0))
 
 
 @pytest.fixture

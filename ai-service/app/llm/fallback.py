@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from app.config import Settings, SmartBotKeys
 from app.core.text import text
 from app.errors import ModelError, ModelTimeout
+from app.llm import gateway
 from app.llm.client import ClaudeLlm, Llm
 from app.llm.smartbot import SmartBotLlm
 
@@ -108,7 +109,9 @@ def _ask_in_time(model: Llm, seconds: float, instructions: str, data: BaseModel,
 
     def run() -> None:
         try:
-            answer.set_result(model.ask(instructions, data, output))
+            # Retries in the gateway must end when this caller stops waiting.
+            with gateway.until(started + seconds):
+                answer.set_result(model.ask(instructions, data, output))
         except Exception as error:  # noqa: BLE001 - handed to the caller, not hidden
             answer.set_exception(error)
 
@@ -123,5 +126,5 @@ def _ask_in_time(model: Llm, seconds: float, instructions: str, data: BaseModel,
         outcome = type(error).__name__
         raise
     finally:
-        # Tokens are in the line that the client logs for the same model.
+        # Tokens are in the line that the gateway logs for the same model.
         LOG.info("LLM attempt: model=%s outcome=%s seconds=%.1f", name, outcome, time.monotonic() - started)

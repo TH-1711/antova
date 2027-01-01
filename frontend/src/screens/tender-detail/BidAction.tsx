@@ -1,39 +1,42 @@
-import { Link } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
+import { LinkButton } from '@/components/LinkButton';
+import { NoGoState } from '@/components/NoGoState';
 import { Tag } from '@/components/Tag';
-import { BID_STATUS, bidApi } from '@/lib/bids';
-import { useAction } from '@/lib/useAction';
+import { BID_STATUS, bidApi, type Bid } from '@/lib/bids';
+import { noGoApi } from '@/lib/matching';
 import { useQuery } from '@/lib/useQuery';
 
-/** Đưa gói vào Quản lý dự thầu, hoặc cho biết gói đang ở bước nào. */
-export function BidAction({ tenderId }: { tenderId: string }) {
-  const { data, error, reload } = useQuery(tenderId, (signal) => bidApi.ofTender(tenderId, signal));
-  const { pending, error: saveError, run } = useAction();
-  const bid = data?.[0];
+function Joined({ bid }: { bid: Bid }) {
+  return (
+    <p className="flex flex-wrap items-center gap-3">
+      <Tag tone={BID_STATUS[bid.status].tone}>{BID_STATUS[bid.status].label}</Tag>
+      <LinkButton to={`/bids/${bid.id}`}>Mở trong Quản lý dự thầu</LinkButton>
+    </p>
+  );
+}
 
-  async function save() {
-    if (await run(() => bidApi.create(tenderId))) reload();
-  }
+/** Gói đã tham gia thì mở workspace, chưa thì mời đánh giá rồi quyết định. */
+export function BidAction({ tenderId }: { tenderId: string }) {
+  const { data, error, reload } = useQuery(tenderId, async (signal) => {
+    const [bids, noGo] = await Promise.all([bidApi.ofTender(tenderId, signal), noGoApi.has(tenderId)]);
+    return { bid: bids[0], noGo };
+  });
 
   if (error) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
-  if (!data) return null;
-  if (bid) {
+  if (!data) {
     return (
-      <p className="flex flex-wrap items-center gap-3">
-        <Tag tone={BID_STATUS[bid.status].tone}>{BID_STATUS[bid.status].label}</Tag>
-        <Link to={`/ai-hub?bid=${bid.id}`} className="text-primary inline-flex min-h-11 items-center font-semibold hover:underline">
-          Soạn hồ sơ
-        </Link>
+      <p role="status" className="text-muted">
+        Đang tải quyết định…
       </p>
     );
   }
+  if (data.bid && data.bid.status !== 'SAVED') return <Joined bid={data.bid} />;
+  if (data.noGo) return <NoGoState tenderId={tenderId} onChanged={reload} />;
+  // Chưa quyết định tham gia thì chưa soạn hồ sơ, việc tiếp theo là đánh giá.
   return (
-    <div className="grid gap-2">
-      <Button busy={pending} busyLabel="Đang thêm…" onClick={() => void save()}>
-        Thêm vào dự thầu
-      </Button>
-      {saveError && <Alert>{saveError}</Alert>}
-    </div>
+    <LinkButton to={`/tenders/${tenderId}/assessment`} variant="primary">
+      Đánh giá và quyết định
+    </LinkButton>
   );
 }

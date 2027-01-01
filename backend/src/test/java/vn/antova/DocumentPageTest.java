@@ -1,7 +1,6 @@
 package vn.antova;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -113,10 +112,9 @@ class DocumentPageTest extends ApiTestSupport {
     }
 
     /** Các trang viết theo cú pháp chuỗi JSON, được nối bằng ký tự ngắt trang. */
+    /** Các trang viết theo cú pháp chuỗi JSON, được nối bằng ký tự ngắt trang. */
     private void load(String token, String... pages) throws Exception {
-        var body = "{\"content\":\"" + String.join("\\f", pages) + "\"}";
-        mvc.perform(json(put(TENDER + "/document"), body).header("Authorization", token))
-                .andExpect(status().isOk());
+        saveDocument(token, String.join("\\f", pages));
     }
 
     private ResultActions page(String token, int number) throws Exception {

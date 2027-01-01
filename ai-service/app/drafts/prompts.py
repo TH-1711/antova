@@ -14,6 +14,10 @@ WRITE = (
     "tên người hay hợp đồng. "
 )
 CITE = "citations liệt kê các yêu cầu đã dùng, chép đúng page và quote từ requirements."
+LEARN = (
+    "lossCases là bài học từ các lần trượt thầu trước, chỉ dùng để tránh lặp lại lỗi. Không phải căn cứ: "
+    "không trích dẫn, không nhắc tới ca trượt trong nội dung, không coi là năng lực của công ty. "
+)
 
 COVER_ALL = (
     "Bản nháp phải nhắc tới mọi yêu cầu trong requirements, kể cả yêu cầu công ty chưa có gì để đáp ứng. "

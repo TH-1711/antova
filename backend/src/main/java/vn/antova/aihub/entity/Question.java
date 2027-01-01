@@ -15,6 +15,9 @@ public class Question extends BidRun {
     private String text;
     private String answer;
 
+    /** Chữ JSON do AI dựng, backend không đọc bên trong. */
+    private String explanation;
+
     protected Question() {}
 
     public Question(UUID companyId, UUID bidId, String text, Instant createdAt) {
@@ -22,9 +25,10 @@ public class Question extends BidRun {
         this.text = text;
     }
 
-    public void complete(AiMode mode, String answer) {
+    public void complete(AiMode mode, String answer, String explanation) {
         done(mode);
         this.answer = answer;
+        this.explanation = explanation;
     }
 
     public String getText() {
@@ -33,5 +37,9 @@ public class Question extends BidRun {
 
     public String getAnswer() {
         return answer;
+    }
+
+    public String getExplanation() {
+        return explanation;
     }
 }

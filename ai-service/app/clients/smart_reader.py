@@ -50,6 +50,8 @@ class SmartReaderClient:
     def close(self) -> None:
         self._http.close()
 
+    # TODO(DEP-13): ảnh scan không cắt được giá dự thầu hay che số căn cước trước khi gửi. Chỉ dùng cho HSMT,
+    # không đưa file năng lực của công ty qua đây.
     def read_tables(self, pdf: bytes) -> list[PageReply]:
         """Uploads one PDF, then reads it. One reply per page as VNPT counts them, which the caller must check."""
         file = _Upload.model_validate(self._send(

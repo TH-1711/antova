@@ -2,10 +2,13 @@ package vn.antova.riskradar.service;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.antova.aihub.dto.LossCasesNeeded;
 import vn.antova.common.security.CurrentUser;
+import vn.antova.riskradar.dto.LossCaseCount;
 import vn.antova.riskradar.dto.LossCaseRequest;
 import vn.antova.riskradar.dto.LossCaseResponse;
 import vn.antova.riskradar.entity.LossCase;
@@ -29,6 +32,19 @@ public class LossCaseService {
     @Transactional(readOnly = true)
     public List<LossCaseResponse> relevant(CurrentUser user, String category) {
         return lossCaseLogic.relevant(user.companyId(), category).stream().map(LossCaseService::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LossCaseCount> counts(CurrentUser user) {
+        return lossCaseLogic.countByCategory(user.companyId());
+    }
+
+    /** TovaBot học từ cùng những ca mà lần quét rủi ro nhìn thấy. */
+    @EventListener
+    @Transactional(readOnly = true)
+    public void supply(LossCasesNeeded request) {
+        var cases = relevant(request.user(), request.category());
+        request.provide(cases, cases.stream().map(c -> c.id().toString()).toList());
     }
 
     public LossCaseResponse create(CurrentUser user, LossCaseRequest request) {

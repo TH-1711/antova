@@ -35,6 +35,21 @@ public class Extraction {
     /** true khi đang chạy, null khi đã xong. Cùng ràng buộc unique, mỗi gói chỉ có một lần đang chạy. */
     private Boolean running;
 
+    @Enumerated(EnumType.STRING)
+    private ExtractionStep step;
+
+    /** Số lần đã gọi AI, kể cả lần đang chạy. */
+    private int attempts;
+
+    /** Lần đổi bước cuối. Lâu không đổi nghĩa là job đã bỏ dở. */
+    private Instant updatedAt;
+
+    /** HSMT dạng chữ lúc yêu cầu trích, để lần sau so xem mục nào đổi. */
+    private String sourceContent;
+
+    /** Các mục đã đổi, dạng JSON. Trống khi đọc cả HSMT. */
+    private String changes;
+
     protected Extraction() {}
 
     public Extraction(UUID companyId, UUID tenderId, Instant createdAt) {
@@ -43,18 +58,46 @@ public class Extraction {
         this.createdAt = createdAt;
         this.status = ExtractionStatus.PENDING;
         this.running = true;
+        this.step = ExtractionStep.QUEUED;
+        this.updatedAt = createdAt;
+    }
+
+    public void readFrom(String content) {
+        this.sourceContent = content;
+    }
+
+    public void amended(String changesJson) {
+        this.changes = changesJson;
+    }
+
+    public String getSourceContent() {
+        return sourceContent;
+    }
+
+    public String getChanges() {
+        return changes;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 
     public void done(AiMode mode) {
         this.status = ExtractionStatus.DONE;
         this.aiMode = mode;
-        this.running = null;
+        this.finish(ExtractionStep.DONE);
     }
 
     public void fail(String reason) {
         this.status = ExtractionStatus.FAILED;
         this.failureReason = reason;
+        this.finish(ExtractionStep.FAILED);
+    }
+
+    private void finish(ExtractionStep last) {
         this.running = null;
+        this.step = last;
+        this.updatedAt = Instant.now();
     }
 
     public UUID getId() {
@@ -79,5 +122,13 @@ public class Extraction {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public ExtractionStep getStep() {
+        return step;
+    }
+
+    public int getAttempts() {
+        return attempts;
     }
 }

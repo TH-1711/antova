@@ -45,6 +45,10 @@ public class Bid {
         return id;
     }
 
+    public UUID getCompanyId() {
+        return companyId;
+    }
+
     public UUID getTenderId() {
         return tenderId;
     }

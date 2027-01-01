@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ANTOVA: task của Hiếu so với code main</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--muted:#5d6878;--line:#dfe3ea;--ok:#146c43;--okbg:#e3f3ea;--part:#8a5a00;--partbg:#fdf0d4;--bad:#a61b1b;--badbg:#fbe4e4;--na:#3d4a63;--nabg:#e8ebf2;--link:#1d4ed8}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1a2029;--ink:#e6e9ef;--muted:#9aa5b5;--line:#2d3542;--ok:#7fd6a6;--okbg:#14331f;--part:#f0c56a;--partbg:#3a2e10;--bad:#ff9b9b;--badbg:#401b1b;--na:#b9c3d6;--nabg:#262e3c;--link:#8ab0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+h1{margin:0 0 4px;font-size:24px}h2{margin:36px 0 12px;font-size:19px}
+p{margin:6px 0}.muted{color:var(--muted)}
+a{color:var(--link)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile b{display:block;font-size:28px;line-height:1.2}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.ok{color:var(--ok);background:var(--okbg)}.part{color:var(--part);background:var(--partbg)}
+.bad{color:var(--bad);background:var(--badbg)}.na{color:var(--na);background:var(--nabg)}
+code{font-family:Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
+ul{margin:4px 0;padding-left:18px}li{margin:3px 0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filters button{font:inherit;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{border-color:var(--link);color:var(--link);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Task của Hiếu so với code nhánh <code>main</code></h1>
+<p class="muted">Commit <code>03680b4</code> · lập ngày 02/01 · nguồn task: sheet WBS · chỉ tính BE, FE, AI, DevOps. Ba task Test (M2-24, REL-05, REL-09) không đánh giá.</p>
+
+<div class="tiles">
+<div class="tile"><b>27</b>task được đánh giá</div>
+<div class="tile"><b style="color:var(--ok)">8</b>đạt tiêu chí</div>
+<div class="tile"><b style="color:var(--part)">12</b>đạt một phần</div>
+<div class="tile"><b style="color:var(--bad)">3</b>chưa đạt</div>
+<div class="tile"><b style="color:var(--bad)">2</b>chưa có gì</div>
+<div class="tile"><b>2</b>không kiểm được từ code</div>
+</div>
+
+<div class="box">
+<p><b>Ba chỗ cần xử lý trước</b> (sheet ghi Xong nhưng code chưa đáp ứng):</p>
+<ul>
+<li><b>M2-20</b>: không có API duyệt hay khóa. Duyệt cổng 2 và 4 trên web đang lưu ở trình duyệt.</li>
+<li><b>M2-15</b>: trích năng lực chỉ chạy bằng dòng lệnh. Trên web người dùng vẫn nhập chỉ số bằng tay.</li>
+<li><b>DEP-05</b>: không có compose prod, healthcheck cho backend hay backup. Code chỉ có cấu hình Vercel.</li>
+</ul>
+<p>Tổng cộng 11 task ghi <i>Xong</i> mà mới đạt một phần hoặc chưa đạt. Ngược lại, <b>M2-13</b> và <b>REL-01</b> ghi <i>Đang làm</i> nhưng code đã đáp ứng tiêu chí.</p>
+</div>
+
+<h2>Đã kiểm bằng cách nào</h2>
+<div class="scroll"><table>
+<tr><th>Bước kiểm</th><th>Kết quả</th></tr>
+<tr><td>Test backend (<code>mvn -o test</code>, gồm ArchUnit)</td><td><span class="tag ok">330/330 đạt</span></td></tr>
+<tr><td>Test frontend, kiểu TypeScript, ESLint</td><td><span class="tag ok">65/65 đạt, không lỗi</span></td></tr>
+<tr><td>Test script</td><td><span class="tag ok">30/30 đạt</span></td></tr>
+<tr><td>Test ai-service</td><td><span class="tag part">Chỉ chạy 76 test, đều đạt</span><br>Phần còn lại <b>chưa chạy</b>: <code>ai-service/.venv</code> thiếu <code>psycopg_pool</code>, <code>langgraph</code>, <code>langchain_core</code>, <code>pdfplumber</code>. Cần cài lại gói rồi chạy <code>npm test</code>.</td></tr>
+<tr><td>Test data-pipeline, chạy ứng dụng, mở URL production</td><td><span class="tag na">Chưa làm</span><br>Các kết luận về giao diện và triển khai dựa trên đọc code.</td></tr>
+</table></div>
+<p class="muted">Riêng <code>npm test</code> lỗi ở backend vì <code>mvnd</code> không kết nối được daemon; chạy bằng <code>mvn</code> thì đạt.</p>
+
+<h2>Từng task</h2>
+<div class="filters" role="group" aria-label="Lọc theo đánh giá">
+<button data-f="all" aria-pressed="true">Tất cả</button>
+<button data-f="ok" aria-pressed="false">Đạt</button>
+<button data-f="part" aria-pressed="false">Một phần</button>
+<button data-f="bad" aria-pressed="false">Chưa đạt / chưa có</button>
+<button data-f="na" aria-pressed="false">Không kiểm được</button>
+</div>
+<div class="scroll"><table id="tasks">
+<thead><tr><th style="width:15%">Task</th><th style="width:12%">Đánh giá</th><th style="width:37%">Đã làm</th><th style="width:36%">Chưa có / chưa đạt</th></tr></thead>
+<tbody>
+
+<tr><th colspan="4">Backend</th></tr>
+<tr data-v="part"><td><b>M2-03</b> Repo, Postgres + pgvector, Compose<br><span class="muted">Sheet: Xong</span></td><td><span class="tag part">Một phần</span></td><td>Monorepo Spring Boot, React, FastAPI. <code>docker-compose.yml</code> có pgvector và embedder.</td><td>Compose chỉ dựng database, không dựng ứng dụng. Repo ở GitHub, tiêu chí ghi GitLab. Kiến trúc đã đổi so với "monolith FastAPI". Chưa thử trên 3 máy.</td></tr>
+<tr data-v="ok"><td><b>M2-04</b> Core bộ chấm v1<br><span class="muted">Sheet: Xong</span></td><td><span class="tag ok">Đạt</span></td><td><code>evaluate(rules, facts)</code> ra Đạt / Không đạt / Chưa rõ trong <code>ai-service/app/service/scoring.py</code>, có unit test.</td><td>Lưu ý: chỉ so được 5 chỉ số trong <code>rules/fields.yaml</code>. Hạn giấy tờ tính theo hôm nay, chưa theo ngày đóng thầu.</td></tr>
+<tr data-v="part"><td><b>M2-07</b> POST /api/score<br><span class="muted">Sheet: Xong</span></td><td><span class="tag part">Một phần</span></td><td><code>POST /api/v1/score</code> (Spring) gọi <code>POST /v1/score</code> (FastAPI). Giao diện đã nối.</td><td>"Chạy trên Docker" chưa đạt: compose không có app, ai-service không có Dockerfile. Đầu vào là <code>dossier_id</code>, không nhận JSON EXTRACT như tiêu chí. Kết quả thiếu <code>company_value</code> mà Minh xin ở tab Note.</td></tr>
+<tr data-v="part"><td><b>M2-29</b> Cổng gọi mô hình<br><span class="muted">Sheet: Xong</span></td><td><span class="tag part">Một phần</span></td><td><code>llm/gateway.py</code>: thử lại, timeout, giới hạn 65.000 token (ước lượng), ghi log. Có bảng <code>ai.llm_log</code>.</td><td>Bảng chỉ được ghi khi có <code>ANTOVA_AI_DATABASE_URL</code>; <code>scripts/dev.mjs</code> và <code>.env.example</code> không đặt biến này, nên mặc định chỉ ra log thường. Dùng cổng tự viết thay LiteLLM (đã ghi quyết định).</td></tr>
+<tr data-v="part"><td><b>M2-09</b> Core chấm v2<br><span class="muted">Sheet: Xong</span></td><td><span class="tag part">Một phần</span></td><td>4 mức hậu quả, kết luận hồ sơ, test nhiều trường hợp.</td><td>Không có chạy lại phép kiểm phụ thuộc. Chưa có luật cho "sửa được" (TODO <code>scoring.py:235</code>). <code>rank()</code> chưa ai gọi. "Dùng cho cả 3 module" chưa đạt: module 1 lọc bằng luật riêng ở Java.</td></tr>
+<tr data-v="part"><td><b>M2-10</b> API hồ sơ<br><span class="muted">Sheet: Xong</span></td><td><span class="tag part">Một phần</span></td><td>Tải file, xác nhận / sửa yêu cầu, lưu phép kiểm và kết quả, giai đoạn hồ sơ. Đường dẫn theo <code>/bids/{id}</code> thay vì <code>/dossiers</code>.</td><td>2 trong 7 giai đoạn (Lập kế hoạch, Chờ phê duyệt) không bao giờ đạt tới. File hồ sơ tải lên chỉ được lưu, bộ chấm không đọc.</td></tr>
+<tr data-v="part"><td><b>M2-30</b> Chạy nền<br><span class="muted">Sheet: Xong</span></td><td><span class="tag part">Một phần</span></td><td>Trả về ngay, tối đa 4 việc cùng lúc, <code>GET /bids/{id}/status</code>, trích yêu cầu tự chạy lại khi lỗi tạm thời, khôi phục việc bỏ dở.</td><td>% tiến độ gán cố định 0 / 20 / 90 / 100. Hàng đợi nằm trong bộ nhớ. Soạn nháp, hỏi đáp, quét rủi ro không tự chạy lại.</td></tr>
+<tr data-v="bad"><td><b>M2-20</b> API cổng 2, 3, 4<br><span class="muted">Sheet: Xong</span></td><td><span class="tag bad">Chưa đạt</span></td><td>Duyệt từng bản nháp (<code>PATCH /drafts/{id}</code>). Có logic khóa hồ sơ có phiên bản và chặn sửa khi khóa (<code>DossierLockService</code>).</td><td>Không có <code>/api/approvals</code>, không có API khóa / mở khóa, không kiểm quyền duyệt. Không có mã băm phiên bản ở máy chủ, duyệt không tự hết hiệu lực. <code>frontend/src/lib/approvals.ts</code> đang giả lập bằng localStorage.</td></tr>
+<tr data-v="ok"><td><b>DEP-02</b> Đăng nhập, vai trò, tách dữ liệu<br><span class="muted">Sheet: Xong</span></td><td><span class="tag ok">Đạt</span></td><td>JWT, BCrypt, vai trò ADMIN / STAFF, <code>companyId</code> lấy từ token, có test công ty khác không đọc được.</td><td>Lưu ý: phân quyền mới chặn <code>/capabilities/**</code>. Token không hết hạn. Tab PO đang xin "Authen Author" mức cao.</td></tr>
+<tr data-v="ok"><td><b>REL-01</b> Nối 3 module<br><span class="muted">Sheet: Đang làm</span></td><td><span class="tag ok">Đạt</span></td><td>Lưu HSMT thì tự trích; mở gói chấm sơ bộ; "Tham gia thầu" mở hồ sơ; ca trượt được đưa vào soạn nháp và hỏi đáp; bảng hồ sơ hiện "n ca tương tự".</td><td>Lưu ý: "tương tự" mới là cùng lĩnh vực. Còn 3 <code>TODO(REL-01)</code>: lưu HSMT khi đang trích thì bản mới chưa được đọc; bản mock và đường giao việc chưa nhận ca trượt.</td></tr>
+<tr data-v="part"><td><b>DEP-13</b> Cổng AI, 4 lớp dữ liệu<br><span class="muted">Sheet: Đang làm · hạn 02/01 10:00</span></td><td><span class="tag part">Một phần</span></td><td><code>service/egress.py</code>: che dữ liệu cá nhân, cắt giá dự thầu; mô hình nước ngoài mặc định tắt; có test.</td><td>Chưa có phân quyền theo dòng và khóa riêng mỗi khách. Ảnh scan gửi SmartReader không cắt được giá hay số căn cước (TODO <code>clients/smart_reader.py:53</code>).</td></tr>
+<tr data-v="part"><td><b>M2-34</b> HSMT sửa đổi<br><span class="muted">Sheet: Đang làm · hạn 02/01 11:30</span></td><td><span class="tag part">Một phần</span></td><td><code>diffs/service.py</code> băm từng mục, chỉ trích lại mục đổi, giữ xác nhận của mục không đổi, giao diện hiện phần thay đổi.</td><td>Không tự chạy lại phép kiểm; điểm cũ chỉ bị đánh dấu "đã cũ". Đổi chỉ số năng lực thì không đánh dấu.</td></tr>
+
+<tr><th colspan="4">Frontend</th></tr>
+<tr data-v="ok"><td><b>M2-27</b> Màn kho năng lực<br><span class="muted">Sheet: Xong</span></td><td><span class="tag ok">Đạt</span></td><td>Tải giấy tờ, xem, thêm và xác nhận chỉ số kèm minh chứng, cảnh báo hết hạn.</td><td>Đường dẫn là <code>/company</code>, không phải <code>/nang-luc</code>. Danh sách chỉ số chép tay từ <code>fields.yaml</code>.</td></tr>
+<tr data-v="ok"><td><b>DEP-07</b> Đăng nhập, ẩn menu<br><span class="muted">Sheet: Xong</span></td><td><span class="tag ok">Đạt</span></td><td>Trang <code>/login</code>; menu và route "Năng lực công ty" chỉ cho ADMIN.</td><td>Không thấy thiếu so với tiêu chí.</td></tr>
+<tr data-v="ok"><td><b>M1-08</b> Form khẩu vị<br><span class="muted">Sheet: Xong</span></td><td><span class="tag ok">Đạt</span></td><td>Lĩnh vực, địa bàn, khoảng giá; lưu qua <code>/profile</code> và danh sách gói đổi theo.</td><td>Đường dẫn là <code>/taste-profile</code>, không phải <code>/khau-vi</code>.</td></tr>
+<tr data-v="part"><td><b>M1-06</b> Danh sách, bị loại, chi tiết, GO / NO GO<br><span class="muted">Sheet: Xong</span></td><td><span class="tag part">Một phần</span></td><td>Đủ các màn. GO tạo lượt dự thầu và mở hồ sơ.</td><td>NO GO chỉ lưu localStorage (TODO <code>lib/matching.ts:41</code>), máy khác không thấy. Điểm phù hợp là điểm mẫu tính theo giá (chờ M1-04 của Thịnh).</td></tr>
+<tr data-v="ok"><td><b>M2-28</b> Khung chat trong hồ sơ<br><span class="muted">Sheet: Xong</span></td><td><span class="tag ok">Đạt</span></td><td>Khung "Hỏi TovaBot" trong bảng hồ sơ, nối <code>/bids/{id}/questions</code>.</td><td>Lưu ý: chỉ hỏi được khi gói đã vào dự thầu; TovaBot chưa đọc file tải lên hồ sơ (TODO <code>AskPanel.tsx:37</code>).</td></tr>
+
+<tr><th colspan="4">AI</th></tr>
+<tr data-v="ok"><td><b>M2-13</b> Cổng chống bịa 1–4<br><span class="muted">Sheet: Đang làm</span></td><td><span class="tag ok">Đạt</span></td><td>Đúng cấu trúc (JSON schema), câu trích có ở trang, giữ phủ định, con số / phép so / đơn vị khớp. Câu trượt lưu <code>guard_passed=false</code>, phải sửa mới xác nhận được. Có test câu sai.</td><td>Nằm ở <code>requirements/gate.py</code> và <code>etl/evidence.py</code>, không phải <code>ai/guard.py</code>. Dữ liệu mock không qua cổng.</td></tr>
+<tr data-v="bad"><td><b>M2-15</b> Trích hồ sơ năng lực<br><span class="muted">Sheet: Xong</span></td><td><span class="tag bad">Chưa đạt</span></td><td><code>service/company_reading.py</code> đọc giấy tờ, kiểm câu trích và con số, có file và trang. Chạy qua <code>python -m app.pipeline.dossier</code>.</td><td>Không có API, backend không gọi. Kết quả là câu trả lời cho từng yêu cầu, không phải <code>facts[]</code> lưu vào kho. Dùng Claude và tesseract, không gọi SmartReader hay V Swift.</td></tr>
+
+<tr><th colspan="4">DevOps</th></tr>
+<tr data-v="na"><td><b>DEP-01</b> Máy chủ VNPT Cloud + tên miền<br><span class="muted">Sheet: Xong</span></td><td><span class="tag na">Không kiểm được</span></td><td>Repo không ghi IP, tên miền hay quyền SSH.</td><td>Code đang hướng tới Vercel + Neon (còn dấu vết Render, Cloudflare Pages). Cần xác nhận máy chủ VNPT có thật không.</td></tr>
+<tr data-v="na"><td><b>DEP-03</b> Deploy module 2, HTTPS<br><span class="muted">Sheet: Xong</span></td><td><span class="tag na">Không kiểm được</span></td><td><code>vercel.json</code> (3 service), <code>backend/Dockerfile</code>, giới hạn upload 10 MB, timeout gọi AI 60 giây.</td><td>Không có URL trong repo nên chưa mở thử. Không có script deploy một lệnh. Chưa chứng minh máy chủ gọi được API VNPT.</td></tr>
+<tr data-v="part"><td><b>DEP-08</b> Migration, file, backup, rollback<br><span class="muted">Sheet: Không làm</span></td><td><span class="tag part">Một phần</span></td><td>Liquibase tự chạy migration khi khởi động. File upload lưu trong database.</td><td>Chưa có backup, chưa thử khôi phục, chưa có cách quay lại bản trước.</td></tr>
+<tr data-v="bad"><td><b>DEP-05</b> Deploy prod<br><span class="muted">Sheet: Xong</span></td><td><span class="tag bad">Chưa đạt</span></td><td>Cấu hình Vercel. ai-service có <code>/health</code>.</td><td>Không có compose prod, healthcheck backend, backup database, cấu hình tự chạy lại. Nếu chốt dùng Vercel thì nên sửa tiêu chí trên sheet.</td></tr>
+<tr data-v="part"><td><b>DEP-06</b> README, env mẫu, sơ đồ<br><span class="muted">Sheet: Xong</span></td><td><span class="tag part">Một phần</span></td><td><code>README.md</code> và <code>.env.example</code> có chú thích rõ.</td><td>Không có sơ đồ triển khai. <code>ANTOVA_IMPORT_KEY</code> khai hai lần (dòng 5 và 53). Thiếu <code>ANTOVA_NEON_DB_*</code>, <code>ANTOVA_AI_URL</code>, <code>ANTOVA_AI_DATABASE_URL</code>, <code>ANTOVA_LLM_FALLBACK_MODELS</code>.</td></tr>
+<tr data-v="part"><td><b>DEP-09</b> Airflow<br><span class="muted">Sheet: Đang làm · hạn 02/01 15:30</span></td><td><span class="tag part">Một phần</span></td><td>DAG <code>thu_goi_thau</code> → <code>lam_sach</code> → đẩy vào backend, chạy lại 2 lần khi lỗi; DAG nhắc hạn.</td><td><code>thu_luat</code> và <code>lam_goi_y</code> chỉ bỏ qua (TODO <code>scheduled_jobs.py:37, 47</code>). Chưa chạy thử trong lần đánh giá này.</td></tr>
+<tr data-v="bad"><td><b>M3-06</b> CI chạy bộ thử<br><span class="muted">Sheet: Không làm · hạn 02/01 18:30</span></td><td><span class="tag bad">Chưa có</span></td><td>Đã có sẵn test và <code>npm test</code> để đưa vào CI.</td><td>Không có <code>.gitlab-ci.yml</code> hay <code>.github/workflows</code>. Repo ở GitHub nên dùng GitHub Actions sẽ hợp hơn.</td></tr>
+<tr data-v="bad"><td><b>DEP-12</b> OpenTelemetry<br><span class="muted">Sheet: Không làm · hạn 02/01 19:30</span></td><td><span class="tag bad">Chưa có</span></td><td>Không có.</td><td>Không có OpenTelemetry, Micrometer hay Actuator.</td></tr>
+</tbody>
+</table></div>
+
+<h2>TODO còn sót trong code</h2>
+<p class="muted">24 dòng TODO. Cột "Của ai" suy theo task trên sheet.</p>
+<div class="scroll"><table>
+<tr><th>Vị trí</th><th>Nội dung</th><th>Mã</th><th>Của ai</th></tr>
+<tr><td><code>ai-service/app/service/scoring.py:45</code></td><td>Yêu cầu "N hợp đồng, mỗi cái cỡ này" đang tách rời</td><td>M2-09</td><td>Hiếu</td></tr>
+<tr><td><code>ai-service/app/service/scoring.py:61</code></td><td>Hạn giấy tờ phải tính theo ngày đóng thầu</td><td>M2-09</td><td>Hiếu</td></tr>
+<tr><td><code>ai-service/app/service/scoring.py:69</code></td><td><code>rank()</code> chưa rõ đặc trưng và trọng số</td><td>M1-04</td><td>Thịnh</td></tr>
+<tr><td><code>ai-service/app/service/scoring.py:235</code></td><td>Chưa có luật lỗi nào sửa được</td><td>M2-09</td><td>Hiếu</td></tr>
+<tr><td><code>ai-service/app/rules/fields.yaml:2</code></td><td>Mã field chưa thống nhất với màn nhập năng lực</td><td>M2-27</td><td>Hiếu</td></tr>
+<tr><td><code>frontend/src/lib/capabilities.ts:28</code></td><td>Danh sách chỉ số chép tay, chưa có API</td><td>M2-27</td><td>Hiếu</td></tr>
+<tr><td><code>ai-service/app/service/egress.py:11</code></td><td>Phân quyền theo dòng, khóa riêng mỗi khách</td><td>DEP-13</td><td>Hiếu</td></tr>
+<tr><td><code>ai-service/app/clients/smart_reader.py:53</code></td><td>Ảnh scan gửi đi không che được dữ liệu nhạy cảm</td><td>DEP-13</td><td>Hiếu</td></tr>
+<tr><td><code>backend/…/forecast/service/DossierLockService.java:13</code></td><td>Chưa có endpoint khóa, chưa kiểm quyền</td><td>M2-20</td><td>Hiếu</td></tr>
+<tr><td><code>backend/…/aihub/entity/DossierStage.java:7</code></td><td>Chưa có chức năng lập kế hoạch</td><td>M2-10</td><td>Hiếu</td></tr>
+<tr><td><code>backend/…/aihub/entity/DossierStage.java:11</code></td><td>Chưa có chức năng trình duyệt</td><td>M2-20</td><td>Hiếu</td></tr>
+<tr><td><code>frontend/src/lib/dossiers.ts:33, 37</code></td><td>Hai TODO tương ứng ở giao diện (2 dòng)</td><td>M2-10, M2-20</td><td>Hiếu</td></tr>
+<tr><td><code>backend/…/forecast/controller/BidFileController.java:29</code></td><td>Bước chấm chưa đọc file đã tải</td><td>M2-10</td><td>Hiếu</td></tr>
+<tr><td><code>backend/…/aihub/entity/ExtractionStep.java:5</code></td><td>% tiến độ gán cố định</td><td>M2-30</td><td>Hiếu</td></tr>
+<tr><td><code>backend/…/common/async/AiExecutorConfig.java:9</code></td><td>Hàng đợi không bền</td><td>M2-30</td><td>Hiếu</td></tr>
+<tr><td><code>backend/…/aihub/service/ExtractionService.java:82</code></td><td>Lưu HSMT khi đang trích thì bản mới chưa được đọc</td><td>REL-01</td><td>Hiếu</td></tr>
+<tr><td><code>ai-service/app/drafts/mock.py:16</code></td><td>Bản giả lập bỏ qua ca trượt</td><td>REL-01</td><td>Hiếu</td></tr>
+<tr><td><code>ai-service/app/drafts/service.py:13</code></td><td>Đường soạn theo lời giao việc chưa nhận ca trượt</td><td>REL-01</td><td>Hiếu</td></tr>
+<tr><td><code>ai-service/app/requirements/mock.py:6</code></td><td>Dữ liệu mẫu không qua cổng chống bịa</td><td>M2-13</td><td>Hiếu</td></tr>
+<tr><td><code>frontend/src/lib/matching.ts:41</code></td><td>NO GO chưa có API</td><td>M1-06</td><td>Hiếu (cần thêm BE)</td></tr>
+<tr><td><code>frontend/src/screens/dossier-board/AskPanel.tsx:37</code></td><td>TovaBot chưa đọc file hồ sơ</td><td>M2-28</td><td>Hiếu</td></tr>
+<tr><td><code>data-pipeline/dags/scheduled_jobs.py:37</code></td><td>Chưa chọn nguồn văn bản luật</td><td>DEP-09</td><td>Hiếu</td></tr>
+<tr><td><code>data-pipeline/dags/scheduled_jobs.py:47</code></td><td>Chưa chốt "gợi ý" gồm gì</td><td>DEP-09</td><td>Hiếu</td></tr>
+</table></div>
+<p><b>Việc còn thiếu nhưng không có TODO:</b> backup / khôi phục, CI, OpenTelemetry, API trích năng lực, <code>company_value</code> trong kết quả chấm, token có hạn, lỗi trùng biến trong <code>.env.example</code>.</p>
+
+<h2>Đề xuất thứ tự làm</h2>
+<ol class="box">
+<li><b>M2-20</b>: API duyệt và khóa, thay <code>approvals.ts</code> giả lập. Đây là chỗ luồng demo còn giả.</li>
+<li><b>DEP-06</b> và biến <code>ANTOVA_AI_DATABASE_URL</code> (M2-29): việc nhỏ, đóng được ngay.</li>
+<li><b>M3-06</b>: một workflow GitHub Actions chạy <code>npm test</code>.</li>
+<li><b>M1-06</b>: lưu NO GO ở máy chủ.</li>
+<li><b>M2-15</b>: đưa phần đọc năng lực thành API. Việc lớn, cần chốt có kịp trước khi nộp không.</li>
+<li>Cập nhật sheet: trạng thái thật của M2-20, M2-15, DEP-05; chuyển M2-13, REL-01 sang Xong; xác nhận DEP-01, DEP-03 bằng URL thật.</li>
+</ol>
+<p class="muted">Nhánh chưa gộp vào main (<code>origin/new_ui</code>, <code>origin/hieu-temp</code>, <code>origin/feat/demo-ai</code>…) không được tính. Tab checklist PO trên sheet (viết ngày 01/01) đã cũ ở vài dòng, ví dụ ghi chưa có <code>/api/score</code> trong khi main đã có.</p>
+</main>
+<script>
+const buttons=[...document.querySelectorAll('.filters button')];
+for(const b of buttons)b.onclick=()=>{
+  buttons.forEach(x=>x.setAttribute('aria-pressed',x===b));
+  for(const row of document.querySelectorAll('#tasks tbody tr')){
+    row.hidden=b.dataset.f!=='all'&&row.dataset.v!==b.dataset.f;
+  }
+};
+</script>
+</body>
+</html>

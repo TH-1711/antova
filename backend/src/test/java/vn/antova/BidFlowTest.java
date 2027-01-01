@@ -97,11 +97,8 @@ class BidFlowTest extends ApiTestSupport {
         var token = register(newEmail());
         mvc.perform(get(TENDER + "/document").header("Authorization", token))
                 .andExpect(jsonPath("$.data.pageCount").value(0));
-        mvc.perform(json(put(TENDER + "/document"), "{\"content\":\"Trang một\\f \\fTrang ba\"}")
-                        .header("Authorization", token))
-                .andExpect(status().isOk())
+        saveDocument(token, "Trang một\\f \\fTrang ba")
                 .andExpect(jsonPath("$.data.pageCount").value(2));
-        extractRequirements(token);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<?>> pages = ArgumentCaptor.forClass(List.class);
@@ -119,10 +116,14 @@ class BidFlowTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.error.code").value("no_requirements"));
 
         extractRequirements(token);
-        when(aiClient.writeDraft(anyString(), any()))
+        when(aiClient.writeDraft(anyString(), any(), anyList()))
                 .thenReturn(new DraftResult(AiMode.API, "Nội dung", List.of(SOURCE)));
         var draft = start(bid + "/drafts", request, token);
         assertThat(waitForStatus(draft, token)).isEqualTo("DONE");
+        // Ca trượt đi kèm làm bài học, còn căn cứ vẫn chỉ là câu trong HSMT.
+        ArgumentCaptor<List<?>> lessons = ArgumentCaptor.captor();
+        Mockito.verify(aiClient).writeDraft(anyString(), any(), lessons.capture());
+        assertThat(lessons.getValue()).isNotEmpty();
         mvc.perform(json(patch(draft), "{\"approved\":true}").header("Authorization", token))
                 .andExpect(jsonPath("$.data.review").value("APPROVED"))
                 .andExpect(jsonPath("$.data.aiMode").value("API"))
@@ -138,7 +139,8 @@ class BidFlowTest extends ApiTestSupport {
     void aiLoiThiNguoiDungThayLyDo() throws Exception {
         var token = register(newEmail());
         var bid = saveBid(token);
-        when(aiClient.answer(anyString(), any(), anyList())).thenThrow(new AiException("Khóa API không hợp lệ.", null));
+        when(aiClient.answer(any(), any(), anyString(), any(), anyList(), anyList()))
+                .thenThrow(new AiException("Khóa API không hợp lệ.", null));
         var question = start(bid + "/questions", "{\"text\":\"Cần gì?\"}", token);
         assertThat(waitForStatus(question, token)).isEqualTo("FAILED");
         mvc.perform(get(question).header("Authorization", token))
@@ -150,13 +152,34 @@ class BidFlowTest extends ApiTestSupport {
         var token = register(newEmail());
         var questions = saveBid(token) + "/questions";
         var body = "{\"text\":\"Cần gì?\"}";
-        when(aiClient.answer(anyString(), any(), anyList())).thenReturn(
-                new AnswerResult(AiMode.MOCK, true, "Có", List.of()),
-                new AnswerResult(AiMode.MOCK, false, "Không thấy", List.of()),
-                new AnswerResult(AiMode.MOCK, true, "Có", List.of(SOURCE)));
+        when(aiClient.answer(any(), any(), anyString(), any(), anyList(), anyList())).thenReturn(
+                new AnswerResult(AiMode.MOCK, true, "Có", List.of(), null, null),
+                new AnswerResult(AiMode.MOCK, false, "Không thấy", List.of(), null, null),
+                new AnswerResult(AiMode.MOCK, true, "Có", List.of(SOURCE), null, null));
         assertThat(waitForStatus(start(questions, body, token), token)).isEqualTo("FAILED");
         assertThat(waitForStatus(start(questions, body, token), token)).isEqualTo("DONE");
         assertThat(waitForStatus(start(questions, body, token), token)).isEqualTo("DONE");
+    }
+
+    @Test
+    void chiDuaVaoCaTruotDaGuiThiKhongCanCauTrich() throws Exception {
+        var token = register(newEmail());
+        var questions = saveBid(token) + "/questions";
+        var unknown = java.util.UUID.randomUUID().toString();
+        when(aiClient.answer(any(), any(), anyString(), any(), anyList(), anyList())).thenReturn(
+                fromCases(SHARED_CASE), fromCases(unknown), fromCases(SHARED_CASE, unknown));
+        var body = "{\"text\":\"Từng trượt vì gì?\"}";
+
+        var grounded = start(questions, body, token);
+        assertThat(waitForStatus(grounded, token)).isEqualTo("DONE");
+        mvc.perform(get(grounded).header("Authorization", token))
+                .andExpect(jsonPath("$.data.answer").value("Từng thiếu bảo lãnh"))
+                .andExpect(jsonPath("$.data.citations.length()").value(0));
+        assertThat(waitForStatus(start(questions, body, token), token)).isEqualTo("FAILED");
+        var mixed = start(questions, body, token);
+        assertThat(waitForStatus(mixed, token)).isEqualTo("FAILED");
+        mvc.perform(get(mixed).header("Authorization", token))
+                .andExpect(jsonPath("$.data.failureReason").value("AI trả lời thiếu căn cứ."));
     }
 
     @Test
@@ -196,8 +219,12 @@ class BidFlowTest extends ApiTestSupport {
         mvc.perform(delete(url).header("Authorization", owner)).andExpect(status().isNoContent());
     }
 
+    private static AnswerResult fromCases(String... caseIds) {
+        return new AnswerResult(AiMode.MOCK, true, "Từng thiếu bảo lãnh", List.of(), List.of(caseIds), null);
+    }
+
     private static FoundWarning warning(String severity, String lossCaseId) {
-        return new FoundWarning("Thiếu", "Chi tiết", severity, lossCaseId, 51, "Có quy mô tối thiểu");
+        return new FoundWarning("Thiếu", "Chi tiết", severity, lossCaseId, 51, "Có quy mô tối thiểu", null);
     }
 
     private String saveBid(String token) throws Exception {

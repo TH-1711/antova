@@ -34,6 +34,14 @@ def pick_pages(question: str, pages: list[Page], max_chars: int, terms: str = ""
     return sorted(picked, key=lambda page: page.page)
 
 
+def rank_texts(words: str, texts: list[str]) -> list[int]:
+    """Indexes of the texts that share a word with words, best match first. For units smaller than a page."""
+    if not texts:
+        return []
+    pages = [Page(page=index + 1, text=text) for index, text in enumerate(texts)]
+    return [page.page - 1 for page in _ranked(words, pages)]
+
+
 def _ranked(words: str, pages: list[Page]) -> list[Page]:
     scores = _scores(words, pages)
     return sorted((page for page in pages if scores[page.page] > 0), key=lambda page: -scores[page.page])

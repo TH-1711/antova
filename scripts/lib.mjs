@@ -14,7 +14,7 @@ export function fail(message) {
   process.exit(1);
 }
 
-function readEnv() {
+export function readEnv() {
   if (!existsSync(ENV_FILE)) return {};
   return Object.fromEntries(
     readFileSync(ENV_FILE, 'utf8').split(/\r?\n/)
@@ -29,6 +29,8 @@ export function createEnv() {
     '# Bí mật của riêng máy này, không commit.',
     `ANTOVA_JWT_SECRET=${randomBytes(48).toString('base64url')}`,
     `ANTOVA_DB_PASSWORD=${randomBytes(18).toString('base64url')}`,
+    '# Khóa cho lệnh npm run seed:tenders và cụm dữ liệu. Để trống thì API nhập gói thầu đóng.',
+    `ANTOVA_IMPORT_KEY=${randomBytes(32).toString('base64url')}`,
     '# mock: AI trả dữ liệu mẫu. api: gọi Claude thật, cần khóa bên dưới.',
     'ANTOVA_AI_MODE=mock',
     'ANTOVA_LLM_API_KEY=',

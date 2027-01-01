@@ -10,9 +10,14 @@
     "setup": "node scripts/setup.mjs",
     "dev": "node scripts/dev.mjs",
     "dev:all": "node scripts/dev.mjs --ai",
-    "test": "node scripts/check.mjs be fe ai rules",
+    "dev:local": "node scripts/dev.mjs --local",
+    "test": "node scripts/check.mjs be fe ai scripts rules",
     "test:arch": "node scripts/check.mjs arch lint rules",
-    "build": "node scripts/check.mjs build"
+    "build": "node scripts/check.mjs build",
+    "docs:arch": "node scripts/structure/generate.mjs",
+    "data:run": "docker compose --env-file .env -f data-pipeline/compose.yml run --rm --build job python -m antova_data.run daily",
+    "data:test": "docker compose --env-file .env -f data-pipeline/compose.yml run --rm --build test",
+    "seed:tenders": "node scripts/seed-tenders.mjs"
   },
   "dependencies": {
     "@neon/config": "^1.20.2",

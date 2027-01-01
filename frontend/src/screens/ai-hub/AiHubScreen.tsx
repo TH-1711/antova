@@ -1,14 +1,25 @@
-import { BidPicker } from '@/components/BidPicker';
-import { PageHeader } from '@/components/PageHeader';
+import { useSearchParams } from 'react-router';
+import { Alert } from '@/components/Alert';
+import { BackLink } from '@/components/BackLink';
 import { useBidChoice } from '@/lib/useBidChoice';
-import { DraftBoard } from './DraftBoard';
+import { HubList } from './HubList';
+import { HubWorkspace } from './HubWorkspace';
 
-export function AiHubScreen() {
-  const choice = useBidChoice();
+function HubDetail() {
+  const { selected, bids, error } = useBidChoice();
   return (
     <>
-      <PageHeader title="AI Hub" description="AI soạn từng mục từ yêu cầu trong HSMT và năng lực công ty. Bạn duyệt trước khi dùng." />
-      <BidPicker {...choice}>{(bid) => <DraftBoard key={bid.id} bidId={bid.id} />}</BidPicker>
+      <BackLink to="/ai-hub">Tất cả AI Hub</BackLink>
+      {error && <Alert>{error}</Alert>}
+      {!bids && !error && <p role="status">Đang tải gói dự thầu…</p>}
+      {bids && !selected && <p>Chưa có gói nào đang dự thầu.</p>}
+      {selected && <HubWorkspace key={selected.id} bid={selected} />}
     </>
   );
+}
+
+/** Không có ?bid thì hiện danh mục Hub, có thì mở Hub của gói đó. */
+export function AiHubScreen() {
+  const [params] = useSearchParams();
+  return params.has('bid') ? <HubDetail /> : <HubList />;
 }

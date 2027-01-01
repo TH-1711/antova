@@ -10,11 +10,11 @@ Mỗi thư mục trong `vn/antova/` là một module, trừ `common`. `common` c
 
 | Lớp | Việc | Được gọi | `@Transactional` |
 |---|---|---|---|
-| `controller` | Nhận request, kiểm tra đầu vào, trả DTO | service cùng module | Không |
+| `controller` | Nhận request, kiểm tra đầu vào, trả DTO | service cùng module, `AiClient` khi phải chờ kết quả | Không |
 | `service` | Điều phối một use case, đổi entity thành DTO | logic cùng module, service module khác | Có, là nơi mở transaction |
 | `logic` | Quy tắc nghiệp vụ, tính toán | repo cùng module | `propagation = MANDATORY` |
 | `repo` | Truy vấn | database | `propagation = MANDATORY` |
-| `job` | Gọi FastAPI, chạy nền | `AiClient`, service cùng module | Không |
+| `job` | Gọi FastAPI khi chạy nền | `AiClient`, service cùng module | Không |
 | `entity`, `dto` | Dữ liệu | | |
 
 - Service không chứa quy tắc nghiệp vụ. Có câu `if` về nghiệp vụ thì chuyển xuống logic.

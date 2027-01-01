@@ -1,7 +1,9 @@
 """Trích tiêu chí từ một phần của HSMT: hỏi một lượt, qua cổng, rồi hỏi lại đúng một lần các câu bị chặn."""
 
 from collections.abc import Callable, Sequence
+from typing import ClassVar
 
+from app.core.labels import Label, Purpose
 from app.etl.evidence import Evidence
 from app.llm.client import Llm
 from app.requirements.criteria import CheckedCriterion, CriteriaOutput, Criterion
@@ -43,11 +45,16 @@ RETRY_INSTRUCTIONS = (
 
 
 class SectionInput(ApiModel):
+    data_label: ClassVar[Label | None] = Label.PUBLIC
+    sent_for: ClassVar[Purpose | None] = Purpose.EXTRACT
+
     section: str
     pages: list[Page]
 
 
 class Rejected(ApiModel):
+    data_label: ClassVar[Label | None] = Label.PUBLIC
+
     index: int
     problem: str
     criterion: Criterion

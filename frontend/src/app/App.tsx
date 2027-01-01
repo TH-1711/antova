@@ -1,17 +1,23 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { AiHubScreen } from '@/screens/ai-hub/AiHubScreen';
+import { AssessmentScreen } from '@/screens/assessment/AssessmentScreen';
 import { BidManagementScreen } from '@/screens/bid-management/BidManagementScreen';
+import { BidWorkspaceScreen } from '@/screens/bid-workspace/BidWorkspaceScreen';
 import { CompanyProfileScreen } from '@/screens/company-profile/CompanyProfileScreen';
+import { DossierApprovalScreen } from '@/screens/dossier-approval/DossierApprovalScreen';
+import { EarlyAlertScreen } from '@/screens/early-alerts/EarlyAlertScreen';
 import { DossierBoardScreen } from '@/screens/dossier-board/DossierBoardScreen';
 import { DossierUploadScreen } from '@/screens/dossier-upload/DossierUploadScreen';
 import { LoginScreen } from '@/screens/login/LoginScreen';
+import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { RegisterScreen } from '@/screens/register/RegisterScreen';
 import { RequirementReviewScreen } from '@/screens/requirement-review/RequirementReviewScreen';
 import { RiskRadarScreen } from '@/screens/risk-radar/RiskRadarScreen';
 import { TenderDetailScreen } from '@/screens/tender-detail/TenderDetailScreen';
+import { TasteProfileScreen } from '@/screens/taste-profile/TasteProfileScreen';
 import { TenderListScreen } from '@/screens/tender-list/TenderListScreen';
 import { TovabotScreen } from '@/screens/tovabot/TovabotScreen';
-import { GuestOnly, SignedInLayout } from './guards';
+import { AdminOnly, GuestOnly, SignedInLayout } from './guards';
 
 // Mỗi screen một route. Thêm screen: tạo thư mục trong src/screens rồi khai báo ở đây.
 const router = createBrowserRouter([
@@ -31,8 +37,15 @@ const router = createBrowserRouter([
       { path: '/tenders/:tenderId/requirements', element: <RequirementReviewScreen /> },
       { path: '/tenders/:tenderId/dossier', element: <DossierBoardScreen /> },
       { path: '/tenders/:tenderId/dossier/upload', element: <DossierUploadScreen /> },
+      { path: '/dossiers/:bidId/approval', element: <DossierApprovalScreen /> },
+      { path: '/bao-som', element: <EarlyAlertScreen /> },
+      { path: '/taste-profile', element: <TasteProfileScreen /> },
+      { path: '/tenders/:tenderId/assessment', element: <AssessmentScreen /> },
       { path: '/bids', element: <BidManagementScreen /> },
-      { path: '/company', element: <CompanyProfileScreen /> },
+      { path: '/bids/:bidId', element: <BidWorkspaceScreen /> },
+      { path: '/dossiers', element: <Navigate to="/bids" replace /> },
+      { element: <AdminOnly />, children: [{ path: '/company', element: <CompanyProfileScreen /> }] },
+      { path: '/profile', element: <ProfileScreen /> },
       { path: '/risk-radar', element: <RiskRadarScreen /> },
       { path: '/ai-hub', element: <AiHubScreen /> },
     ],

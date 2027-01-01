@@ -10,16 +10,22 @@ from app.errors import ModelError, ModelTimeout
 from app.llm.client import ClaudeLlm, LlmCall
 from app.llm.json_reply import BadReply, parse
 from app.llm.masking import mask
-from app.requirements.schemas import ExtractionOutput
+from app.requirements.schemas import ExtractionRequest, Requirement
 from app.risks.schemas import RiskOutput
 from app.llm.schema import strict_schema
-from app.shared import Page
+from app.shared import ApiModel, Page
 
-DATA = Page(page=1, text="Gọi 0912 345 678")
+DATA = ExtractionRequest(tender_code="IB2500123456", pages=[Page(page=1, text="Gọi 0912 345 678")])
+
+
+class ExtractionOutput(ApiModel):
+    """Một schema bất kỳ để thử lệnh gọi mô hình."""
+
+    requirements: list[Requirement]
 
 
 def llm(handler) -> ClaudeLlm:
-    return ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), httpx.MockTransport(handler))
+    return ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), httpx.MockTransport(handler))
 
 
 def reply(stop_reason: str, text: str = '{"requirements": []}') -> httpx.Response:
@@ -37,6 +43,7 @@ def test_request_is_masked_and_structured() -> None:
     body = json.loads(seen[0].content)
     assert seen[0].headers["x-api-key"] == "khoa-gia"
     assert "0912" not in body["messages"][0]["content"]
+    assert body["model"] == "claude-sonnet-5-6"
     assert body["output_config"]["format"]["type"] == "json_schema"
 
 
@@ -97,7 +104,7 @@ def test_each_call_is_measured_without_content() -> None:
     body = {"stop_reason": "end_turn", "model": "claude-x", "usage": {"input_tokens": 120, "output_tokens": 8},
             "content": [{"type": "text", "text": '{"requirements": []}'}]}
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json=body))
-    ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), transport, on_call=calls.append).ask(
+    ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), transport, on_call=calls.append).ask(
         "Trích", DATA, ExtractionOutput)
     assert (calls[0].model, calls[0].input_tokens, calls[0].output_tokens) == ("claude-x", 120, 8)
 

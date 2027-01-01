@@ -2,7 +2,7 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { CheckPanel } from './CheckPanel';
 import { TodoPanel } from './TodoPanel';
-import type { useScore } from './useScore';
+import type { useScore } from '@/lib/useScore';
 
 type Props = {
   tenderId: string;
@@ -24,7 +24,7 @@ export function GradeResults({ tenderId, scoring: { grade, error, reload }, aiMo
   return (
     <>
       <TodoPanel tenderId={tenderId} rows={grade.rows} />
-      <CheckPanel tenderId={tenderId} rows={grade.rows} sample={grade.sample} aiMode={aiMode} redoing={redoing} />
+      <CheckPanel tenderId={tenderId} rows={grade.rows} aiMode={aiMode} redoing={redoing} />
     </>
   );
 }
