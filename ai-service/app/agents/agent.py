@@ -57,7 +57,9 @@ class RemoteTools(Protocol):
 
     def attach(self, agent: str, server: str, tool: str) -> None: ...
 
-    def call(self, agent: str, server: str, tool: str, arguments: Mapping[str, JsonValue]) -> JsonValue: ...
+    def call(
+        self, agent: str, server: str, tool: str, arguments: Mapping[str, JsonValue], seconds: float = ...,
+    ) -> JsonValue: ...
 
 
 Tool = Callable[[Task], JsonValue] | McpTool

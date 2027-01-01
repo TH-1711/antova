@@ -20,7 +20,9 @@ from langgraph.types import StateSnapshot
 from langsmith import tracing_context
 
 from app.agents.agent import Agent, Ask, Level, McpTool, RemoteTools, Task, tool_name
-from app.agents.worker import CheckDraft, Emit, build_worker, make_kit, to_json
+from app.agents.worker import (
+    ASK_DEPARTMENT, TEAM_SERVER, CheckDraft, Emit, build_worker, make_kit, to_json,
+)
 from app.core.text import text
 from app.drafts.agent import OWNED
 from app.llm.mock_llm import MockLlm
@@ -56,11 +58,12 @@ class Team:
 
 def make_team(
     agents: Sequence[Agent], ask: Ask, saver: BaseCheckpointSaver, check_input: CheckInput, check_draft: CheckDraft,
-    remote: RemoteTools | None = None, emit: Emit | None = None,
+    remote: RemoteTools | None = None, emit: Emit | None = None, colleagues: RemoteTools | None = None,
 ) -> Team:
     """remote is the gateway to MCP servers. Without it a tool of a server gives its sample and nothing goes out.
 
     emit writes the log of the run. Without it nothing is written down.
+    colleagues is the gateway to the agents of this team. Without it no agent can ask another.
     """
     by_name = {agent.name: agent for agent in agents}
     if len(by_name) != len(agents):
@@ -71,7 +74,9 @@ def make_team(
             if remote is not None and isinstance(tool, McpTool):
                 # Raises when the server is not configured, so a wrong declaration stops the service at start.
                 remote.attach(agent.name, tool.server, tool.tool)
-    worker = build_worker(make_kit(by_name, ask, check_draft, remote, emit), saver)
+        if colleagues is not None:
+            colleagues.attach(agent.name, TEAM_SERVER, ASK_DEPARTMENT)
+    worker = build_worker(make_kit(by_name, ask, check_draft, remote, emit, colleagues), saver)
     return Team(agents=by_name, worker=worker, saver=saver, check_input=check_input)
 
 
@@ -82,9 +87,13 @@ def check_work(team: Team, agent: str, work: Work) -> TaskState:
     owned = [requirement for requirement in work.requirements if requirement.group in team.agents[agent].groups]
     context = _context_for(team.agents[agent], work, owned)
     problems = _checked_input(team, context, work.notes)
+    peers: dict[str, list[Capability]] = {}
+    for fact in work.facts:
+        if fact.kind not in team.agents[agent].facts:
+            peers.setdefault(fact.kind, []).append(fact)
     return TaskState(
         agent=agent, context=context, notes=work.notes, input_problems=problems,
-        requirement_ids=[requirement.id for requirement in owned], score=work.score,
+        requirement_ids=[requirement.id for requirement in owned], score=work.score, peer_facts=peers,
     )
 
 
@@ -145,6 +154,7 @@ def read_task(team: Team, thread_id: str) -> TaskView:
         citations=state.citations,
         problems=[problem.model_dump() for problem in (*state.input_problems, *state.problems)],
         questions=state.questions,
+        consults=state.consults,
     )
 
 
@@ -216,7 +226,8 @@ def _reply_update(state: TaskState, reply: UserReply) -> dict[str, Any]:
         # The tools run again before the rewrite, so the new verdict is the one the writer reads.
         update["score"] = reply.score
     if reply.action == ReplyAction.RETURN:
-        return update | {"note": reply.text, "calls": 0, "asked": False}
+        # A new draft may ask the colleagues again, so what they said for the old one is not shown with it.
+        return update | {"note": reply.text, "calls": 0, "asked": False, "consults": []}
     # An answer is company data: as a fact, its numbers have a source when the draft is checked.
     # The questions stay out of the facts, or a number that only the model came up with would count as known.
     kinds = dict.fromkeys(question.capability_kind for question in state.questions)

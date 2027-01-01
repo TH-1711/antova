@@ -1,5 +1,6 @@
 """One line of the log of a run: who did what, and when. Code writes every line where the thing happens."""
 
+from collections.abc import Callable
 from enum import StrEnum
 
 from pydantic import AwareDatetime, JsonValue
@@ -16,6 +17,8 @@ class EventKind(StrEnum):
     STEP_STARTED = "STEP_STARTED"
     STEP_FINISHED = "STEP_FINISHED"
     TOOL_CALLED = "TOOL_CALLED"
+    CONSULT_ASKED = "CONSULT_ASKED"
+    CONSULT_ANSWERED = "CONSULT_ANSWERED"
     USER_ASKED = "USER_ASKED"
     USER_REPLIED = "USER_REPLIED"
     TASK_DONE = "TASK_DONE"
@@ -45,26 +48,61 @@ class RunEvents(ApiModel):
 
 def describe(actor: str, kind: EventKind, data: dict[str, JsonValue]) -> str:
     """The line in words, built from the code of what happened. The words can change without touching the log."""
-    who = _name(actor)
-    if kind == EventKind.RUN_STARTED:
-        agents = data.get("agents")
-        return text("EVENT_RUN_STARTED", detail=", ".join(_name(str(agent)) for agent in agents or []))
-    if kind in (EventKind.STEP_STARTED, EventKind.STEP_FINISHED):
-        return text(f"EVENT_{kind}", detail=who, value=TEXT.get(f"STEP_{data.get('step')}", str(data.get("step"))))
-    if kind == EventKind.TOOL_CALLED:
-        outcome = str(data.get("outcome"))
-        reason = text("TOOL_OK") if outcome == "ok" else text("TOOL_ERROR", value=outcome)
-        return text("EVENT_TOOL_CALLED", detail=who, value=str(data.get("tool")), reason=reason)
-    if kind == EventKind.USER_ASKED:
-        asking = data.get("interaction") == "ANSWER"
-        value = str(data.get("questions") if asking else data.get("version"))
-        return text("EVENT_USER_ASKED_ANSWER" if asking else "EVENT_USER_ASKED_DECISION", detail=who, value=value)
-    if kind == EventKind.USER_REPLIED:
-        action = TEXT.get(f"REPLY_{data.get('action')}", str(data.get("action")))
-        return text("EVENT_USER_REPLIED", detail=_name(str(data.get("agent"))), value=action)
-    if kind == EventKind.TASK_FAILED:
-        return text("EVENT_TASK_FAILED", detail=who, reason=TEXT.get(str(data.get("error")), str(data.get("error"))))
-    return text("EVENT_TASK_DONE", detail=who)
+    return _WORDS[kind](_name(actor), data)
+
+
+def _run_started(who: str, data: dict[str, JsonValue]) -> str:
+    agents = data.get("agents")
+    names = [_name(str(agent)) for agent in agents] if isinstance(agents, list) else []
+    return text("EVENT_RUN_STARTED", detail=", ".join(names))
+
+
+def _step(code: str) -> Callable[[str, dict[str, JsonValue]], str]:
+    return lambda who, data: text(code, detail=who, value=TEXT.get(f"STEP_{data.get('step')}", str(data.get("step"))))
+
+
+def _tool_called(who: str, data: dict[str, JsonValue]) -> str:
+    outcome = str(data.get("outcome"))
+    reason = text("TOOL_OK") if outcome == "ok" else text("TOOL_ERROR", value=outcome)
+    return text("EVENT_TOOL_CALLED", detail=who, value=str(data.get("tool")), reason=reason)
+
+
+def _consult_asked(who: str, data: dict[str, JsonValue]) -> str:
+    topic = TEXT.get(f"KIND_{data.get('kind')}", str(data.get("kind")))
+    return text("EVENT_CONSULT_ASKED", detail=who, value=_name(str(data.get("to"))), reason=topic)
+
+
+def _consult_answered(who: str, data: dict[str, JsonValue]) -> str:
+    return text(f"EVENT_CONSULT_{data.get('status')}", detail=who, value=_name(str(data.get("from"))))
+
+
+def _user_asked(who: str, data: dict[str, JsonValue]) -> str:
+    if data.get("interaction") == "ANSWER":
+        return text("EVENT_USER_ASKED_ANSWER", detail=who, value=str(data.get("questions")))
+    return text("EVENT_USER_ASKED_DECISION", detail=who, value=str(data.get("version")))
+
+
+def _user_replied(who: str, data: dict[str, JsonValue]) -> str:
+    action = TEXT.get(f"REPLY_{data.get('action')}", str(data.get("action")))
+    return text("EVENT_USER_REPLIED", detail=_name(str(data.get("agent"))), value=action)
+
+
+def _task_failed(who: str, data: dict[str, JsonValue]) -> str:
+    return text("EVENT_TASK_FAILED", detail=who, reason=TEXT.get(str(data.get("error")), str(data.get("error"))))
+
+
+_WORDS: dict[EventKind, Callable[[str, dict[str, JsonValue]], str]] = {
+    EventKind.RUN_STARTED: _run_started,
+    EventKind.STEP_STARTED: _step("EVENT_STEP_STARTED"),
+    EventKind.STEP_FINISHED: _step("EVENT_STEP_FINISHED"),
+    EventKind.TOOL_CALLED: _tool_called,
+    EventKind.CONSULT_ASKED: _consult_asked,
+    EventKind.CONSULT_ANSWERED: _consult_answered,
+    EventKind.USER_ASKED: _user_asked,
+    EventKind.USER_REPLIED: _user_replied,
+    EventKind.TASK_DONE: lambda who, data: text("EVENT_TASK_DONE", detail=who),
+    EventKind.TASK_FAILED: _task_failed,
+}
 
 
 def _name(actor: str) -> str:

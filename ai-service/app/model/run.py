@@ -50,6 +50,14 @@ class Step(StrEnum):
     REVIEW = "REVIEW"
 
 
+class ConsultStatus(StrEnum):
+    """ANSWERED: the colleague had the data. NO_DATA: it had none. FAILED: it could not be asked."""
+
+    ANSWERED = "ANSWERED"
+    NO_DATA = "NO_DATA"
+    FAILED = "FAILED"
+
+
 class RunErrorCode(StrEnum):
     RUN_NOT_FOUND = "RUN_NOT_FOUND"
     AGENT_NOT_FOUND = "AGENT_NOT_FOUND"
@@ -180,6 +188,16 @@ class UserReply(CleanInput):
         return self
 
 
+class Consult(ApiModel):
+    """One question of this agent to the agent that owns the data, and how it ended."""
+
+    to: str
+    kind: str
+    question: str
+    status: ConsultStatus
+    answer: str = ""
+
+
 class TaskState(BaseModel):
     """Saved after every step. Only plain JSON goes into the saved copy."""
 
@@ -197,6 +215,13 @@ class TaskState(BaseModel):
     questions: list[MissingInfo] = []
     answers: list[Answered] = []
     problems: list[Problem] = []
+    # Data of other departments, by kind. Never shown to this agent: it goes with a question to its owner.
+    peer_facts: dict[str, list[Capability]] = {}
+    # What the writer lacks that a colleague owns, until the colleagues were asked.
+    needs: list[MissingInfo] = []
+    consults: list[Consult] = []
+    # A colleague answered, so the draft is written once more with the answer.
+    rewrite: bool = False
     version: int = 1
     writes: int = 0
     calls: int = 0
@@ -224,6 +249,7 @@ class TaskView(ApiModel):
     citations: list[Citation] = []
     problems: list[ProblemView] = []
     questions: list[MissingInfo] = []
+    consults: list[Consult] = []
     error: FailureCode | None = None
     # Only while the agent works.
     step: Step | None = None

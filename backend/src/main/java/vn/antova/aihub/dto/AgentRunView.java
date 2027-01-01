@@ -17,10 +17,11 @@ public record AgentRunView(UUID id, UUID bidId, AiMode mode, boolean busy, Strin
     public record Task(
             String agent, String section, String status, int version, String draft, List<CitationData> citations,
             List<Problem> problems, List<Question> questions, String error, String errorText, String interaction,
-            List<String> actions, String step) {
+            List<String> actions, String step, List<Consult> consults) {
 
         public Task {
             citations = citations == null ? List.of() : citations;
+            consults = consults == null ? List.of() : consults;
         }
 
         /** Người dùng đã duyệt phần này. */
@@ -32,6 +33,12 @@ public record AgentRunView(UUID id, UUID bidId, AiMode mode, boolean busy, Strin
     public record Problem(String code, String level, Integer page, String detail, String text) {}
 
     public record Question(String capabilityKind, String question, Integer page) {}
+
+    /**
+     * Một lần agent này hỏi agent giữ loại dữ liệu kind. status là ANSWERED, NO_DATA hoặc FAILED.
+     * answer chỉ có khi ANSWERED.
+     */
+    public record Consult(String to, String kind, String question, String status, String answer) {}
 
     /** Không còn agent nào chạy và không còn gì chờ người dùng. */
     public boolean isFinished() {

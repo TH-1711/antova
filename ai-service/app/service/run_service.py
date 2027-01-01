@@ -61,6 +61,7 @@ class RunService:
     def __init__(
         self, mode: Mode, models: Mapping[Level, Llm], runs: RunRepository, saver: BaseCheckpointSaver,
         moderator: Llm | None = None, remote: RemoteTools | None = None, *, events: EventLog | None = None,
+        colleagues: RemoteTools | None = None,
     ) -> None:
         self._mode = mode
         self._events: EventLog = events or MemoryEvents()
@@ -74,7 +75,9 @@ class RunService:
             raise RuntimeError("Có agent gắn tool của máy chủ MCP nhưng chưa đặt ANTOVA_MCP_SERVERS.")
         # Mock mode never leaves the service, so the gateway is only handed over in api mode.
         gateway = remote if mode == "API" else None
-        self._team: Team = make_team(AGENTS, self._ask, saver, check_input, check_draft, gateway, self._emit)
+        # Agents ask each other in mock mode too: the colleague is a model of this service, nothing goes out.
+        self._team: Team = make_team(
+            AGENTS, self._ask, saver, check_input, check_draft, gateway, self._emit, colleagues)
 
     def start_run(self, request: StartRun) -> RunView:
         if request.run_id and self._runs.find_run(request.run_id, request.company_id):
@@ -278,21 +281,24 @@ class RunService:
 @contextmanager
 def open_run_service(
     model: Llm | None, url: str | None, moderator: Llm | None = None, remote: RemoteTools | None = None,
+    colleagues: RemoteTools | None = None,
 ) -> Iterator[RunService | None]:
     """model is None in mock mode. Without a database only mock mode runs, because paid work must not vanish.
 
-    remote is the gateway to MCP servers, for the tools agents attach.
+    remote is the gateway to MCP servers, for the tools agents attach. colleagues is the gateway through which
+    agents ask each other, used in mock mode too.
     """
     if url:
         with open_pool(url, MAX_CONNECTIONS) as pool:
             saver = PostgresSaver(pool)
             saver.setup()
             runs = PostgresRuns(pool)
-            with _running(model, runs, saver, moderator, remote, PostgresEvents(pool)) as service:
+            with _running(model, runs, saver, moderator, remote, PostgresEvents(pool), colleagues) as service:
                 yield service
     elif model is None:
         LOG.warning("%s is not set: agent runs are kept in memory and are lost when the service stops", DATABASE_URL)
-        with _running(model, MemoryRuns(), InMemorySaver(), moderator, remote, MemoryEvents()) as service:
+        memory = MemoryRuns(), InMemorySaver()
+        with _running(model, *memory, moderator, remote, MemoryEvents(), colleagues) as service:
             yield service
     else:
         LOG.warning("%s is not set: agent runs are off in api mode", DATABASE_URL)
@@ -302,11 +308,12 @@ def open_run_service(
 @contextmanager
 def _running(
     model: Llm | None, runs: RunRepository, saver: BaseCheckpointSaver, moderator: Llm | None,
-    remote: RemoteTools | None, events: EventLog,
+    remote: RemoteTools | None, events: EventLog, colleagues: RemoteTools | None,
 ) -> Iterator[RunService]:
     chosen = model or MockLlm()
     models: Mapping[Level, Llm] = {"fast": chosen, "smart": chosen}
-    service = RunService("API" if model else "MOCK", models, runs, saver, moderator, remote, events=events)
+    service = RunService(
+        "API" if model else "MOCK", models, runs, saver, moderator, remote, events=events, colleagues=colleagues)
     try:
         service.continue_unfinished()
         yield service

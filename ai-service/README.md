@@ -260,6 +260,20 @@ Mỗi agent có tool `score_results` (`app/agents/tools.py`): trước khi viế
 - **Quy tắc viết** ở `app/prompts/agents/_rules.md`: yêu cầu `khong_dat` thì không viết rằng công ty đáp ứng, ghi `[Cần bổ sung: ...]` kèm lý do. Với mô hình thật, việc tuân theo quy tắc này chưa được đo.
 - **Giới hạn đã biết:** khi trả lời, chỉ đầu vào chấm được làm mới. Danh sách năng lực công ty mà agent đọc vẫn là bản lúc mở lượt.
 
+## Agent hỏi agent
+
+Khi một agent thiếu dữ liệu thuộc phần của phòng khác, nó hỏi agent giữ loại dữ liệu đó trước khi hỏi người dùng. Ví dụ `legal` cần giá trị hợp đồng tương tự, là dữ liệu của `finance`.
+
+- **Ai trả lời:** agent chủ của loại dữ liệu, bằng một lượt gọi mô hình với prompt của chính nó và `_consult.md`. Nó chỉ thấy dữ liệu loại đó của công ty trong lượt chạy này.
+- **Đi qua gateway MCP:** máy chủ `team` trong tiến trình (`app/mcp/team_server.py`), tool `ask_department`. Câu trả lời qua cùng các chốt của mọi tool: giới hạn độ dài, giới hạn thời gian (40 giây), bộ lọc câu ra lệnh cho mô hình. Client MCP khác gọi được qua `POST /mcp/team`.
+- **Code kiểm câu trả lời** (`grounded` trong `app/agents/consult.py`): mọi con số trong câu trả lời phải có trong dữ liệu của agent được hỏi, và mọi mục nó nêu tên phải có thật. Không qua thì coi như không có câu trả lời, và không chữ nào của nó được chuyển tiếp.
+- **Có câu trả lời:** nó thành một mục dữ liệu của agent hỏi, tên "Trả lời của phòng ...", rồi agent hỏi viết lại một lần. Agent hỏi không bao giờ thấy dữ liệu gốc của phòng khác.
+- **Không có, hoặc hỏi không được:** câu hỏi chuyển sang người dùng, giữ nguyên loại dữ liệu.
+- **Bốn giới hạn do code giữ:** tối đa 3 câu cho một bản nháp và mỗi loại dữ liệu một câu; agent được hỏi không hỏi tiếp ai; mỗi câu tính vào giới hạn lượt gọi mô hình của agent hỏi; lần viết lại sau khi có câu trả lời không được hỏi nữa, nên không có vòng lặp.
+- **Ảnh chụp task có `consults`:** mỗi dòng gồm `to`, `kind`, `question`, `status` (`ANSWERED`, `NO_DATA`, `FAILED`) và `answer`. Nhật ký có `CONSULT_ASKED` và `CONSULT_ANSWERED`, không kèm nội dung câu hỏi hay câu trả lời.
+- **Chạy cả ở `mock`:** agent được hỏi trả lời bằng chính dữ liệu được đưa, hoặc báo không có. Agent viết mẫu nêu nhu cầu khi yêu cầu của nó nhắc tới thứ phòng khác giữ, ví dụ chữ "hợp đồng".
+- **Giới hạn đã biết:** dữ liệu của phòng khác đi kèm câu hỏi, nên nhiều quá 4.000 ký tự thì gateway từ chối và câu hỏi chuyển sang người dùng. Với mô hình thật, mỗi câu hỏi tốn một lượt gọi và một lần viết lại, và chưa được đo. `POST /mcp/team` không có đăng nhập như mọi đường của dịch vụ nội bộ này, và mỗi lời gọi là một lượt gọi mô hình.
+
 ## Nhật ký lượt chạy
 
 `GET /v1/agent-runs/{id}/events?companyId=&after=&limit=` trả các dòng nhật ký của một lượt chạy, cũ trước mới sau. Mỗi dòng có `seq`, `at`, `actor`, `kind`, `text` và `data`. Người đọc giữ `next` của lần trước rồi gửi lại ở `after` để chỉ nhận dòng mới.

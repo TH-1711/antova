@@ -4,9 +4,10 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
-from app.core.text import text
+from app.agents.consult import ConsultOutput, ConsultTask
+from app.core.text import TEXT, text
 from app.drafts import mock as mock_drafts
-from app.drafts.schemas import AgentOutput, AgentTask, AskingOutput, DraftRequest, PreviousDraft
+from app.drafts.schemas import AgentOutput, AgentTask, AskingOutput, DraftRequest, MissingInfo, PreviousDraft
 from app.reviews import mock as mock_reviews
 from app.reviews.schemas import ReviewedDraft, ReviewOutput, ReviewRequest, ReviewTask
 
@@ -21,6 +22,8 @@ class MockLlm:
             return output.model_validate(_write(data, output).model_dump())
         if isinstance(data, ReviewTask):
             return output.model_validate(_review(data).model_dump())
+        if isinstance(data, ConsultTask):
+            return output.model_validate(_answer(data).model_dump())
         raise TypeError(f"The mock model has no reply for {type(data).__name__}")
 
 
@@ -34,8 +37,32 @@ def _write(task: AgentTask, output: type[BaseModel]) -> AgentOutput:
     used = [requirement.number for requirement in task.context.requirements]
     content = "\n".join([draft.content, *(text("MOCK_UNMET", detail=name) for name in _unmet(task))])
     if output is AskingOutput:
-        return AskingOutput(content=content, used_requirements=used, missing=draft.missing)
+        missing = [*draft.missing, *_needs(task)]
+        return AskingOutput(content=content, used_requirements=used, missing=missing)
     return AgentOutput(content=content, used_requirements=used)
+
+
+def _needs(task: AgentTask) -> list[MissingInfo]:
+    """GIẢ LẬP: a requirement that names what another department keeps, such as a contract, makes the sample
+    writer ask for that kind of data, unless it already has some."""
+    have = {fact.kind for fact in task.context.capabilities}
+    needs = []
+    for kind in getattr(task, "other_kinds", []):
+        word = TEXT.get(f"MOCK_NEED_{kind}")
+        named = [r for r in task.context.requirements if word and word in f"{r.name} {r.condition}".lower()]
+        if named and kind not in have:
+            question = f"[Mẫu] Cần dữ liệu {word} cho: {named[0].name}"[:500]
+            needs.append(MissingInfo(capability_kind=kind, question=question, page=named[0].page))
+    return needs
+
+
+def _answer(task: ConsultTask) -> ConsultOutput:
+    """GIẢ LẬP: answers with the facts it was given, word for word, or says it has none."""
+    if not task.facts:
+        return ConsultOutput(found=False)
+    lines = [" ".join(filter(None, [fact.name, fact.detail, str(fact.amount or "")])) for fact in task.facts]
+    used = [fact.name for fact in task.facts]
+    return ConsultOutput(found=True, answer=("[Mẫu] " + "; ".join(lines))[:1000], used_facts=used)
 
 
 def _unmet(task: AgentTask) -> list[str]:

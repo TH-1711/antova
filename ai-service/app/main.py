@@ -4,6 +4,7 @@ from contextlib import ExitStack, asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.agents.teams.bid_team import AGENTS
 from app.answers.router import router as answers_router
 from app.clients.smart_reader import SmartReaderClient
 from app.config import database_url, load_settings, load_smart_reader_keys
@@ -15,10 +16,12 @@ from app.errors import AiError
 from app.indexes.router import router as indexes_router
 from app.knowledge.router import router as knowledge_router
 from app.llm.fallback import answering_model, claude_models, moderating_model, rewriting_model
+from app.llm.mock_llm import MockLlm
 from app.mcp.gateway import open_gateway
 from app.mcp.law_server import LAWS_SERVER, law_server
 from app.mcp.router import router as mcp_router
 from app.mcp.server import local_client
+from app.mcp.team_server import TEAM_SERVER, team_server
 from app.repositories.llm_log_repository import open_llm_log
 from app.requirements.router import router as requirements_router
 from app.reviews.router import router as reviews_router
@@ -45,11 +48,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Opened in this order, closed in reverse: the agents stop before the tools and the index they use.
         stack.enter_context(open_llm_log(url))
         index = stack.enter_context(open_index(url))
-        servers = {LAWS_SERVER: law_server(index)}
+        colleague = llm or MockLlm()
+        servers = {
+            LAWS_SERVER: law_server(index),
+            # An agent answers a colleague with the same model the agents write with.
+            TEAM_SERVER: team_server(AGENTS, lambda level, guide, data, output: colleague.ask(guide, data, output)),
+        }
         local = {name: local_client(server) for name, server in servers.items()}
         # A tool result that gives orders to a model never reaches an agent.
         tools = stack.enter_context(open_gateway(settings.mcp_servers, has_instruction, local))
-        runs = stack.enter_context(open_run_service(llm, url, moderator, tools))
+        runs = stack.enter_context(open_run_service(llm, url, moderator, tools, tools))
         app.state.runs, app.state.index, app.state.knowledge = runs, index, ClauseSearch(index, embedder)
         app.state.tool_servers = servers
         yield

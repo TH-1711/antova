@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from app.agents import sdk
+from app.agents.consult import ConsultTask
 from app.embedding.store import IndexStore, MemoryIndex
 from app.llm.mock_llm import MockLlm
 from app.mcp.gateway import McpGateway
@@ -55,7 +56,7 @@ class RecordingLlm(MockLlm):
         self._before = before
 
     def ask(self, instructions: str, data: Any, output: Any) -> Any:
-        kind = "review" if isinstance(data, ReviewTask) else "write"
+        kind = "review" if isinstance(data, ReviewTask) else "consult" if isinstance(data, ConsultTask) else "write"
         self.calls.append(kind)
         self.data.append(data)
         self._before(kind, data)

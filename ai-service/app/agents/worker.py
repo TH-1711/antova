@@ -15,25 +15,31 @@ from langgraph.types import interrupt
 from pydantic import JsonValue, TypeAdapter
 
 from app.agents.agent import Agent, Ask, McpTool, RemoteTools, Task, Tool, tool_name
+from app.agents.consult import foreign_needs, other_kinds, owner_of
 from app.drafts.agent import allowed_questions, citations, numbered
 from app.drafts.schemas import (
     AgentOutput,
     AgentTask,
     AskingOutput,
     Brief,
+    MissingInfo,
     PreviousDraft,
     PreviousIssue,
 )
-from app.core.text import without_hidden
+from app.core.text import text, without_hidden
 from app.model.event import EventKind
 from app.model.problem import Problem, ProblemCode
-from app.model.run import Answered, ReplyAction, TaskState, TaskStatus, problem_text
+from app.model.run import Answered, Consult, ConsultStatus, ReplyAction, TaskState, TaskStatus, problem_text
 from app.reviews.schemas import ReviewOutput, ReviewTask
-from app.shared import BidContext, Citation
+from app.shared import BidContext, Capability, Citation
 
 MAX_FIXES = 2
 # Counted from one hand-over to the next draft, answers included. Stops a loop bug from spending money.
 MAX_CALLS = 8
+# A colleague answers with a model call, which takes longer than a lookup.
+CONSULT_SECONDS = 40.0
+# The server of this service where an agent answers for the data it owns, see app/mcp/team_server.py.
+TEAM_SERVER, ASK_DEPARTMENT = "team", "ask_department"
 PROMPTS = Path(__file__).resolve().parents[1] / "prompts" / "agents"
 VIETNAM = ZoneInfo("Asia/Ho_Chi_Minh")
 
@@ -46,6 +52,8 @@ class WriteTask(AgentTask):
 
     tool_results: dict[str, JsonValue]
     answers: list[Answered]
+    # Kinds of data a colleague owns and may be asked about. Empty when agents cannot ask each other.
+    other_kinds: list[str] = []
 
 
 Emit = Callable[[str, EventKind, dict[str, JsonValue]], None]
@@ -67,6 +75,8 @@ class Kit:
     remote: RemoteTools | None = None
     # Writes a line of the log of the run: actor, what happened, small data. Does nothing when nobody keeps a log.
     emit: Emit = _no_log
+    # The gateway to the agents of this team, for a question to the one that owns some data. None: nobody to ask.
+    colleagues: RemoteTools | None = None
 
 
 class ReviewWithAnswers(ReviewTask):
@@ -77,21 +87,24 @@ class ReviewWithAnswers(ReviewTask):
 
 def make_kit(
     agents: Mapping[str, Agent], ask: Ask, check_draft: CheckDraft, remote: RemoteTools | None = None,
-    emit: Emit | None = None,
+    emit: Emit | None = None, colleagues: RemoteTools | None = None,
 ) -> Kit:
-    names = {"_rules.md", "_revise.md", "_ask.md", "_review.md", *(agent.prompt for agent in agents.values())}
+    names = {"_rules.md", "_revise.md", "_ask.md", "_ask_others.md", "_review.md"}
+    names |= {agent.prompt for agent in agents.values()}
     prompts = {name: (PROMPTS / name).read_text(encoding="utf-8").strip() for name in names}
-    return Kit(agents=agents, prompts=prompts, ask=ask, check_draft=check_draft, remote=remote, emit=emit or _no_log)
+    return Kit(agents=agents, prompts=prompts, ask=ask, check_draft=check_draft, remote=remote,
+               emit=emit or _no_log, colleagues=colleagues)
 
 
 def build_worker(kit: Kit, saver: BaseCheckpointSaver) -> CompiledStateGraph:
     graph = StateGraph(TaskState)
-    for step in (collect, write, check, review):
+    for step in (collect, write, consult, check, review):
         graph.add_node(step.__name__, _step(kit, step))
     graph.add_node("wait_user", wait_user)
     graph.add_edge(START, "collect")
     graph.add_edge("collect", "write")
-    graph.add_edge("write", "check")
+    graph.add_conditional_edges("write", after_write, ["consult", "check"])
+    graph.add_conditional_edges("consult", after_consult, ["write", "check"])
     graph.add_conditional_edges("check", after_check, ["write", "review", "wait_user"])
     graph.add_conditional_edges("review", after_review, ["write", "wait_user"])
     graph.add_conditional_edges("wait_user", after_user, ["collect", END])
@@ -160,22 +173,65 @@ def write(kit: Kit, state: TaskState) -> Update:
     agent = kit.agents[state.agent]
     # One round of questions per draft, and only before the first fix.
     can_ask = not state.asked and state.writes == 0
+    others = other_kinds(kit.agents, agent.name) if kit.colleagues and can_ask else []
     data = WriteTask(
         kind=agent.section,
         context=numbered(state.context),
         brief=Brief(preferences=state.notes, can_ask=can_ask, previous=_previous(state)),
         tool_results=state.tool_results,
         answers=state.answers,
+        other_kinds=others,
     )
-    output = kit.ask(agent.level, _instructions(kit, agent, data.brief), data, AskingOutput if can_ask else AgentOutput)
+    instructions = _instructions(kit, agent, data.brief, others)
+    output = kit.ask(agent.level, instructions, data, AskingOutput if can_ask else AgentOutput)
     asked = output.missing if isinstance(output, AskingOutput) else []
     return {
         "content": output.content,
         "citations": citations(output.used_requirements, state.context),
-        "questions": allowed_questions(agent.section, asked, state.context),
+        # A rewrite after a colleague answered may not ask again, and keeps what is still open for the user.
+        "questions": allowed_questions(agent.section, asked, state.context) if can_ask else state.questions,
+        "needs": foreign_needs(kit.agents, agent.name, asked) if others else [],
+        "rewrite": False,
         "writes": state.writes + 1,
         "calls": state.calls + 1,
     }
+
+
+def consult(kit: Kit, state: TaskState) -> Update:
+    """Asks the owner of each kind of data the writer lacks. An answer becomes a fact of this agent, named after
+    the department it came from. What no colleague could answer goes to the user."""
+    context, questions, asked = state.context, list(state.questions), list(state.consults)
+    for need in state.needs:
+        held = _ask_colleague(kit, state, need)
+        asked.append(held)
+        if held.status == ConsultStatus.ANSWERED:
+            name = text("CONSULT_ANSWER", detail=text(f"ACTOR_{held.to.upper()}"))
+            fact = Capability(kind=held.kind, name=name, detail=held.answer)
+            context = context.model_copy(update={"capabilities": [*context.capabilities, fact]})
+        else:
+            questions.append(need)
+    answered = any(held.status == ConsultStatus.ANSWERED for held in asked[len(state.consults):])
+    return {
+        "context": context, "questions": questions, "consults": asked, "needs": [], "rewrite": answered,
+        "calls": state.calls + len(state.needs),
+    }
+
+
+def _ask_colleague(kit: Kit, state: TaskState, need: MissingInfo) -> Consult:
+    """One question through the gateway, so the answer passes the same limits and filters as any tool result."""
+    kind, to = need.capability_kind, owner_of(kit.agents, state.agent, need.capability_kind)
+    assert kit.colleagues is not None and to is not None
+    facts = [fact.model_dump(mode="json", by_alias=True) for fact in state.peer_facts.get(kind, [])]
+    kit.emit(state.agent, EventKind.CONSULT_ASKED, {"to": to, "kind": kind})
+    arguments: dict[str, JsonValue] = {"to": to, "kind": kind, "question": need.question, "facts": facts}
+    reply = kit.colleagues.call(state.agent, TEAM_SERVER, ASK_DEPARTMENT, arguments, CONSULT_SECONDS)
+    held = Consult(to=to, kind=kind, question=need.question, status=ConsultStatus.FAILED)
+    if isinstance(reply, dict) and "error" not in reply:
+        found = reply.get("found") is True
+        status = ConsultStatus.ANSWERED if found else ConsultStatus.NO_DATA
+        held = held.model_copy(update={"status": status, "answer": str(reply.get("answer") or "") if found else ""})
+    kit.emit(to, EventKind.CONSULT_ANSWERED, {"from": state.agent, "kind": kind, "status": held.status.value})
+    return held
 
 
 def check(kit: Kit, state: TaskState) -> Update:
@@ -204,6 +260,15 @@ def wait_user(state: TaskState) -> Update:
     return {}
 
 
+def after_write(state: TaskState) -> str:
+    return "consult" if state.needs else "check"
+
+
+def after_consult(state: TaskState) -> str:
+    """With an answer the draft is written once more. That write cannot ask, so this never loops."""
+    return "write" if state.rewrite and state.calls < MAX_CALLS else "check"
+
+
 def after_check(state: TaskState) -> str:
     # New facts are on the way, so fixing or reviewing now would waste calls.
     if state.questions or state.calls >= MAX_CALLS:
@@ -227,12 +292,14 @@ def _has_blocker(state: TaskState) -> bool:
     return any(problem.level == "BLOCKER" for problem in state.problems)
 
 
-def _instructions(kit: Kit, agent: Agent, brief: Brief) -> str:
+def _instructions(kit: Kit, agent: Agent, brief: Brief, others: list[str]) -> str:
     parts = [kit.prompts[agent.prompt], kit.prompts["_rules.md"]]
     if brief.previous:
         parts.append(kit.prompts["_revise.md"])
     if brief.can_ask:
         parts.append(kit.prompts["_ask.md"].format(kinds=", ".join(agent.facts)))
+    if others:
+        parts.append(kit.prompts["_ask_others.md"].format(kinds=", ".join(others)))
     return "\n\n".join(parts)
 
 

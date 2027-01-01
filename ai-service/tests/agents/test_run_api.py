@@ -49,7 +49,7 @@ def test_run_matches_the_contract(client: TestClient) -> None:
     assert run["mode"] == "MOCK"
     task = run["tasks"][0]
     assert set(task) == {"agent", "section", "status", "version", "draft", "citations", "problems", "questions",
-                         "error", "errorText", "interaction", "actions", "step"}
+                         "error", "errorText", "interaction", "actions", "step", "consults"}
     # The names the backend and the interface read: what the agent waits for, and what may be sent.
     assert (run["interaction"], task["interaction"], task["actions"], task["step"]) == (
         "DECISION", "DECISION", ["APPROVE", "RETURN"], None,

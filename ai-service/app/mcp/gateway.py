@@ -64,11 +64,13 @@ class McpGateway:
             raise ValueError(f"{agent} attaches a tool of MCP server {server}, which is not configured")
         self._attached.add((agent, server, tool))
 
-    def call(self, agent: str, server: str, tool: str, arguments: Mapping[str, JsonValue]) -> JsonValue:
-        """The result of the tool, or {"error": a ToolProblem}."""
+    def call(
+        self, agent: str, server: str, tool: str, arguments: Mapping[str, JsonValue], seconds: float = CALL_SECONDS,
+    ) -> JsonValue:
+        """The result of the tool, or {"error": a ToolProblem}. seconds is how long the tool may take."""
         started = time.monotonic()
         try:
-            result, outcome = self._call(agent, server, tool, arguments), "ok"
+            result, outcome = self._call(agent, server, tool, arguments, seconds), "ok"
         except _Refused as refused:
             result, outcome = {"error": refused.problem.value}, refused.problem.value
         LOG.info("MCP %s/%s for %s: %s in %.1fs", server, tool, agent, outcome, time.monotonic() - started)
@@ -78,7 +80,9 @@ class McpGateway:
         for server in self._servers.values():
             server.close()
 
-    def _call(self, agent: str, server: str, tool: str, arguments: Mapping[str, JsonValue]) -> JsonValue:
+    def _call(
+        self, agent: str, server: str, tool: str, arguments: Mapping[str, JsonValue], seconds: float,
+    ) -> JsonValue:
         if (agent, server, tool) not in self._attached:
             raise _Refused(ToolProblem.NOT_ATTACHED)
         if len(_as_text(dict(arguments))) > MAX_ARGUMENT_CHARS:
@@ -86,7 +90,7 @@ class McpGateway:
         try:
             if tool not in self._tools_of(server):
                 raise _Refused(ToolProblem.TOOL_NOT_FOUND)
-            result = self._servers[server].call_tool(tool, arguments, CALL_SECONDS)
+            result = self._servers[server].call_tool(tool, arguments, seconds)
         except ToolFailed:
             raise _Refused(ToolProblem.TOOL_FAILED) from None
         except McpError as error:

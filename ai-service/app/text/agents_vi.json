@@ -43,5 +43,20 @@
   "EVENT_USER_REPLIED": "Người dùng {value} của {detail}.",
   "EVENT_TASK_DONE": "{detail}: phần hồ sơ đã được duyệt.",
   "EVENT_TASK_FAILED": "{detail} dừng vì lỗi: {reason}",
-  "MOCK_UNMET": "[Cần bổ sung: {detail} chưa đạt theo kết quả chấm]"
+  "MOCK_UNMET": "[Cần bổ sung: {detail} chưa đạt theo kết quả chấm]",
+  "KIND_FINANCE": "tài chính",
+  "KIND_CONTRACT": "hợp đồng",
+  "KIND_PRODUCT": "sản phẩm",
+  "KIND_PERSONNEL": "nhân sự",
+  "KIND_DOCUMENT": "giấy tờ",
+  "EVENT_CONSULT_ASKED": "{detail} hỏi {value} về dữ liệu {reason}.",
+  "EVENT_CONSULT_ANSWERED": "{detail} trả lời {value}.",
+  "EVENT_CONSULT_NO_DATA": "{detail} báo {value} là không có dữ liệu này.",
+  "EVENT_CONSULT_FAILED": "{detail} không trả lời được {value}.",
+  "CONSULT_ANSWER": "Trả lời của phòng {detail}",
+  "MOCK_NEED_CONTRACT": "hợp đồng",
+  "MOCK_NEED_FINANCE": "doanh thu",
+  "MOCK_NEED_PERSONNEL": "nhân sự",
+  "MOCK_NEED_PRODUCT": "sản phẩm",
+  "MOCK_NEED_DOCUMENT": "giấy phép"
 }
