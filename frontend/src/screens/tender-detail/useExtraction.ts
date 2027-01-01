@@ -3,6 +3,9 @@ import { api, failureOf, latestDone, type Extraction } from '@/lib/api';
 import { useQuery } from '@/lib/useQuery';
 
 const foundIn = (list: Extraction[] = []) => latestDone(list)?.requirements ?? [];
+/** Vừa bấm, máy chủ chưa trả lần trích mới thì coi là đang chờ. */
+const progressOf = (run?: Extraction) =>
+  run?.status === 'PENDING' ? { step: run.step, percent: run.percent } : { step: 'QUEUED' as const, percent: 0 };
 
 /** Lần trích yêu cầu mới nhất của gói thầu: theo dõi tới khi AI chạy xong, và bắt đầu lần mới. */
 export function useExtraction(tenderId: string) {
@@ -35,6 +38,7 @@ export function useExtraction(tenderId: string) {
     latest,
     loaded: data !== undefined,
     running: starting || status === 'PENDING',
+    progress: progressOf(latest),
     failure,
     /** Yêu cầu của lần trích xong mới nhất, còn đó khi lần mới hơn đang chạy hoặc lỗi. */
     found: foundIn(data),

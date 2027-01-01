@@ -31,6 +31,9 @@ export type Requirement = {
   /** Giá trị AI trích ban đầu, null khi chưa sửa. */
   originalName: string | null;
   originalCondition: string | null;
+  /** false: câu trích hoặc ngưỡng chưa được chứng minh. Giữ false cả khi người dùng đã sửa và xác nhận. */
+  guardPassed: boolean;
+  guardReason: string | null;
 };
 
 /** Phần chung của mọi lần chạy AI. aiMode là MOCK khi kết quả chỉ là dữ liệu mẫu. */
@@ -42,9 +45,17 @@ export type AiRun = {
   createdAt: string;
 };
 
+export type ExtractionStep = 'QUEUED' | 'READING' | 'SAVING' | 'DONE' | 'FAILED';
+
+export type DocumentChange = { label: string; page: number; status: 'ADDED' | 'CHANGED' | 'REMOVED' };
+
 export type Extraction = AiRun & {
   tenderId: string;
   requirements: Requirement[];
+  step: ExtractionStep;
+  percent: number;
+  /** Mục HSMT khác bản trích trước. null khi lần này đọc cả HSMT. */
+  changes: DocumentChange[] | null;
 };
 
 /** Màn hình chỉ dùng lần trích xong mới nhất. Danh sách xếp mới nhất trước. */
@@ -137,9 +148,13 @@ export const api = {
   register: (body: { fullName: string; email: string; password: string; companyName: string; inviteCode: string }) =>
     request<Data<Session>>('/auth/register', { method: 'POST', body }).then((r) => r.data),
   me: (signal: AbortSignal) => requestData<Me>('/auth/me', { signal }),
-  tenders: (query: { q: string; category: string; page: number }, signal: AbortSignal) =>
+  tenders: (
+    { q, category, page, perPage = 20 }: { q: string; category: string; page: number; perPage?: number },
+    signal: AbortSignal,
+  ) =>
     request<Page<Tender>>(
-      '/tenders?' + new URLSearchParams({ ...query, page: String(query.page) }).toString(),
+      '/tenders?' +
+        new URLSearchParams({ q, category, page: String(page), perPage: String(perPage) }).toString(),
       { signal },
     ),
   tender: (id: string, signal: AbortSignal) =>

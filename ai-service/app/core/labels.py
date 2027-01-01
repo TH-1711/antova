@@ -59,7 +59,8 @@ def unlabeled(model: type[BaseModel]) -> list[str]:
     """Fields that reach a model and have no label of their own or from their type."""
     missing = []
     for name, field in model.model_fields.items():
-        if field_label(model, name):
+        # A field with exclude=True is never part of the JSON.
+        if field_label(model, name) or field.exclude:
             continue
         nested = list(_models_in(field.annotation))
         for inner in nested:

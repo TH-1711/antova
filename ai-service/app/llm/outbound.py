@@ -68,6 +68,11 @@ def prepare(data: BaseModel, destination: Destination) -> str:
     return hidden
 
 
+def outbound_text(value: str) -> str:
+    """For a plain text without a type, such as one that is turned into a vector."""
+    return mask(_cut(value, find_bid_prices(value)))
+
+
 class _Packet:
     """One thing to send. done counts what was changed, and never holds the data itself."""
 
@@ -110,9 +115,14 @@ class _Packet:
         detail = self._hide(lead + cleaned.detail, start=len(lead))[len(lead):]
         if original.amount is None:
             return cleaned.model_copy(update={"detail": detail})
-        secret = original.kind in RULES.secret_amounts or self._prices(f"{lead}{original.amount}")
+        secret = original.kind in RULES.secret_amounts or self._is_price(original)
         self.done["dropped"] += bool(secret)
         return cleaned.model_copy(update={"detail": detail, "amount": None if secret else original.amount})
+
+    def _is_price(self, item: Capability) -> bool:
+        """True when the name or the detail says that the amount is the bid price."""
+        leads = (unicodedata.normalize("NFC", f"{words}: ") for words in (item.name, item.detail))
+        return any(price.start >= len(lead) for lead in leads for price in self._prices(f"{lead}{item.amount}"))
 
     def _without_price(self, value: str, action: Action) -> str:
         if action == Action.BLOCK_PRICE and self._prices(value):
@@ -123,10 +133,7 @@ class _Packet:
         """Cuts out the prices from start on. What comes before only helps to recognize them."""
         prices = [price for price in self._prices(value) if price.start >= start]
         self.done["price"] += len(prices)
-        value = unicodedata.normalize("NFC", value) if prices else value
-        for price in reversed(prices):
-            value = value[:price.start] + MASK + value[price.end:]
-        return value
+        return _cut(value, prices)
 
     def _prices(self, value: str) -> list[BidPrice]:
         """Amounts that the tender documents in the same packet show are not secret. Read only when one is found."""
@@ -135,6 +142,13 @@ class _Packet:
         if self._public is None:
             self._public = list(_public_texts(self._data))
         return find_bid_prices(value, self._public)
+
+
+def _cut(value: str, prices: list[BidPrice]) -> str:
+    value = unicodedata.normalize("NFC", value) if prices else value
+    for price in reversed(prices):
+        value = value[:price.start] + MASK + value[price.end:]
+    return value
 
 
 def _labels(model: BaseModel, given: Label | None) -> Iterator[tuple[str, tuple[Label | None, Label | None]]]:

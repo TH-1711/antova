@@ -83,6 +83,8 @@ class Requirement(ApiModel):
     severity: Severity
     severity_confirmed: bool = False
     check: Check
+    # Lý do trượt cổng chống bịa. notes còn có cả chỗ mâu thuẫn giữa hai câu đều có thật.
+    problem: str | None = None
     notes: list[str] = []
 
 

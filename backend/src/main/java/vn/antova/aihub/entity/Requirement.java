@@ -15,6 +15,9 @@ import vn.antova.common.text.Texts;
 @Table(name = "requirement")
 public class Requirement {
 
+    /** Độ dài cột guard_reason. */
+    private static final int MAX_REASON = 1000;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -36,6 +39,8 @@ public class Requirement {
     private String op;
     private BigDecimal thresholdValue;
     private String thresholdUnit;
+    private boolean guardPassed = true;
+    private String guardReason;
 
     protected Requirement() {}
 
@@ -46,6 +51,37 @@ public class Requirement {
         this.pageNumber = pageNumber;
         this.quote = quote;
         this.severity = severity;
+    }
+
+    /** Bản chép cho lần trích mới, giữ cả phần người dùng đã sửa và xác nhận. */
+    public Requirement carryTo(UUID newExtractionId, int newPage) {
+        // 0: dịch vụ AI không định vị được câu trích, nên giữ số trang đang có.
+        var page = newPage == 0 ? pageNumber : newPage;
+        var copy = new Requirement(newExtractionId, name, condition, page, quote, severity);
+        copy.confirmed = confirmed;
+        copy.edited = edited;
+        copy.originalName = originalName;
+        copy.originalCondition = originalCondition;
+        copy.measure(metric, op, thresholdValue, thresholdUnit);
+        copy.guardPassed = guardPassed;
+        copy.guardReason = guardReason;
+        return copy;
+    }
+
+    /** Trượt cổng chống bịa: câu trích hoặc ngưỡng chưa được chứng minh. */
+    public void rejectByGuard(String reason) {
+        this.guardPassed = false;
+        this.guardReason = reason == null ? null : reason.substring(0, Math.min(reason.length(), MAX_REASON));
+    }
+
+    /** Dùng làm căn cứ cho AI được khi đạt cổng, hoặc người dùng đã tự sửa điều kiện và xác nhận. */
+    public boolean isUsable() {
+        return guardPassed || (confirmed && isConditionRewritten());
+    }
+
+    /** Điều kiện đã khác bản AI trích. Đổi tên không tính. */
+    private boolean isConditionRewritten() {
+        return !isThresholdCurrent();
     }
 
     /** Ngưỡng AI đọc cùng điều kiện. */
@@ -149,5 +185,13 @@ public class Requirement {
 
     public String getOriginalCondition() {
         return originalCondition;
+    }
+
+    public boolean isGuardPassed() {
+        return guardPassed;
+    }
+
+    public String getGuardReason() {
+        return guardReason;
     }
 }

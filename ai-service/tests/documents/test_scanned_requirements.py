@@ -21,9 +21,11 @@ def test_old_messages_keep_their_shape() -> None:
 
 def test_short_document(client: TestClient, use_llm) -> None:
     pages = [{"page": 1, "text": "Hiệu lực 150 ngày"}, {"page": 2, "text": "Bảo hành < 12 tháng", "scanned": True}]
-    found = [{"name": "A", "condition": "150 ngày", "page": 1, "quote": "Hiệu lực 150 ngày", "severity": "Gây loại"},
-             {"name": "B", "condition": "< 12 tháng", "page": 2, "quote": "Bảo hành < 12 tháng", "severity": "Gây loại"}]
-    use_llm({"requirements": found})
+    plain = {"group": "giay_to", "metric": "other", "op": None, "value": None, "unit": None, "applies_to": [],
+             "documents": [], "left_blank": False}
+    found = [plain | {"name": "A", "page": 1, "quote": "Hiệu lực 150 ngày"},
+             plain | {"name": "B", "page": 2, "quote": "Bảo hành < 12 tháng"}]
+    use_llm({"criteria": found, "fixes": []})
     body = client.post("/v1/requirement-extractions", json={"tenderCode": "IB1", "pages": pages}).json()
     assert [item["name"] for item in body["requirements"]] == ["A"]
     assert [(item["name"], item["page"]) for item in body["needsReview"]] == [("B", 2)]

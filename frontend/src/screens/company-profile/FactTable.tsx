@@ -2,19 +2,13 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { DataTable, type Column } from '@/components/DataTable';
+import { DownloadButton } from '@/components/DownloadButton';
 import { Tag } from '@/components/Tag';
-import { capabilityApi, factApi, metricOf, type Fact } from '@/lib/capabilities';
-import { formatDate, formatMoney, isPastDay } from '@/lib/format';
+import { capabilityApi, factApi, fileApi, metricOf, type Fact } from '@/lib/capabilities';
+import { formatDate, isPastDay } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
-import { DownloadButton } from './DownloadButton';
+import { formatValue } from './formatValue';
 
-const count = new Intl.NumberFormat('vi-VN');
-
-function formatValue({ value, unit }: Fact) {
-  if (value === null) return 'Chưa nhập';
-  if (unit === 'VND') return formatMoney(value);
-  return `${count.format(value)} ${unit ?? ''}`.trim();
-}
 
 function Status({ fact }: { fact: Fact }) {
   return (
@@ -33,7 +27,11 @@ function EvidenceList({ fact }: { fact: Fact }) {
     <ul className="grid gap-1">
       {fact.evidence.map((e) => (
         <li key={`${e.fileId}-${e.page}`}>
-          <DownloadButton id={e.fileId} fileName={e.file} label={`${e.file}, trang ${e.page}`} />
+          <DownloadButton
+            fileName={e.file}
+            label={`${e.file}, trang ${e.page}`}
+            load={() => fileApi.content(e.fileId)}
+          />
         </li>
       ))}
     </ul>
@@ -51,7 +49,7 @@ const COLUMNS: Column<Fact>[] = [
       </>
     ),
   },
-  { key: 'value', header: 'Giá trị', align: 'right', cell: formatValue },
+  { key: 'value', header: 'Giá trị', align: 'right', cell: (f) => formatValue(f.value, f.unit) },
   { key: 'evidence', header: 'Minh chứng', cell: (f) => <EvidenceList fact={f} /> },
   { key: 'expires', header: 'Hiệu lực đến', cell: (f) => (f.expiresOn ? formatDate(f.expiresOn) : 'Không có hạn') },
   { key: 'status', header: 'Trạng thái', cell: (f) => <Status fact={f} /> },

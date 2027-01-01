@@ -10,9 +10,12 @@ import vn.antova.aihub.entity.DossierStage;
 @Transactional(propagation = Propagation.MANDATORY)
 public class DossierStageLogic {
 
-    public DossierStage stageOf(boolean locked, boolean drafting, boolean scored, boolean hasRequirements) {
+    public DossierStage stageOf(boolean locked, boolean drafting, boolean scored, boolean hasRequirements, boolean allDrafted) {
         if (locked) {
             return DossierStage.LOCKED;
+        }
+        if (drafting && allDrafted) {
+            return DossierStage.AWAITING_APPROVAL;
         }
         if (drafting) {
             return scored ? DossierStage.CHECKING : DossierStage.DRAFTING;

@@ -74,7 +74,7 @@ def test_time_stays_under_what_the_backend_waits() -> None:
 def test_log_has_model_tokens_and_time_but_no_content(caplog: pytest.LogCaptureFixture) -> None:
     body = {"stop_reason": "end_turn", "model": "claude-x", "usage": {"input_tokens": 120, "output_tokens": 8},
             "content": [{"type": "text", "text": '{"answer": "secret reply"}'}]}
-    claude = ClaudeLlm(Settings(mode="api", api_key="key"), httpx.MockTransport(lambda _: httpx.Response(200, json=body)))
+    claude = ClaudeLlm(Settings(mode="api", api_key="key", foreign_model=True), httpx.MockTransport(lambda _: httpx.Response(200, json=body)))
     with caplog.at_level(logging.INFO):
         assert ask(Model("a", ModelError("x")), claude) == "secret reply"
     assert "model=a outcome=ModelError" in caplog.text

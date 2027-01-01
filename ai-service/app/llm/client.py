@@ -25,6 +25,7 @@ BASE_URL = "https://api.anthropic.com"
 # Backend chờ tối đa 60 giây, nên phải bỏ cuộc sớm hơn.
 TIMEOUT = httpx.Timeout(45, connect=5)
 MAX_TOKENS = 16_000
+FOREIGN_OFF = "Mô hình nước ngoài đang tắt. Đặt ANTOVA_LLM_FOREIGN=on nếu được phép gửi dữ liệu ra nước ngoài."
 
 GUARD = (
     "Bạn hỗ trợ nhà thầu Việt Nam làm hồ sơ dự thầu. Trả lời bằng tiếng Việt, ngắn gọn, chính xác. "
@@ -75,6 +76,7 @@ class ClaudeLlm:
         on_call: Callable[[LlmCall], None] = ignore_call,
     ) -> None:
         self.name = self._model = settings.model
+        self._allowed = settings.foreign_model
         self._on_call = on_call
         self._timeout = timeout
         self._http = httpx.Client(
@@ -93,6 +95,8 @@ class ClaudeLlm:
 
     def ask(self, instructions: str, data: BaseModel, output: type[T]) -> T:
         """Trả kết quả đã kiểm tra theo output. Cổng gọi lại khi lỗi tạm thời, trong thời gian chờ của một lượt."""
+        if not self._allowed:
+            raise gateway.failed(FOREIGN_OFF, "foreign_off")
         body = {
             "model": self._model,
             "max_tokens": MAX_TOKENS,

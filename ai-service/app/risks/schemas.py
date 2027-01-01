@@ -34,5 +34,34 @@ class RiskOutput(ApiModel):
     warnings: list[Warning]
 
 
-class RiskResult(RiskOutput):
+# What code verified about a warning. Everything else in it is the model's judgement.
+Check = Literal["LOSS_CASE_EXISTS", "QUOTE_IN_REQUIREMENT"]
+
+
+class CitedRequirement(ApiModel):
+    name: str
+    condition: str
+    page: int
+    quote: str
+
+
+class WarningExplanation(ApiModel):
+    """Where a warning comes from, built by code from the request. The model never writes it.
+
+    requirement is None when the quote matches the text of a requirement that cannot be told apart.
+    same_category says whether the old case was lost in a tender of the same category as this one.
+    """
+
+    loss_case: LossCase
+    requirement: CitedRequirement | None
+    same_category: bool
+    checks: list[Check]
+
+
+class ExplainedWarning(Warning):
+    explanation: WarningExplanation | None = None
+
+
+class RiskResult(ApiModel):
     mode: Mode
+    warnings: list[ExplainedWarning]

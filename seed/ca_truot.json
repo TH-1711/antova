@@ -1,0 +1,275 @@
+[
+  {
+    "case_id": "C001",
+    "tender_id": "IB2600632278",
+    "bidder": "Nhà thầu A",
+    "reason": "Nhà thầu không đáp ứng tính chất hợp đồng tương tự của HSMT. Tổ chuyên gia đã tiến hành yêu cầu làm rõ đề nghị nhà thầu bổ sung thay thế hợp đồng đáp ứng yêu cầu làm rõ đề nghị nahf thầu bổ sung thay thế hợp đồng ddáp ứng yêu xcaauf của HSMT nhưng hếtthowifhanj làm rõ nhà thầu không có nội dung trả lời làm rõ. Vì vậy tổ chuyên gia đnáh giá theo nội dung ban đầu mà nhà thầu đã nộp",
+    "template": {
+      "field": "contract.similar_nature",
+      "op": "==",
+      "threshold_from": "hsmt.contract.similar_nature"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=873dd90c-9c95-414b-9382-adac87ce594f&notifyId=873dd90c-9c95-414b-9382-adac87ce594f&inputResultId=a08cb902-87bc-4c83-b8a6-7ad807a9c01d&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600632278&planNo=PL2600450110&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=CHCT"
+  },
+  {
+    "case_id": "C002",
+    "tender_id": "IB2600639228",
+    "bidder": "Nhà thầu A",
+    "reason": "- Nhà thầu CÔNG TY CỔ PHẦN XÂY DỰNG VÀ VỆ SINH HÒA MỸ không đáp ứng yêu cầu về tiêu chuẩn 1.1 (Tính hiệu quả của việc cung cấp dịch vụ); tiêu chuẩn 2.1 (Mức độ hiểu biết của nhà thầu về tính chất và mục đích của gói thầu); tiêu chuẩn 3.1 (Tính hợp lý và khả thi của kế hoạch, các giải pháp kỹ thuật, biện pháp tổ chức cung cấp dịch vụ); tiêu chuẩn 4.1 (Kế hoạch, tiến độ cung cấp dịch vụ và cơ chế giám sát chất lượng); tiêu chuẩn 5.1 (Phương án bảo đảm vệ sinh môi trường, an toàn lao động và phòng cháy, chữa cháy); tiêu chuẩn 5.2 (Xử lý, phân loại rác thải); \n- Tổ chuyên gia thống nhất như sau: Trên cơ sở tiêu chuẩn 1.1, 2.1, 3.1, 4.1, 5.1 và 5.2 thuộc Mục 3 Chương III E-HSMT, đánh giá nhà thầu CÔNG TY CỔ PHẦN XÂY DỰNG VÀ VỆ SINH HÒA MỸ không đáp ứng yêu cầu về kỹ thuật, không xét bước tiếp theo",
+    "template": {
+      "field": "technical.compliance",
+      "op": "==",
+      "threshold_from": "hsmt.technical.compliance"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=d779c75e-719d-4807-b19b-f4bd427a87af&notifyId=d779c75e-719d-4807-b19b-f4bd427a87af&inputResultId=9b334174-4da6-4970-b501-894bb2ee9d5d&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600639228&planNo=PL2600457239&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=CHCT"
+  },
+  {
+    "case_id": "C003",
+    "tender_id": "IB2600639228",
+    "bidder": "Nhà thầu B",
+    "reason": "- Nhà thầu CÔNG TY TNHH XÂY DỰNG VÀ LÀM SẠCH SAO VIỆT không đáp ứng yêu cầu về tiêu chuẩn 1.1 (Tính hiệu quả của việc cung cấp dịch vụ); tiêu chuẩn 2.1 (Mức độ hiểu biết của nhà thầu về tính chất và mục đích của gói thầu); tiêu chuẩn 3.1 (Tính hợp lý và khả thi của kế hoạch, các giải pháp kỹ thuật, biện pháp tổ chức cung cấp dịch vụ); tiêu chuẩn 4.1 (Kế hoạch, tiến độ cung cấp dịch vụ và cơ chế giám sát chất lượng); tiêu chuẩn 5.1 (Phương án bảo đảm vệ sinh môi trường, an toàn lao động và phòng cháy, chữa cháy); tiêu chuẩn 5.2 (Xử lý, phân loại rác thải); tiêu chuẩn 5.3 (Hóa chất, vật tư tiêu hao) và tiêu chuẩn 6.1 (Cam kết bảo đảm chất lượng dịch vụ);\n- Tổ chuyên gia thống nhất như sau: Trên cơ sở tiêu chuẩn 1.1, 2.1, 3.1, 4.1, 5.1, 5.2, 5.3 và 6.1 thuộc Mục 3 Chương III E-HSMT, đánh giá nhà thầu CÔNG TY TNHH XÂY DỰNG VÀ LÀM SẠCH SAO VIỆT không đáp ứng yêu cầu về kỹ thuật, không xét bước tiếp theo.",
+    "template": {
+      "field": "technical.compliance",
+      "op": "==",
+      "threshold_from": "hsmt.technical.compliance"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=d779c75e-719d-4807-b19b-f4bd427a87af&notifyId=d779c75e-719d-4807-b19b-f4bd427a87af&inputResultId=9b334174-4da6-4970-b501-894bb2ee9d5d&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600639228&planNo=PL2600457239&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=CHCT"
+  },
+  {
+    "case_id": "C004",
+    "tender_id": "IB2600638067",
+    "bidder": "Nhà thầu A",
+    "reason": "Nhà thầu Công ty Cổ phần Misa được đánh giá “Không đạt” tại bước đánh giá về kỹ thuật do: E-HSDT không đáp ứng tiêu chí về tính năng, chức năng kỹ thuật của các dịch vụ theo yêu cầu tại tiểu Mục 3.2, 3.3, 3.4 và 3.5, Mục 3, Chương V của E-HSMT. Trong E-HSDT Nhà thầu không có bảng đáp ứng các tính năng/chức năng yêu cầu của phần mềm, còn nhiều nội dung trong thuyết minh của nhà thầu chưa đầy đủ, thiếu chi tiết, chưa chứng minh được khả năng đáp ứng toàn bộ các yêu cầu của phần mềm; tại một số nội dung thuyết minh thể hiện rõ việc một số tính năng/chức năng cụ thể không đạt.\n(Chi tiết tại Báo cáo đánh giá kèm theo)",
+    "template": {
+      "field": "technical.compliance",
+      "op": "==",
+      "threshold_from": "hsmt.technical.compliance"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=d012d5f3-e10d-4ff5-b727-2bc4b49436db&notifyId=d012d5f3-e10d-4ff5-b727-2bc4b49436db&inputResultId=b84f3a5e-d9b1-45bd-b880-4b287a06821a&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600638067&planNo=PL2600385348&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=CHCT"
+  },
+  {
+    "case_id": "C005",
+    "tender_id": "IB2600597916",
+    "bidder": "Nhà thầu A",
+    "reason": "Không đáp ứng yêu cầu về kỹ thuật tại tiêu chí 1(c) - Đặc tính, thông số kỹ thuật hàng hóa và tiêu chí 2(f) - Giải pháp triển khai phần mềm và vận hành hệ thống - Mục 3 Chương III của E-HSMT",
+    "template": {
+      "field": "technical.compliance",
+      "op": "==",
+      "threshold_from": "hsmt.technical.compliance"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=f6a22287-e8f5-4de0-93ec-81dd5f68dd4d&notifyId=f6a22287-e8f5-4de0-93ec-81dd5f68dd4d&inputResultId=d841876f-141f-4790-8fb1-03b31e503c75&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600597916&planNo=PL2600351191&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C006",
+    "tender_id": "IB2600588151",
+    "bidder": "Nhà thầu A",
+    "reason": "E-HSDT của Quý Công ty không đạt kết quả đánh giá về kỹ thuật, không xếp hạng nhà thầu. \n\n(Nhà thầu không đáp ứng yêu cầu Mục 4 thuộc Nội dung đánh giá về kỹ thuật.)",
+    "template": {
+      "field": "technical.compliance",
+      "op": "==",
+      "threshold_from": "hsmt.technical.compliance"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=36b4b90c-9345-4a1c-b304-c029522f534e&notifyId=36b4b90c-9345-4a1c-b304-c029522f534e&inputResultId=e37f66ad-5a02-4173-9837-af236fcc145c&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600588151&planNo=PL2600361119&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C007",
+    "tender_id": "IB2600588151",
+    "bidder": "Nhà thầu B",
+    "reason": "E-HSDT của Quý Công ty không đạt kết quả đánh giá về kỹ thuật, không xếp hạng nhà thầu. \n\n(Nhà thầu không đáp ứng yêu cầu Mục 2, Mục 3,  Mục 5 và Mục 6 thuộc Nội dung đánh giá về kỹ thuật.)",
+    "template": {
+      "field": "technical.compliance",
+      "op": "==",
+      "threshold_from": "hsmt.technical.compliance"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=36b4b90c-9345-4a1c-b304-c029522f534e&notifyId=36b4b90c-9345-4a1c-b304-c029522f534e&inputResultId=e37f66ad-5a02-4173-9837-af236fcc145c&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600588151&planNo=PL2600361119&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C008",
+    "tender_id": "IB2600596057",
+    "bidder": "Nhà thầu A",
+    "reason": "Nhà thầu Công ty TNHH tư vấn và phát triển công nghệ Bách Khoa Hà Nội không đáp ứng yêu cầu về kỹ thuật nêu trong E-HSMT (Không đạt yêu cầu về kỹ thuật sau khi trình bày sản phẩm phần mềm).",
+    "template": {
+      "field": "technical.demo",
+      "op": "==",
+      "threshold_from": "hsmt.technical.demo"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=d7f5db9a-2830-48e7-85e6-d34d1dd5edc6&notifyId=d7f5db9a-2830-48e7-85e6-d34d1dd5edc6&inputResultId=5d4aeb95-9432-4ba0-8686-baf1253dfa96&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600596057&planNo=PL2600374225&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C009",
+    "tender_id": "IB2600596057",
+    "bidder": "Nhà thầu B",
+    "reason": "Nhà thầu Công ty Cổ phần Truyền thông Văn hóa Việt không đạt, không đáp ứng yêu cầu về năng lực và kinh nghiệm nêu trong E-HSMT.",
+    "template": {
+      "field": "capability.experience",
+      "op": "==",
+      "threshold_from": "hsmt.capability.experience"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=d7f5db9a-2830-48e7-85e6-d34d1dd5edc6&notifyId=d7f5db9a-2830-48e7-85e6-d34d1dd5edc6&inputResultId=5d4aeb95-9432-4ba0-8686-baf1253dfa96&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600596057&planNo=PL2600374225&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C010",
+    "tender_id": "IB2600631990",
+    "bidder": "Nhà thầu A",
+    "reason": "Không xếp hạng do nhà\nthầu không đáp ứng điểm\ntối thiểu Giải pháp và\nphương pháp luận và\nnhân sự",
+    "template": {
+      "field": "technical.min_score",
+      "op": ">=",
+      "threshold_from": "hsmt.technical.min_score"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=adcb02e4-de2a-4973-b5d6-b18fa1f4c4a9&notifyId=adcb02e4-de2a-4973-b5d6-b18fa1f4c4a9&inputResultId=e4938659-f058-4378-b4bf-685c6d39c488&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_HTHS&notifyNo=IB2600631990&planNo=PL2600447631&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C011",
+    "tender_id": "IB2600588943",
+    "bidder": "Nhà thầu A",
+    "reason": "Không đáp ứng yêu cầu về năng lực, kinh nghiệm và yêu cầu kỹ thuật của E-HSMT; không phản hồi văn bản làm rõ của Chủ đầu tư",
+    "template": {
+      "field": "capability.experience",
+      "op": "==",
+      "threshold_from": "hsmt.capability.experience"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=d9b09ead-50ae-48ff-aeed-7c71da0e5415&notifyId=d9b09ead-50ae-48ff-aeed-7c71da0e5415&inputResultId=e511263d-792b-4f5f-9bb3-7e6960914069&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600588943&planNo=PL2600368346&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C012",
+    "tender_id": "IB2600603732",
+    "bidder": "Nhà thầu A",
+    "reason": "Không đáp ứng yêu cầu về năng lực và kinh nghiệm; không trả lời làm rõ E-HSDT",
+    "template": {
+      "field": "clarification.response",
+      "op": "==",
+      "threshold_from": "hsmt.clarification.response"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=7af72914-ab7a-47bb-9139-202fc9e1435b&notifyId=7af72914-ab7a-47bb-9139-202fc9e1435b&inputResultId=00b4d82e-37dc-471d-9122-544a8c730492&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600603732&planNo=PL2600366772&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C013",
+    "tender_id": "IB2600571514",
+    "bidder": "Nhà thầu A",
+    "reason": "Nhà thầu không đáp ứng yêu cầu về kỹ\nthuật nêu trong E-HSMT (kể cả khi đã\nlàm rõ E-HSDT)",
+    "template": {
+      "field": "technical.compliance",
+      "op": "==",
+      "threshold_from": "hsmt.technical.compliance"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=bfbfe859-87d6-4431-bb17-125e0e967e09&notifyId=bfbfe859-87d6-4431-bb17-125e0e967e09&inputResultId=bca140c8-b7c4-4cc0-9af5-4b12a6f122cf&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600571514&planNo=PL2600337517&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=CHCT"
+  },
+  {
+    "case_id": "C014",
+    "tender_id": "IB2600617260",
+    "bidder": "Nhà thầu A",
+    "reason": "Không đảm bảo về năng lực và kinh nghiệm",
+    "template": {
+      "field": "capability.experience",
+      "op": "==",
+      "threshold_from": "hsmt.capability.experience"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=609874a5-f320-4a3a-8075-2cf6f20e4789&notifyId=609874a5-f320-4a3a-8075-2cf6f20e4789&inputResultId=b9557f9c-a886-4188-9a70-e5cf0b9280ab&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600617260&planNo=PL2600397510&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C015",
+    "tender_id": "IB2600617260",
+    "bidder": "Nhà thầu B",
+    "reason": "Không đảm bảo về tính hợp lệ của E-HSDT",
+    "template": {
+      "field": "eligibility.validity",
+      "op": "==",
+      "threshold_from": "hsmt.eligibility.validity"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=609874a5-f320-4a3a-8075-2cf6f20e4789&notifyId=609874a5-f320-4a3a-8075-2cf6f20e4789&inputResultId=b9557f9c-a886-4188-9a70-e5cf0b9280ab&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600617260&planNo=PL2600397510&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C016",
+    "tender_id": "IB2600622762",
+    "bidder": "Nhà thầu A",
+    "reason": "Không đạt về tính hợp lệ của E-HSDT",
+    "template": {
+      "field": "eligibility.validity",
+      "op": "==",
+      "threshold_from": "hsmt.eligibility.validity"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=85fb116f-6de2-497c-bbcd-bdc8d3dc3b09&notifyId=85fb116f-6de2-497c-bbcd-bdc8d3dc3b09&inputResultId=7b55a96c-980d-4209-ac45-91f2ebb1e5f4&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600622762&planNo=PL2600411390&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C017",
+    "tender_id": "IB2600612924",
+    "bidder": "Nhà thầu A",
+    "reason": "Không đáp ứng yêu cầu về năng lực, kinh nghiệm",
+    "template": {
+      "field": "capability.experience",
+      "op": "==",
+      "threshold_from": "hsmt.capability.experience"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=bfc12f5f-dcee-4a2e-80f3-20fba3f6fccb&notifyId=bfc12f5f-dcee-4a2e-80f3-20fba3f6fccb&inputResultId=e6bf0475-a530-4b4d-abf9-cf1308cb8849&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600612924&planNo=PL2600408912&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=CHCT"
+  },
+  {
+    "case_id": "C018",
+    "tender_id": "IB2600590223",
+    "bidder": "Nhà thầu A",
+    "reason": "Hồ sơ dự thầu của nhà thầu không đáp ứng yêu cầu về năng lực, kinh nghiệm.",
+    "template": {
+      "field": "capability.experience",
+      "op": "==",
+      "threshold_from": "hsmt.capability.experience"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=d8ddf28f-e751-4ca4-a561-308c6b698700&notifyId=d8ddf28f-e751-4ca4-a561-308c6b698700&inputResultId=b84c9a6a-9866-4916-b60a-476eee28663b&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600590223&planNo=PL2600366264&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C019",
+    "tender_id": "IB2600634190",
+    "bidder": "Nhà thầu A",
+    "reason": "Nhà thầu không đáp ứng về yêu cầu về năng lực và kinh nghiệm",
+    "template": {
+      "field": "capability.experience",
+      "op": "==",
+      "threshold_from": "hsmt.capability.experience"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=c6ecad29-704d-4631-9a45-316a9e76e5b5&notifyId=c6ecad29-704d-4631-9a45-316a9e76e5b5&inputResultId=bc4242a3-ac24-47bd-ad7b-733a9a109d7a&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600634190&planNo=PL2600448614&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C020",
+    "tender_id": "IB2600638230",
+    "bidder": "Nhà thầu A",
+    "reason": "Nhà thầu không đáp ứng tính hợp lệ của E-HSDT",
+    "template": {
+      "field": "eligibility.validity",
+      "op": "==",
+      "threshold_from": "hsmt.eligibility.validity"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=538a15f3-154a-4a40-87e6-f9cafa50ba45&notifyId=538a15f3-154a-4a40-87e6-f9cafa50ba45&inputResultId=09da40c1-a3f2-4a43-aa14-c2c3a29cc73d&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600638230&planNo=PL2600454299&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=DTRR"
+  },
+  {
+    "case_id": "C021",
+    "tender_id": "IB2600635502",
+    "bidder": "Nhà thầu A",
+    "reason": "Không đáp ứng yêu cầu về tính hợp lệ",
+    "template": {
+      "field": "eligibility.validity",
+      "op": "==",
+      "threshold_from": "hsmt.eligibility.validity"
+    },
+    "approved": false,
+    "source_url": "https://muasamcong.mof.gov.vn/web/guest/contractor-selection?p_p_id=egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-4-kqlcnt&id=9317f2c0-eb62-4152-b8e4-5696ec31cba6&notifyId=9317f2c0-eb62-4152-b8e4-5696ec31cba6&inputResultId=f00a9f65-f3eb-4fa1-864e-9d06b320c3df&bidOpenId=undefined&techReqId=undefined&bidPreNotifyResultId=undefined&bidPreOpenId=undefined&processApply=LDT&bidMode=1_MTHS&notifyNo=IB2600635502&planNo=PL2600454397&pno=undefined&step=tbmt&isInternet=1&caseKHKQ=undefined&bidForm=CHCT"
+  }
+]

@@ -67,6 +67,7 @@ def _combine(group: list[CheckedCriterion], evidence: Evidence) -> Requirement:
         sources=_sources(group, evidence),
         severity=severity_of(first.criterion.metric),
         check=first.check,
+        problem=first.problem,
         notes=[first.problem] if first.problem else [],
     )
 

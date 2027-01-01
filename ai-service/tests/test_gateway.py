@@ -15,8 +15,9 @@ from app.llm.client import ClaudeLlm
 from app.llm.deps import get_llm
 from app.llm.smartbot import SmartBotLlm
 from app.main import app
-from app.requirements.schemas import ExtractionOutput, ExtractionRequest
+from app.requirements.schemas import ExtractionRequest
 from app.shared import Page
+from tests.test_llm import ExtractionOutput
 
 
 def packet(content: str) -> ExtractionRequest:
@@ -67,7 +68,7 @@ class Server:
 
 
 def ask(server: Server, data: ExtractionRequest = DATA) -> ExtractionOutput:
-    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), httpx.MockTransport(server))
+    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), httpx.MockTransport(server))
     return llm.ask("Trích", data, ExtractionOutput)
 
 
@@ -181,7 +182,7 @@ def test_long_tender_is_cut_into_parts_that_all_pass(client: TestClient, records
                  "quote": "Nội dung yêu cầu số 1 mà nhà thầu"}
         return done(json.dumps({"criteria": [found]}))
 
-    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), httpx.MockTransport(handler))
+    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), httpx.MockTransport(handler))
     app.dependency_overrides[get_llm] = lambda: llm
     response = client.post("/v1/requirement-extractions", json={"tenderCode": "IB1", "pages": pages})
     assert response.status_code == 200, response.text

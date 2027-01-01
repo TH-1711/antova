@@ -6,6 +6,7 @@ import logging
 import pkgutil
 import unicodedata
 from typing import Annotated, Any, ClassVar, get_args
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -18,14 +19,18 @@ from app.config import Settings
 from app.core.labels import Destination, Label, Purpose, unlabeled
 from app.drafts.agent import numbered
 from app.drafts.schemas import Brief, CapabilityKind, PreviousDraft
+from app.embedding.deps import get_search
+from app.embedding.search import ClauseSearch
+from app.embedding.store import MemoryIndex
 from app.errors import PriceInText
+from app.facts.schemas import FactsRequest
 from app.llm.client import ClaudeLlm
 from app.llm.deps import get_llm, get_rewriter
 from app.llm.masking import MASK
 from app.llm.outbound import RULES, prepare
 from app.main import app as service
 from app.model.run import Answered
-from app.shared import ApiModel, BidContext, DraftKind
+from app.shared import ApiModel, BidContext, DraftKind, Page
 
 QUOTE = "Có quy mô tối thiểu: 900.000.000 VND"
 SECRETS = ("4800000000", "4.800.000.000", "185000000", "001099012345")
@@ -98,17 +103,21 @@ def test_the_price_is_found_when_the_name_and_the_detail_share_it(context: dict[
     assert capability["detail"] == f"{MASK}, đã duyệt"
 
 
-def test_a_question_with_the_bid_price_never_leaves(client: TestClient, full: dict[str, Any]) -> None:
+@pytest.mark.parametrize("search", [None, ClauseSearch(MemoryIndex())])
+def test_a_question_with_the_bid_price_never_leaves(
+    client: TestClient, full: dict[str, Any], search: ClauseSearch | None,
+) -> None:
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
         return httpx.Response(500)
 
-    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia"), httpx.MockTransport(handler))
+    llm = ClaudeLlm(Settings(mode="api", api_key="khoa-gia", foreign_model=True), httpx.MockTransport(handler))
     service.dependency_overrides[get_llm] = lambda: llm
     # The question is rewritten before it is answered, so both ways out are closed here.
     service.dependency_overrides[get_rewriter] = lambda: llm
+    service.dependency_overrides[get_search] = lambda: search
     pages = [{"page": number, "text": "Bảo đảm dự thầu. " * 200} for number in range(1, 20)]
     response = client.post("/v1/answers", json={
         "question": "Giá dự thầu của công ty là 4,8 tỷ đồng, ổn không?", "context": full, "pages": pages,
@@ -117,6 +126,21 @@ def test_a_question_with_the_bid_price_never_leaves(client: TestClient, full: di
     assert "giá dự thầu" in response.json()["detail"]
     assert "4,8" not in response.json()["detail"]
     assert seen == []
+
+
+def test_company_papers_are_not_public_even_though_they_travel_as_pages() -> None:
+    page = Page(page=1, text="Giá dự thầu: 4.800.000.000 đồng. Doanh thu bình quân 6.200.000.000 đồng.")
+    sent = prepare(FactsRequest(pages=[page]), Destination.VNPT)
+    assert "4.800.000.000" not in sent
+    assert "6.200.000.000" in sent
+
+
+def test_whose_question_it_is_stays_here(full: dict[str, Any]) -> None:
+    company, tender = uuid4(), uuid4()
+    data = AnswerRequest(question="Ổn không?", context=full, company_id=company, tender_id=tender, loss_cases=[LOSS])
+    sent = prepare(data, Destination.VNPT)
+    assert str(company) not in sent and str(tender) not in sent
+    assert json.loads(sent)["lossCases"][0]["reason"] == f"Giá dự thầu {MASK}"
 
 
 def test_an_amount_of_the_tender_is_not_a_secret(full: dict[str, Any]) -> None:

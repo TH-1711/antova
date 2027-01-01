@@ -1,6 +1,9 @@
 from app.answers import mock
+from app.answers.by_clause import answer_by_clause, sample_with_explanation
+from app.answers.instructions import INSTRUCTIONS, MAX_PAGES_CHARS
 from app.answers.rewriting import search_terms
 from app.answers.schemas import AnswerOutput, AnswerRequest, AnswerResult
+from app.embedding.search import ClauseSearch
 from app.errors import ModelError
 from app.etl.grounding import as_pages, require_grounded
 from app.etl.relevance import fits, pick_pages
@@ -11,26 +14,19 @@ from app.shared import Page
 # Marks sample data, see app/requirements/mock.py.
 SAMPLE = "[Mẫu]"
 
-# Khoảng 10 trang HSMT. Cả bộ dài gấp nhiều lần giới hạn của mô hình và tốn token cho mỗi câu hỏi.
-MAX_PAGES_CHARS = 24_000
 
-INSTRUCTIONS = (
-    "Trả lời question dựa trên pages (các trang HSMT liên quan nhất, có thể không phải toàn bộ) và context "
-    "(yêu cầu đã trích, năng lực công ty). "
-    "Dưới 200 từ, không dùng Markdown. citations chép nguyên văn câu làm căn cứ và số trang, lấy từ pages "
-    "hoặc requirements. Câu chào hay câu không hỏi về hồ sơ thì đặt found là false và trả lời ngắn gọn. "
-    "Không có căn cứ nào thì đặt found là false, citations rỗng, nói là "
-    "chưa tìm thấy trong các trang đã đọc, không kết luận HSMT không có, và nói cần thêm tài liệu gì."
-)
-
-
-def answer(request: AnswerRequest, llm: Llm | None, rewriter: Llm | None = None) -> AnswerResult:
-    """rewriter viết lại câu hỏi trước khi tìm trang. Không có hoặc bị lỗi thì tìm bằng câu hỏi gốc."""
+def answer(
+    request: AnswerRequest, llm: Llm | None, rewriter: Llm | None = None, search: ClauseSearch | None = None,
+) -> AnswerResult:
+    """search chooses the clause search, None the page search. rewriter rewords the question before searching."""
     if llm is None:
-        return mock.answer(request)
+        return sample_with_explanation(request, mock.answer(request), search)
     request = _without_samples(request)
+    if search is not None:
+        return answer_by_clause(request, llm, rewriter, search)
     pages = _relevant_pages(request, rewriter)
-    output = llm.ask(INSTRUCTIONS, request.model_copy(update={"pages": pages}), AnswerOutput)
+    # The old cases are for the clause search. Here the model reads what it always read.
+    output = llm.ask(INSTRUCTIONS, request.model_copy(update={"pages": pages, "loss_cases": []}), AnswerOutput)
     if not output.found:
         return AnswerResult(mode="API", found=False, answer=output.answer, citations=[])
     if not output.citations:

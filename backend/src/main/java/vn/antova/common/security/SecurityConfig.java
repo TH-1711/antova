@@ -46,6 +46,9 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         // Kho năng lực, cả đọc lẫn ghi: chỉ màn "Năng lực công ty" dùng.
                         .requestMatchers("/api/v1/capabilities/**").hasRole("ADMIN")
+                        // Duyệt, khóa và mở khóa hồ sơ. Đọc và tải về thì ADMIN và STAFF đều được.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/approvals", "/api/v1/bids/*/locks").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/drafts/*", "/api/v1/bids/*/locks/*").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter()))
                         .authenticationEntryPoint(unauthorized)

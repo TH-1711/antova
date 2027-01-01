@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiException;
+import vn.antova.common.async.AiExecutorConfig;
 import vn.antova.riskradar.dto.RiskScanRequested;
 import vn.antova.riskradar.dto.WarningData;
 import vn.antova.riskradar.service.RiskScanService;
@@ -25,14 +26,15 @@ public class RiskScanJob {
         this.riskScanService = riskScanService;
     }
 
-    @Async
+    @Async(AiExecutorConfig.NAME)
     @TransactionalEventListener
     public void run(RiskScanRequested event) {
         try {
             var result = aiClient.scanRisks(event.context(), event.drafts(), event.lossCases());
             var items = result.warnings().stream()
                     .map(w -> new WarningData(
-                            w.title(), w.detail(), w.severity(), w.lossCaseId(), w.page(), w.quote()))
+                            w.title(), w.detail(), w.severity(), w.lossCaseId(), w.page(), w.quote(),
+                            w.explanationJson()))
                     .toList();
             riskScanService.complete(event.scanId(), result.mode(), items);
         } catch (AiException e) {

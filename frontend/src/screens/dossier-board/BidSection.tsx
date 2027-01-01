@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
+import { lockedBecause } from '@/lib/bids';
+import { LinkButton } from '@/components/LinkButton';
 import { dossiersApi } from '@/lib/dossiersApi';
 import { useQuery } from '@/lib/useQuery';
 import { StageBar } from './StageBar';
@@ -28,10 +30,13 @@ export function BidSection({ tenderId, scored, tenderBid }: Props) {
       <StageBar bidId={bid.id} refreshKey={String(scored)} />
       {bid.dossierLocked && (
         <p className="text-warning font-semibold">
-          Hồ sơ đã khóa vì gói đã nộp. Bảng dưới chấm theo dữ liệu hiện tại và không được lưu đè.
+          {lockedBecause(bid)}. Bảng dưới chấm theo dữ liệu hiện tại và không được lưu đè.
         </p>
       )}
       <UploadedFiles bidId={bid.id} />
+      <div>
+        <LinkButton to={`/dossiers/${bid.id}/approval`}>Duyệt và tải bộ hồ sơ</LinkButton>
+      </div>
     </>
   );
 }
