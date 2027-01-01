@@ -13,8 +13,10 @@ import java.util.UUID;
 @Table(name = "approval")
 public class Approval {
 
-    /** Cổng 3 duyệt từng bản nháp, cổng 4 duyệt cả hồ sơ. */
-    // TODO: cổng 2 (duyệt kế hoạch việc) chờ chức năng lập kế hoạch (M2-33).
+    /** Cổng 2 duyệt kế hoạch soạn, cổng 3 duyệt từng bản nháp, cổng 4 duyệt cả hồ sơ. */
+    // TODO(M2-33): kế hoạch đang là ba mục cố định. Có đội agent (agent-runs) thì cổng 2 duyệt đội được đề xuất.
+    public static final int PLAN_GATE = 2;
+
     public static final int DRAFT_GATE = 3;
 
     public static final int DOSSIER_GATE = 4;
@@ -33,11 +35,12 @@ public class Approval {
 
     protected Approval() {}
 
-    /** draftId để trống là duyệt cả hồ sơ. */
-    public Approval(UUID companyId, UUID bidId, UUID draftId, String contentHash, UUID approvedBy, Instant now) {
+    /** draftId chỉ có ở cổng 3. */
+    public Approval(
+            UUID companyId, UUID bidId, int gate, UUID draftId, String contentHash, UUID approvedBy, Instant now) {
         this.companyId = companyId;
         this.bidId = bidId;
-        this.gate = draftId == null ? DOSSIER_GATE : DRAFT_GATE;
+        this.gate = gate;
         this.draftId = draftId;
         this.contentHash = contentHash;
         this.approvedBy = approvedBy;

@@ -18,7 +18,7 @@ import vn.antova.common.web.ApiException;
 import vn.antova.forecast.service.BidService;
 import vn.antova.forecast.service.DossierLockService;
 
-/** Duyệt cổng 3 và 4. Tài liệu đổi thì mã băm không còn khớp, lần duyệt tự hết hiệu lực. */
+/** Duyệt cổng 2, 3 và 4. Tài liệu đổi thì mã băm không còn khớp, lần duyệt tự hết hiệu lực. */
 @Service
 @Transactional
 public class ApprovalService {
@@ -45,21 +45,27 @@ public class ApprovalService {
     @Transactional(readOnly = true)
     public List<ApprovalResponse> list(CurrentUser user, UUID bidId) {
         bidService.get(user, bidId);
+        var planHash = manifestService.planHash(user, bidId);
         var dossierHash = manifestService.manifestIfReady(user, bidId).map(Hashes::sha256).orElse("");
-        var latestDossier = approvalLogic.latestOfDossier(user.companyId(), bidId).map(Approval::getId).orElse(null);
+        var latestPlan = latestId(user, bidId, Approval.PLAN_GATE);
+        var latestDossier = latestId(user, bidId, Approval.DOSSIER_GATE);
         return approvalLogic.history(user.companyId(), bidId).stream()
-                .map(a -> toResponse(a, a.getGate() == Approval.DOSSIER_GATE
-                        ? a.getId().equals(latestDossier) && a.getContentHash().equals(dossierHash)
-                        : isDraftApprovalValid(user, a)))
+                .map(a -> toResponse(a, switch (a.getGate()) {
+                    case Approval.PLAN_GATE -> a.getId().equals(latestPlan) && a.getContentHash().equals(planHash);
+                    case Approval.DOSSIER_GATE ->
+                        a.getId().equals(latestDossier) && a.getContentHash().equals(dossierHash);
+                    default -> isDraftApprovalValid(user, a);
+                }))
                 .toList();
     }
 
     public ApprovalResponse approve(CurrentUser user, ApprovalRequest request) {
         lockService.requireUnlocked(user, request.bidId());
+        if (request.gate() == Approval.PLAN_GATE) {
+            return approveWhole(user, request, manifestService.planHash(user, request.bidId()));
+        }
         if (request.gate() == Approval.DOSSIER_GATE) {
-            var hash = Hashes.sha256(manifestService.manifest(user, request.bidId()));
-            var approval = approvalLogic.record(user.companyId(), request.bidId(), null, hash, user.userId());
-            return toResponse(approval, true);
+            return approveWhole(user, request, Hashes.sha256(manifestService.manifest(user, request.bidId())));
         }
         var draftId = requireDraft(user, request);
         var draft = draftLogic.review(user.companyId(), draftId, true, "");
@@ -69,7 +75,19 @@ public class ApprovalService {
     /** Gọi sau khi bản nháp được đánh dấu đã duyệt. */
     public Approval recordDraft(CurrentUser user, Draft draft) {
         var hash = manifestService.draftHash(user, draft);
-        return approvalLogic.record(user.companyId(), draft.getBidId(), draft.getId(), hash, user.userId());
+        return approvalLogic.record(
+                user.companyId(), draft.getBidId(), Approval.DRAFT_GATE, draft.getId(), hash, user.userId());
+    }
+
+    /** Cổng 2 và 4 duyệt cả hồ sơ, không gắn với bản nháp nào. */
+    private ApprovalResponse approveWhole(CurrentUser user, ApprovalRequest request, String hash) {
+        var approval = approvalLogic.record(
+                user.companyId(), request.bidId(), request.gate(), null, hash, user.userId());
+        return toResponse(approval, true);
+    }
+
+    private UUID latestId(CurrentUser user, UUID bidId, int gate) {
+        return approvalLogic.latestOfGate(user.companyId(), bidId, gate).map(Approval::getId).orElse(null);
     }
 
     private UUID requireDraft(CurrentUser user, ApprovalRequest request) {

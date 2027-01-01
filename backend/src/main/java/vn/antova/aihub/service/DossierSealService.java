@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.aihub.dto.DossierSealResponse;
+import vn.antova.aihub.entity.Approval;
 import vn.antova.aihub.logic.ApprovalLogic;
 import vn.antova.aihub.logic.DossierScoreLogic;
 import vn.antova.common.security.CurrentUser;
@@ -39,7 +40,7 @@ public class DossierSealService {
         lockService.requireUnlocked(user, bidId);
         var manifest = manifestService.manifest(user, bidId);
         var hash = Hashes.sha256(manifest);
-        approvalLogic.latestOfDossier(user.companyId(), bidId)
+        approvalLogic.latestOfGate(user.companyId(), bidId, Approval.DOSSIER_GATE)
                 .filter(a -> a.getContentHash().equals(hash))
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "approval_required",
                         "Hồ sơ chưa được duyệt cuối, hoặc đã đổi sau khi duyệt. Duyệt cả bộ rồi mới khóa."));

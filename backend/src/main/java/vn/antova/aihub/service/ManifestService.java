@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 import vn.antova.aihub.dto.DossierManifest;
 import vn.antova.aihub.dto.ManifestData;
+import vn.antova.aihub.dto.ScoreResponse;
+import vn.antova.aihub.entity.Approval;
 import vn.antova.aihub.entity.Draft;
 import vn.antova.aihub.entity.DraftKind;
 import vn.antova.aihub.entity.DraftReview;
@@ -48,6 +50,7 @@ public class ManifestService {
     private final BidService bidService;
     private final BidFileService fileService;
     private final CapabilityFactService factService;
+    private final DossierService dossierService;
     private final JsonMapper mapper;
 
     public ManifestService(
@@ -59,6 +62,7 @@ public class ManifestService {
             BidService bidService,
             BidFileService fileService,
             CapabilityFactService factService,
+            DossierService dossierService,
             JsonMapper mapper) {
         this.draftLogic = draftLogic;
         this.approvalLogic = approvalLogic;
@@ -68,6 +72,7 @@ public class ManifestService {
         this.bidService = bidService;
         this.fileService = fileService;
         this.factService = factService;
+        this.dossierService = dossierService;
         this.mapper = mapper;
     }
 
@@ -77,7 +82,16 @@ public class ManifestService {
         return Hashes.sha256(draft.getContent() + "\0" + documentHash(user, tenderId));
     }
 
-    /** Danh sách dạng JSON. Còn bản nháp chưa soạn hoặc chưa duyệt thì 409. */
+    /** Mã băm của kế hoạch soạn: HSMT, yêu cầu, các mục sẽ soạn và yêu cầu chưa đạt. */
+    public String planHash(CurrentUser user, UUID bidId) {
+        var tenderId = bidService.get(user, bidId).tender().id();
+        var plan = new ManifestData.Plan(
+                documentHash(user, tenderId), requirementsHash(user, tenderId),
+                List.of(DraftKind.values()), unmetIds(user, bidId));
+        return Hashes.sha256(mapper.writeValueAsString(plan));
+    }
+
+    /** Danh sách dạng JSON. Còn mục chưa duyệt hoặc cổng 2 chưa duyệt thì 409. */
     public String manifest(CurrentUser user, UUID bidId) {
         return compose(user, bidId);
     }
@@ -112,8 +126,32 @@ public class ManifestService {
         fileService.hashes(user, bidId).forEach(f -> entries.add(
                 new DossierManifest.Entry("tep-dinh-kem/" + f.fileName(), f.sha256(), null, null, f.id())));
         var manifest = new DossierManifest(
-                documentHash(user, tenderId), requirementsHash(user, tenderId), capabilityHash(user), entries);
+                documentHash(user, tenderId), requirementsHash(user, tenderId), capabilityHash(user),
+                planApprovalId(user, bidId), entries);
         return mapper.writeValueAsString(manifest);
+    }
+
+    /** Lần duyệt cổng 2 còn hiệu lực. ID nằm trong danh sách, nên duyệt lại cổng 2 thì phải duyệt lại cổng 4. */
+    private UUID planApprovalId(CurrentUser user, UUID bidId) {
+        var hash = planHash(user, bidId);
+        return approvalLogic.latestOfGate(user.companyId(), bidId, Approval.PLAN_GATE)
+                .filter(a -> a.getContentHash().equals(hash))
+                .map(Approval::getId)
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "plan_not_approved",
+                        "Kế hoạch soạn chưa được duyệt hoặc đã đổi. Duyệt cổng 2 rồi thử lại."));
+    }
+
+    /** null là chưa chấm hoặc điểm đã cũ, khác với không còn yêu cầu nào chưa đạt. */
+    private List<String> unmetIds(CurrentUser user, UUID bidId) {
+        if (!scoreLogic.isScored(user.companyId(), bidId)) {
+            return null;
+        }
+        var score = dossierService.score(user, bidId);
+        return score.stale() ? null : score.results().stream()
+                .filter(row -> !"dat".equals(row.status()))
+                .map(ScoreResponse.Row::requirementId)
+                .sorted()
+                .toList();
     }
 
     private List<DossierManifest.Entry> draftEntries(CurrentUser user, UUID bidId) {

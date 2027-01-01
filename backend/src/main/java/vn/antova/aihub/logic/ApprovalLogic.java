@@ -21,10 +21,10 @@ public class ApprovalLogic {
         this.approvalRepo = approvalRepo;
     }
 
-    /** draftId để trống là duyệt cả hồ sơ. */
-    public Approval record(UUID companyId, UUID bidId, UUID draftId, String contentHash, UUID userId) {
+    /** draftId chỉ có ở cổng 3. */
+    public Approval record(UUID companyId, UUID bidId, int gate, UUID draftId, String contentHash, UUID userId) {
         var now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        return approvalRepo.save(new Approval(companyId, bidId, draftId, contentHash, userId, now));
+        return approvalRepo.save(new Approval(companyId, bidId, gate, draftId, contentHash, userId, now));
     }
 
     public Optional<Approval> latestOfDraft(UUID companyId, UUID bidId, UUID draftId) {
@@ -32,9 +32,9 @@ public class ApprovalLogic {
                 companyId, bidId, draftId);
     }
 
-    public Optional<Approval> latestOfDossier(UUID companyId, UUID bidId) {
-        return approvalRepo.findFirstByCompanyIdAndBidIdAndGateOrderByApprovedAtDescIdDesc(
-                companyId, bidId, Approval.DOSSIER_GATE);
+    /** Dùng cho cổng 2 và 4, mỗi hồ sơ một lần duyệt còn tính. */
+    public Optional<Approval> latestOfGate(UUID companyId, UUID bidId, int gate) {
+        return approvalRepo.findFirstByCompanyIdAndBidIdAndGateOrderByApprovedAtDescIdDesc(companyId, bidId, gate);
     }
 
     /** Mới nhất trước, tối đa 100 lần. */

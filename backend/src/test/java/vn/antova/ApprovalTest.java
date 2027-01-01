@@ -28,13 +28,13 @@ import vn.antova.common.ai.AiClient.Source;
 import vn.antova.common.persistence.AiMode;
 import vn.antova.common.text.Hashes;
 
-/** Duyệt cổng 3, 4, khóa hồ sơ và tải bộ hồ sơ. */
+/** Duyệt cổng 2, 3, 4, khóa hồ sơ và tải bộ hồ sơ. */
 class ApprovalTest extends DossierTestSupport {
 
     private static final List<String> KINDS = List.of("COVER_LETTER", "CAPABILITY", "TECHNICAL");
 
     @Test
-    void khoaDuocSauKhiDuyetDuHaiCongVaZipKhopMaBam() throws Exception {
+    void khoaDuocSauKhiDuyetDuBaCongVaZipKhopMaBam() throws Exception {
         var token = register(newEmail());
         var bid = readyBid(token);
         upload(bid, "a.txt", text("Bảo lãnh"), token).andExpect(status().isCreated());
@@ -45,9 +45,12 @@ class ApprovalTest extends DossierTestSupport {
             approveDraft(draft, token);
         }
         read(bid + "/stage", token).andExpect(jsonPath("$.data.stage").value("AWAITING_APPROVAL"));
-        lock(bid, token).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("approval_required"));
+        lock(bid, token).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("plan_not_approved"));
         read(bid + "/archive", token).andExpect(jsonPath("$.error.code").value("dossier_not_locked"));
 
+        approveDossier(bid, token).andExpect(jsonPath("$.error.code").value("plan_not_approved"));
+        approvePlan(bid, token).andExpect(status().isCreated());
+        lock(bid, token).andExpect(jsonPath("$.error.code").value("approval_required"));
         approveDossier(bid, token).andExpect(status().isCreated());
         lock(bid, token).andExpect(status().isCreated()).andExpect(jsonPath("$.data.lock.version").value(1));
 
@@ -69,12 +72,14 @@ class ApprovalTest extends DossierTestSupport {
         for (var draft : draftAll(bid, token)) {
             approveDraft(draft, token);
         }
+        approvePlan(bid, token).andExpect(status().isCreated());
         approveDossier(bid, token).andExpect(status().isCreated());
 
         upload(bid, "moi.txt", text("Mới"), token).andExpect(status().isCreated());
 
         approvals(bid, token)
                 .andExpect(jsonPath("$.data[?(@.gate == 4 && @.valid == true)]").isEmpty())
+                .andExpect(jsonPath("$.data[?(@.gate == 2 && @.valid == true)]").isNotEmpty())
                 .andExpect(jsonPath("$.data[?(@.gate == 3 && @.valid == true)].id").value(
                         org.hamcrest.Matchers.hasSize(3)));
         lock(bid, token).andExpect(jsonPath("$.error.code").value("approval_required"));
@@ -87,13 +92,33 @@ class ApprovalTest extends DossierTestSupport {
         for (var draft : draftAll(bid, token)) {
             approveDraft(draft, token);
         }
+        approvePlan(bid, token).andExpect(status().isCreated());
         approveDossier(bid, token).andExpect(status().isCreated());
 
         saveDocument(token, "HSMT đã sửa đổi");
 
-        approvals(bid, token).andExpect(jsonPath("$.data.length()").value(4))
+        approvals(bid, token).andExpect(jsonPath("$.data.length()").value(5))
                 .andExpect(jsonPath("$.data[?(@.valid == true)]").isEmpty());
         approveDossier(bid, token).andExpect(jsonPath("$.error.code").value("draft_not_approved"));
+    }
+
+    @Test
+    void duyetLaiCong2ThiPhaiDuyetLaiCong4() throws Exception {
+        var token = register(newEmail());
+        var bid = readyBid(token);
+        for (var draft : draftAll(bid, token)) {
+            approveDraft(draft, token);
+        }
+        approvePlan(bid, token).andExpect(status().isCreated());
+        approveDossier(bid, token).andExpect(status().isCreated());
+
+        approvePlan(bid, token).andExpect(status().isCreated());
+
+        approvals(bid, token)
+                .andExpect(jsonPath("$.data[?(@.gate == 2 && @.valid == true)].id").value(
+                        org.hamcrest.Matchers.hasSize(1)))
+                .andExpect(jsonPath("$.data[?(@.gate == 4 && @.valid == true)]").isEmpty());
+        lock(bid, token).andExpect(jsonPath("$.error.code").value("approval_required"));
     }
 
     @Test
@@ -105,6 +130,7 @@ class ApprovalTest extends DossierTestSupport {
 
         mvc.perform(json(patch(draft), "{\"approved\":true}").header("Authorization", staff))
                 .andExpect(status().isForbidden());
+        approvePlan(bid, staff).andExpect(status().isForbidden());
         approveDossier(bid, staff).andExpect(status().isForbidden());
         lock(bid, staff).andExpect(status().isForbidden());
         approvals(bid, staff).andExpect(status().isOk());
@@ -146,8 +172,16 @@ class ApprovalTest extends DossierTestSupport {
                 .andExpect(status().isOk());
     }
 
+    private ResultActions approvePlan(String bid, String token) throws Exception {
+        return approve(bid, 2, token);
+    }
+
     private ResultActions approveDossier(String bid, String token) throws Exception {
-        var body = "{\"bidId\":\"%s\",\"gate\":4}".formatted(idOf(bid));
+        return approve(bid, 4, token);
+    }
+
+    private ResultActions approve(String bid, int gate, String token) throws Exception {
+        var body = "{\"bidId\":\"%s\",\"gate\":%d}".formatted(idOf(bid), gate);
         return mvc.perform(json("/api/v1/approvals", body).header("Authorization", token));
     }
 
