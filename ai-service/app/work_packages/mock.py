@@ -17,10 +17,11 @@ def package(request: WorkPackageRequest, notes: list[str]) -> WorkPackageResult:
     """GIẢ LẬP: thiếu năng lực thì hỏi, agent được đề xuất giao việc thì đề xuất phòng đầu tiên."""
     # TODO(M2-AI): chế độ mock chỉ để demo luồng, không phải kết quả của AI.
     used = request.context.requirements[:MAX_ITEMS]
+    note = request.previous.note if request.previous else None
     lines = [
         f"[Mẫu] {request.task.title}",
         f"Gói thầu: {request.context.tender.name} ({request.context.tender.code})",
-        *([f"[Mẫu] Đã sửa theo ghi chú: {request.previous.note}"] if request.previous else []),
+        *([f"[Mẫu] Đã sửa theo ghi chú: {note}"] if note else []),
         *(f"[Mẫu] Đã nhận câu trả lời: {answer}" for answer in request.answers),
         "",
         *(f"- {r.name}: {r.condition}" for r in used),

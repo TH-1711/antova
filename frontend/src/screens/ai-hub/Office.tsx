@@ -61,7 +61,8 @@ export function Office({ bid }: { bid: Bid }) {
           ))}
         </ul>
       </div>
-      <div className="grid min-w-0 gap-4">
+      {/* Màn hẹp thì việc cần xử lý và task đang mở đứng trên các bàn. */}
+      <div className="order-first grid min-w-0 gap-4 xl:order-none">
         <TodoPanel todos={todos(data.tasks)} agents={data.agents} linkTo={linkTo} />
         {dept && (
           <DeptSide
