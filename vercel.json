@@ -21,6 +21,28 @@
       "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
     }
   },
+  "schedules": {
+    "lay-goi-thau": {
+      "schedule": "0 6 * * *",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "root": "data-pipeline",
+      "entrypoint": "Dockerfile",
+      "run": ["python", "-m", "antova_data.run", "daily"],
+      "bindings": [
+        { "type": "service", "service": "backend", "format": "url", "env": "ANTOVA_BACKEND_URL" }
+      ]
+    },
+    "nhac-han": {
+      "schedule": "0 7 * * *",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "root": "data-pipeline",
+      "entrypoint": "Dockerfile",
+      "run": ["python", "-m", "antova_data.run", "reminders"],
+      "bindings": [
+        { "type": "service", "service": "backend", "format": "url", "env": "ANTOVA_BACKEND_URL" }
+      ]
+    }
+  },
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
     { "source": "/(.*)", "destination": { "service": "frontend" } }

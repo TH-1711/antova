@@ -15,9 +15,7 @@
     "test:arch": "node scripts/check.mjs arch lint rules",
     "build": "node scripts/check.mjs build",
     "docs:arch": "node scripts/structure/generate.mjs",
-    "data:up": "docker compose --env-file .env -f data-pipeline/compose.yml up -d --build",
-    "data:down": "docker compose --env-file .env -f data-pipeline/compose.yml down",
-    "data:run": "docker compose --env-file .env -f data-pipeline/compose.yml run --rm --build cron python -m antova_data.run daily",
+    "data:run": "docker compose --env-file .env -f data-pipeline/compose.yml run --rm --build job python -m antova_data.run daily",
     "data:test": "docker compose --env-file .env -f data-pipeline/compose.yml run --rm --build test",
     "seed:tenders": "node scripts/seed-tenders.mjs"
   },
