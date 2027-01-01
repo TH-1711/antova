@@ -9,6 +9,7 @@ Giải pháp để Hiếu (Spring Boot) và Thịnh (ai-service) làm song song.
 - ai-service nhận dữ liệu, xử lý một lượt rồi trả kết quả. Nó không đọc và không ghi bảng nghiệp vụ.
 - **Code kết luận đạt hay không đạt, AI không được đổi.** AI chỉ giải thích, hỏi và gợi ý.
 - `/api/v1/score` và `/v1/score` của Hiếu giữ nguyên. Phần mới hỏng thì bảng hồ sơ vẫn chấm như cũ.
+- Đội agent soạn hồ sơ cũng đọc kết quả chấm trước khi viết: xem mục 16.
 
 ## 2. Vấn đề hiện tại
 
@@ -264,7 +265,7 @@ Chỉ làm sau khi giai đoạn 1 chạy ổn và nhóm đã chốt câu hỏi 1
 - Không có câu trích thật trong giấy tờ thì không được ghi "Đạt".
 - Nhiều giấy tờ thì phải gọi mô hình nhiều lần, có thể quá 60 giây mà `AiClient` chờ. Phải chia nhỏ theo nhóm yêu cầu.
 
-Sau đó mới gửi kết quả đã xác nhận cho đội agent soạn hồ sơ (`/v1/agent-runs`).
+Nhận định đã xác nhận cũng phải tới được đội agent soạn hồ sơ. Cách gửi dữ liệu chấm cho đội này nằm ở mục 16, làm được trước giai đoạn 2.
 
 ## 12. Thứ tự làm
 
@@ -304,9 +305,100 @@ Agent chỉ hỏi được khi yêu cầu có ngưỡng số. Ngưỡng chỉ c�
 | 2 | Có kịp làm giai đoạn 1 trước hạn nộp 02/01/2027 không? | Cả nhóm | Không kịp thì demo luồng hiện tại, không nộp bản dở |
 | 3 | Ai làm phần giao diện? | Cả nhóm | Chốt trước bước 4 ở mục 12 |
 | 4 | Hợp đồng ở mục 5 và 6 đã đủ chưa? | Hiếu, Thịnh | Chốt trước khi viết mã |
+| 5 | Agent soạn viết gì cho yêu cầu `khong_dat` và `chua_ro`? Đây là quy tắc nghiệp vụ, chưa có trong mã | Hiếu, Thịnh | `khong_dat`: không khẳng định đáp ứng, ghi `[Cần bổ sung: ...]` kèm lý do. `chua_ro`: viết như hiện nay |
+| 6 | Bộ chấm đưa cho agent qua máy chủ MCP hay bằng một tool dạng hàm? | Thịnh | Chưa chốt, so sánh ở mục 16 |
+| 7 | Ai làm job gọi `/v1/agent-runs`, có kịp hạn 02/01/2027 không? | Cả nhóm | Chưa chốt. Không kịp thì phần ai-service vẫn thử được bằng test |
 
 ## 15. Rủi ro còn lại
 
 - Lời của AI có thể lệch với bảng, dù bảng luôn đúng theo code. Giao diện cần ghi "Kết quả chính thức nằm ở bảng".
 - Bảng mức "Gây loại" (`severity.yaml`) là bản tạm, chưa có người chuyên môn duyệt. Agent ưu tiên câu hỏi theo bảng này.
 - Hạn của chỉ số đang xét theo ngày hôm nay, chưa theo ngày đóng thầu.
+
+## 16. Đội agent soạn đọc kết quả chấm
+
+**Mục tiêu:** trước khi viết, mỗi agent soạn hồ sơ (`finance`, `technical`, `people`, `legal`) biết yêu cầu nào thuộc phần mình đang đạt, không đạt hay chưa rõ. Code kết luận, AI không được đổi.
+
+Phần này độc lập với lượt chấm ở mục 4 tới 9. Hai phần chỉ dùng chung bộ chấm.
+
+### Hiện trạng trên `main`
+
+- Đội agent đã chạy được trong ai-service qua `/v1/agent-runs`, nhưng `backend/` và `frontend/` chưa gọi.
+- Yêu cầu gửi cho agent chưa có `id` và ngưỡng, nên agent chưa chấm được.
+- Mỗi yêu cầu **bắt buộc có `group`** để biết giao cho agent nào. ai-service trả `group` khi trích HSMT dài, nhưng bảng `requirement` chưa lưu.
+- `docs/api-agent-soan-ho-so.md` mô tả vòng lặp nằm ở Spring Boot. Mã hiện tại đặt vòng lặp và trạng thái ở ai-service. Khi nối thì theo mã, không theo mục 3, 5 và 6 của tài liệu đó.
+
+### Hợp đồng: thêm trường tùy chọn
+
+`POST /v1/agent-runs` thêm `id` trên từng yêu cầu và `score`. Ví dụ chỉ ghi phần liên quan, các trường bắt buộc khác giữ nguyên:
+
+```json
+{
+  "requirements": [
+    { "id": "yc-1", "group": "tai_chinh", "name": "Doanh thu bình quân năm",
+      "condition": "Từ 5 tỷ đồng trở lên", "page": 50, "quote": "<câu trích từ HSMT>" }
+  ],
+  "score": {
+    "dossierId": "<id gói thầu>",
+    "requirements": [
+      { "id": "yc-1", "metric": "avg_revenue", "op": ">=", "value": 5000000000,
+        "unit": "VND", "page": 50, "severity": "Gây loại" }
+    ],
+    "facts": [
+      { "field": "finance.avg_revenue", "value": 4000000000, "unit": "VND",
+        "expiresOn": null, "missingDocs": [] }
+    ]
+  }
+}
+```
+
+- `score` là nguyên `ScoreInput` đang gửi cho `/v1/score`, lấy từ `ScoreService.input()`.
+- Gửi **đầu vào chấm**, không gửi kết quả đã lưu. ai-service tự chấm bằng cùng `evaluate()`, nên bảng và agent theo một luật.
+- Thiếu `score`, hoặc yêu cầu chưa xác nhận, thì agent được báo "chưa có kết quả chấm" và viết như hiện nay.
+- `POST /v1/agent-runs/{id}/tasks/{agent}/replies` cũng nhận `score` tùy chọn. Một lượt soạn có thể chờ người dùng nhiều giờ. Không gửi lại thì agent chấm theo chỉ số lúc bắt đầu, dù kho đã có số mới.
+
+### Agent nhận được gì
+
+Mỗi yêu cầu của mình một dòng: `number`, `status`, `severity`, `reason`, `missingDocs`. `number` là số thứ tự mô hình đang thấy trong `context`. Mô hình không thấy `id`, nên trả `id` thì nó không ghép được. Agent không nhận dòng của phòng khác và không nhận kết luận chung.
+
+### Hai cách nối bộ chấm, chưa chốt
+
+| | Tool dạng hàm | Máy chủ MCP `scoring` |
+|---|---|---|
+| Là gì | Một hàm trong `app/agents/tools.py` gọi `score_request()` | Tool `score_dossier` bọc đúng `score_request()`, chạy trong tiến trình. Mỗi agent khai `McpTool` tên `score_results` |
+| Được gì | Ít mã, cùng kiểu với các tool đang có | Agent và client khác dùng chung một tool |
+| Phụ thuộc | Không | Khung MCP trên nhánh `feat/kho-kien-thuc`, chưa có trên `main` |
+| Trả theo `number` | Hàm tự đổi `id` sang `number` | Gửi `number` làm `id` khi gọi tool. Trường trả về vẫn tên `requirementId`, giá trị là `number` |
+| Chế độ `mock` vẫn chấm thật | Không phải sửa gì | Phải sửa nhỏ: hiện ở `mock` mọi `McpTool` trả mẫu |
+
+Nếu chỉ đội agent soạn dùng thì tool dạng hàm gọn hơn. MCP đáng công hơn nếu lượt chấm ở mục 8 cũng dùng chung tool này. Hiện mục 8 gọi thẳng hàm. Cả hai cách dùng cùng hợp đồng ở trên, nên Hiếu không phải chờ câu này.
+
+### Việc của ai
+
+| Bước | Ai | Làm gì |
+|---|---|---|
+| S1 | Cả hai | Chốt hợp đồng ở mục này và câu 5, 6, 7 ở mục 14 |
+| S2 | Thịnh | Nếu chọn MCP: commit nhánh `feat/kho-kien-thuc`, gộp `main` vào, xử lý các file hai bên cùng sửa |
+| S3 | Thịnh | Nhận `id` và `score`, đưa kết quả chấm vào bước `collect`, sửa `_rules.md` theo câu 5, viết test |
+| S4 | Hiếu | Lưu `group` của yêu cầu, kèm một migration |
+| S5 | Chưa phân | Job gọi `/v1/agent-runs`, gửi `closingAt`, `id`, `score`, chuyển phản hồi của người dùng |
+| S6 | Cả hai | Chạy thử một gói có yêu cầu `khong_dat` và `chua_ro` |
+
+S3 không chờ backend. S5 cần S4 xong trước.
+
+### Xong khi
+
+| Tình huống | Kết quả đúng |
+|---|---|
+| Yêu cầu doanh thu `khong_dat` | `finance` nhận `khong_dat` cho đúng yêu cầu đó, bản nháp không viết rằng công ty đáp ứng |
+| Không có `score` | Agent vẫn viết, và được báo là chưa có kết quả chấm |
+| Yêu cầu của phòng khác | Không xuất hiện trong kết quả của agent này |
+| Cùng đầu vào gửi `/v1/score` và qua tool | Từng dòng giống nhau |
+| Phản hồi kèm `score` mới | Agent chấm lại theo chỉ số mới |
+| Chế độ `mock` | Bộ chấm vẫn chạy thật như `/v1/score`, chỉ câu chữ của mô hình là mẫu |
+
+### Rủi ro
+
+- Mới có 5 chỉ số so được, nên phần lớn yêu cầu sẽ là `chua_ro` cho tới khi xong giai đoạn 2.
+- `CapabilityService.listAll()` trả cả chỉ số chưa xác nhận, còn bộ chấm chỉ dùng số đã xác nhận. Job S5 dùng nguyên danh sách đó thì agent có thể thấy một con số mà bộ chấm báo là chưa có.
+- `reason` có số liệu công ty và đi vào prompt. Đây không phải loại dữ liệu mới, vì agent vốn đã nhận năng lực công ty. Vẫn theo câu 1 ở mục 14.
