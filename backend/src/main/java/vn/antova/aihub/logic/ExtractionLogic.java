@@ -39,7 +39,7 @@ public class ExtractionLogic {
 
     /** Lần trích đang chạy của công ty cho gói này, để bấm hai lần không gọi AI hai lần. */
     public Optional<Extraction> findRunning(UUID companyId, UUID tenderId) {
-        return extractionRepo.findFirstByCompanyIdAndTenderIdAndStatusAndCreatedAtAfter(
+        return extractionRepo.findFirstByCompanyIdAndTenderIdAndStatusAndUpdatedAtAfter(
                 companyId, tenderId, ExtractionStatus.PENDING, Instant.now().minus(STALE_AFTER));
     }
 
@@ -56,7 +56,7 @@ public class ExtractionLogic {
 
     /** Lần trích đã chết vẫn giữ chỗ. Phải ghi ngay, vì Hibernate chạy insert trước update. */
     private void releaseStale(UUID companyId, UUID tenderId) {
-        var stale = extractionRepo.findByCompanyIdAndTenderIdAndStatusAndCreatedAtBefore(
+        var stale = extractionRepo.findByCompanyIdAndTenderIdAndStatusAndUpdatedAtBefore(
                 companyId, tenderId, ExtractionStatus.PENDING, Instant.now().minus(STALE_AFTER));
         for (var extraction : stale) {
             extraction.fail("Lần chạy bị gián đoạn.");
@@ -118,8 +118,12 @@ public class ExtractionLogic {
         return requirement;
     }
 
+    /** Lần đã xong thì giữ nguyên, để một job tới muộn không ghi đè. */
     public void fail(UUID extractionId, String reason) {
-        byId(extractionId).fail(reason);
+        var extraction = byId(extractionId);
+        if (extraction.getStatus() == ExtractionStatus.PENDING) {
+            extraction.fail(reason);
+        }
     }
 
     static boolean hasSource(RequirementData r) {

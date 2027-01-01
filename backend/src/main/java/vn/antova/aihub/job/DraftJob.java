@@ -10,6 +10,7 @@ import vn.antova.aihub.dto.DraftRequested;
 import vn.antova.aihub.service.DraftService;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiException;
+import vn.antova.common.async.AiExecutorConfig;
 
 /** Nhờ AI soạn một mục hồ sơ, ngoài transaction. */
 @Component
@@ -25,7 +26,7 @@ public class DraftJob {
         this.draftService = draftService;
     }
 
-    @Async
+    @Async(AiExecutorConfig.NAME)
     @TransactionalEventListener
     public void run(DraftRequested event) {
         try {

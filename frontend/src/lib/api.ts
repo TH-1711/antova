@@ -45,9 +45,13 @@ export type AiRun = {
   createdAt: string;
 };
 
+export type ExtractionStep = 'QUEUED' | 'READING' | 'SAVING' | 'DONE' | 'FAILED';
+
 export type Extraction = AiRun & {
   tenderId: string;
   requirements: Requirement[];
+  step: ExtractionStep;
+  percent: number;
 };
 
 /** Màn hình chỉ dùng lần trích xong mới nhất. Danh sách xếp mới nhất trước. */

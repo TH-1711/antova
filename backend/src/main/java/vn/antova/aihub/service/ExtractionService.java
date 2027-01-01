@@ -1,10 +1,12 @@
 package vn.antova.aihub.service;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.antova.aihub.dto.ExtractionProgressResponse;
 import vn.antova.aihub.dto.ExtractionRequested;
 import vn.antova.aihub.dto.ExtractionResponse;
 import vn.antova.aihub.dto.RequirementData;
@@ -12,6 +14,7 @@ import vn.antova.aihub.dto.RequirementResponse;
 import vn.antova.aihub.entity.Extraction;
 import vn.antova.aihub.entity.Requirement;
 import vn.antova.aihub.logic.ExtractionLogic;
+import vn.antova.aihub.logic.ExtractionRunLogic;
 import vn.antova.common.persistence.AiMode;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.forecast.service.TenderService;
@@ -20,17 +23,23 @@ import vn.antova.forecast.service.TenderService;
 @Transactional
 public class ExtractionService {
 
+    /** Job không được gọi thẳng logic, nên lấy giới hạn qua đây. */
+    public static final int MAX_ATTEMPTS = ExtractionRunLogic.MAX_ATTEMPTS;
+
     private final ExtractionLogic extractionLogic;
+    private final ExtractionRunLogic runLogic;
     private final TenderService tenderService;
     private final DocumentService documentService;
     private final ApplicationEventPublisher events;
 
     public ExtractionService(
             ExtractionLogic extractionLogic,
+            ExtractionRunLogic runLogic,
             TenderService tenderService,
             DocumentService documentService,
             ApplicationEventPublisher events) {
         this.extractionLogic = extractionLogic;
+        this.runLogic = runLogic;
         this.tenderService = tenderService;
         this.documentService = documentService;
         this.events = events;
@@ -43,9 +52,25 @@ public class ExtractionService {
             return toResponse(running.get());
         }
         var extraction = extractionLogic.start(user.companyId(), tenderId);
-        var pages = documentService.pages(user, tenderId);
-        events.publishEvent(new ExtractionRequested(extraction.getId(), tender.code(), pages));
+        enqueue(user, extraction.getId(), tenderId, tender.code());
         return toResponse(extraction);
+    }
+
+    /** Gọi khi có người hỏi trạng thái: việc bị bỏ dở (ví dụ backend tắt giữa chừng) được chạy lại. */
+    public void resumeAbandoned(CurrentUser user, UUID tenderId) {
+        runLogic.claimAbandoned(user.companyId(), tenderId)
+                .ifPresent(e -> enqueue(user, e.getId(), tenderId, tenderService.get(tenderId).code()));
+    }
+
+    /** Tiến độ của lần trích mới nhất. */
+    @Transactional(readOnly = true)
+    public ExtractionProgressResponse progress(CurrentUser user, UUID tenderId) {
+        return extractionLogic.list(user.companyId(), tenderId).stream()
+                .findFirst()
+                .map(e -> new ExtractionProgressResponse(
+                        e.getId(), e.getStatus().name(), e.getStep().name(), e.getStep().percent(),
+                        e.getFailureReason()))
+                .orElseGet(ExtractionProgressResponse::none);
     }
 
     @Transactional(readOnly = true)
@@ -56,6 +81,21 @@ public class ExtractionService {
     @Transactional(readOnly = true)
     public List<ExtractionResponse> list(CurrentUser user, UUID tenderId) {
         return toResponses(extractionLogic.list(user.companyId(), tenderId));
+    }
+
+    /** Job gọi trước khi gọi AI. Trống thì job bỏ qua. */
+    public OptionalInt begin(UUID extractionId) {
+        return runLogic.begin(extractionId);
+    }
+
+    /** Job gọi trước khi chạy lại sau một lỗi tạm thời. */
+    public OptionalInt retry(UUID extractionId, int attempt) {
+        return runLogic.retry(extractionId, attempt);
+    }
+
+    /** Job gọi khi đã có kết quả, trước khi lưu. */
+    public boolean saving(UUID extractionId, int attempt) {
+        return runLogic.saving(extractionId, attempt);
     }
 
     /** Job gọi khi AI trả kết quả. */
@@ -76,6 +116,12 @@ public class ExtractionService {
                 .toList();
     }
 
+    /** Job nhận sự kiện sau khi transaction này commit. */
+    private void enqueue(CurrentUser user, UUID extractionId, UUID tenderId, String tenderCode) {
+        var pages = documentService.pages(user, tenderId);
+        events.publishEvent(new ExtractionRequested(extractionId, tenderCode, pages));
+    }
+
     private ExtractionResponse toResponse(Extraction extraction) {
         return toResponses(List.of(extraction)).getFirst();
     }
@@ -92,6 +138,6 @@ public class ExtractionService {
         var mode = e.getAiMode() == null ? null : e.getAiMode().name();
         return new ExtractionResponse(
                 e.getId(), e.getTenderId(), e.getStatus().name(), mode, e.getFailureReason(), e.getCreatedAt(),
-                requirements);
+                requirements, e.getStep().name(), e.getStep().percent());
     }
 }

@@ -48,7 +48,7 @@ function RequirementTable({ latest }: { latest?: Extraction }) {
 }
 
 export function RequirementsPanel({ tenderId }: { tenderId: string }) {
-  const { latest, loaded, running, failure, found, start } = useExtraction(tenderId);
+  const { latest, loaded, running, progress, failure, found, start } = useExtraction(tenderId);
   const reviewable = found.length > 0;
 
   return (
@@ -62,7 +62,7 @@ export function RequirementsPanel({ tenderId }: { tenderId: string }) {
     >
       <div aria-live="polite" className="grid grid-cols-1 gap-3">
         {failure && <Alert>{failure}</Alert>}
-        {running && <ReadingBar />}
+        {running && <ReadingBar {...progress} />}
         {loaded && !latest && !failure && (
           <EmptyState
             title="Chưa có yêu cầu nào"

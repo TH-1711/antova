@@ -35,6 +35,15 @@ public class Extraction {
     /** true khi đang chạy, null khi đã xong. Cùng ràng buộc unique, mỗi gói chỉ có một lần đang chạy. */
     private Boolean running;
 
+    @Enumerated(EnumType.STRING)
+    private ExtractionStep step;
+
+    /** Số lần đã gọi AI, kể cả lần đang chạy. */
+    private int attempts;
+
+    /** Lần đổi bước cuối. Lâu không đổi nghĩa là job đã bỏ dở. */
+    private Instant updatedAt;
+
     protected Extraction() {}
 
     public Extraction(UUID companyId, UUID tenderId, Instant createdAt) {
@@ -43,18 +52,26 @@ public class Extraction {
         this.createdAt = createdAt;
         this.status = ExtractionStatus.PENDING;
         this.running = true;
+        this.step = ExtractionStep.QUEUED;
+        this.updatedAt = createdAt;
     }
 
     public void done(AiMode mode) {
         this.status = ExtractionStatus.DONE;
         this.aiMode = mode;
-        this.running = null;
+        this.finish(ExtractionStep.DONE);
     }
 
     public void fail(String reason) {
         this.status = ExtractionStatus.FAILED;
         this.failureReason = reason;
+        this.finish(ExtractionStep.FAILED);
+    }
+
+    private void finish(ExtractionStep last) {
         this.running = null;
+        this.step = last;
+        this.updatedAt = Instant.now();
     }
 
     public UUID getId() {
@@ -79,5 +96,13 @@ public class Extraction {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public ExtractionStep getStep() {
+        return step;
+    }
+
+    public int getAttempts() {
+        return attempts;
     }
 }

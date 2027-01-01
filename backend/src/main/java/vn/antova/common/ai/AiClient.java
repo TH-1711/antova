@@ -6,6 +6,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -153,10 +154,20 @@ public class AiClient {
             }
             return result;
         } catch (RestClientResponseException e) {
-            throw new AiException(reasonOf(e), e);
+            var reason = reasonOf(e);
+            throw new AiException(reason.orElse("Dịch vụ AI đang gặp lỗi."), e,
+                    isTemporary(e.getStatusCode().value(), reason.isPresent()));
         } catch (ResourceAccessException e) {
-            throw new AiException("Chưa kết nối được dịch vụ AI, hoặc dịch vụ trả lời quá lâu.", e);
+            throw new AiException("Chưa kết nối được dịch vụ AI, hoặc dịch vụ trả lời quá lâu.", e, true);
         }
+    }
+
+    /**
+     * ai-service trả 502 kèm lời báo cho lỗi nội dung (kết quả sai mẫu, câu trích bịa), chạy lại chỉ tốn tiền.
+     * 502 không kèm lời báo là của proxy đứng trước.
+     */
+    private static boolean isTemporary(int status, boolean named) {
+        return status == 503 || status == 504 || (status == 502 && !named);
     }
 
     /** Phần giải thích giữ nguyên dạng chữ JSON, không đọc bên trong. Thiếu hoặc null thì trống. */
@@ -165,19 +176,19 @@ public class AiClient {
     }
 
     /** Lỗi có tên của FastAPI có detail là chuỗi. Lỗi 422 tự sinh có detail là danh sách, không đưa ra ngoài. */
-    private static String reasonOf(RestClientResponseException e) {
+    private static Optional<String> reasonOf(RestClientResponseException e) {
         if (e.getStatusCode().value() == 404) {
             // Sai địa chỉ, proxy hay dịch vụ bản cũ đều ra 404. Lời báo mặc định là tiếng Anh, không đưa ra ngoài.
-            return "Dịch vụ AI không tìm thấy lệnh này: địa chỉ dịch vụ AI sai, hoặc dịch vụ AI cũ hơn backend.";
+            return Optional.of("Dịch vụ AI không tìm thấy lệnh này: địa chỉ dịch vụ AI sai, hoặc dịch vụ AI cũ hơn backend.");
         }
         try {
             var body = e.getResponseBodyAs(ErrorBody.class);
             if (body != null && body.detail() instanceof String detail && detail.length() <= MAX_REASON) {
-                return detail;
+                return Optional.of(detail);
             }
         } catch (RestClientException | IllegalStateException unreadable) {
             e.addSuppressed(unreadable);
         }
-        return "Dịch vụ AI đang gặp lỗi.";
+        return Optional.empty();
     }
 }

@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** aiMode trống khi chưa xong. failureReason trống khi không có lời giải thích cụ thể. */
+/** step là QUEUED, READING, SAVING, DONE hoặc FAILED. aiMode trống khi chưa xong. failureReason trống khi không có lời giải thích cụ thể. */
 public record ExtractionResponse(
         UUID id,
         UUID tenderId,
@@ -12,4 +12,6 @@ public record ExtractionResponse(
         String aiMode,
         String failureReason,
         Instant createdAt,
-        List<RequirementResponse> requirements) {}
+        List<RequirementResponse> requirements,
+        String step,
+        int percent) {}

@@ -4,6 +4,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.aihub.dto.DossierStageResponse;
+import vn.antova.aihub.dto.ExtractionProgressResponse;
 import vn.antova.aihub.dto.SavedScoreResponse;
 import vn.antova.aihub.dto.ScoreResponse;
 import vn.antova.aihub.entity.DossierCheck;
@@ -24,18 +25,28 @@ public class DossierService {
     private final ExtractionLogic extractionLogic;
     private final BidService bidService;
     private final DossierLockService lockService;
+    private final ExtractionService extractionService;
 
     public DossierService(
             DossierScoreLogic scoreLogic,
             DossierStageLogic stageLogic,
             ExtractionLogic extractionLogic,
             BidService bidService,
-            DossierLockService lockService) {
+            DossierLockService lockService,
+            ExtractionService extractionService) {
         this.scoreLogic = scoreLogic;
         this.stageLogic = stageLogic;
         this.extractionLogic = extractionLogic;
         this.bidService = bidService;
         this.lockService = lockService;
+        this.extractionService = extractionService;
+    }
+
+    /** Tiến độ trích yêu cầu của hồ sơ. Không readOnly, vì hỏi trạng thái cũng chạy lại việc bị bỏ dở. */
+    public ExtractionProgressResponse status(CurrentUser user, UUID bidId) {
+        var tenderId = bidService.get(user, bidId).tender().id();
+        extractionService.resumeAbandoned(user, tenderId);
+        return extractionService.progress(user, tenderId);
     }
 
     /**

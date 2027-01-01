@@ -1,9 +1,11 @@
 package vn.antova.aihub.job;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -13,6 +15,7 @@ import vn.antova.aihub.service.ExtractionService;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiClient.ExtractResult;
 import vn.antova.common.ai.AiException;
+import vn.antova.common.async.AiExecutorConfig;
 
 /**
  * Gọi AI ngoài transaction: chạy sau khi service đã commit, chờ FastAPI mà không giữ kết nối database,
@@ -29,23 +32,61 @@ public class ExtractionJob {
     private final AiClient aiClient;
     private final ExtractionService extractionService;
 
-    public ExtractionJob(AiClient aiClient, ExtractionService extractionService) {
+    private final Duration retryDelay;
+
+    public ExtractionJob(
+            AiClient aiClient,
+            ExtractionService extractionService,
+            @Value("${antova.ai.retry-delay:2s}") Duration retryDelay) {
         this.aiClient = aiClient;
         this.extractionService = extractionService;
+        this.retryDelay = retryDelay;
     }
 
-    @Async
+    @Async(AiExecutorConfig.NAME)
     @TransactionalEventListener
     public void run(ExtractionRequested event) {
         try {
-            var result = aiClient.extractRequirements(event.tenderCode(), event.pages());
-            extractionService.complete(event.extractionId(), result.mode(), itemsOf(result));
+            read(event);
         } catch (AiException e) {
             LOG.warn("Trích yêu cầu {} thất bại: {}", event.extractionId(), e.getMessage());
             extractionService.fail(event.extractionId(), e.getMessage());
         } catch (RuntimeException e) {
             LOG.warn("Trích yêu cầu {} thất bại", event.extractionId(), e);
             extractionService.fail(event.extractionId(), null);
+        }
+    }
+
+    /** Lỗi tạm thời thì gọi lại, tới khi hết lượt. Lỗi khác ném ra ngay cho run ghi FAILED. */
+    private void read(ExtractionRequested event) {
+        var id = event.extractionId();
+        var attempt = extractionService.begin(id);
+        while (attempt.isPresent()) {
+            var number = attempt.getAsInt();
+            try {
+                var result = aiClient.extractRequirements(event.tenderCode(), event.pages());
+                if (extractionService.saving(id, number)) {
+                    extractionService.complete(id, result.mode(), itemsOf(result));
+                }
+                return;
+            } catch (AiException e) {
+                if (!e.isRetryable() || number >= ExtractionService.MAX_ATTEMPTS) {
+                    throw e;
+                }
+                LOG.warn("Trích yêu cầu {} lỗi tạm thời ở lần {}, chạy lại", id, number);
+                pause();
+                attempt = extractionService.retry(id, number);
+            }
+        }
+    }
+
+    /** Nghỉ giữa hai lần gọi, để dịch vụ vừa rớt kịp dậy. */
+    private void pause() {
+        try {
+            Thread.sleep(retryDelay);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Bị dừng trong lúc chờ chạy lại.", e);
         }
     }
 
