@@ -1,13 +1,22 @@
 package vn.antova;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.test.web.servlet.ResultActions;
+import vn.antova.common.ai.AiClient;
+import vn.antova.common.persistence.AiMode;
 
 /** Kho nghiệp vụ phòng ban và việc hỏi phòng khác. */
 class ConsultationApiTest extends RoleTestSupport {
@@ -68,6 +77,48 @@ class ConsultationApiTest extends RoleTestSupport {
                 .andExpect(jsonPath("$.data.length()").value(1))
                 .andExpect(jsonPath("$.data[0].title").value("Đã chia sẻ"))
                 .andExpect(jsonPath("$.data[0].content").doesNotExist());
+    }
+
+    @Test
+    void chiTaiLieuDuocChiaSeMoiToiAiVaLichSuLaCuaRieng() throws Exception {
+        var open = add(legal, "Đã chia sẻ", "Xin bảo lãnh trước 5 ngày");
+        var closed = add(legal, "Không chia sẻ", "Bí mật");
+        act(legal, open, "approvals").andExpect(status().isOk());
+        act(legal, closed, "approvals").andExpect(status().isOk());
+        share(legal, open).andExpect(status().isOk());
+        when(aiClient.consult(any())).thenReturn(new AiClient.ConsultResult(
+                AiMode.MOCK, true, "Trước 5 ngày", List.of(new AiClient.ConsultQuote(open, "trước 5 ngày"))));
+
+        ask(finance, departments[0]).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.found").value(true))
+                .andExpect(jsonPath("$.data.citations[0].title").value("Đã chia sẻ"));
+
+        var sent = ArgumentCaptor.forClass(Object.class);
+        verify(aiClient).consult(sent.capture());
+        assertThat(sent.getValue().toString()).contains("trước 5 ngày").doesNotContain("Bí mật");
+        var history = "/api/v1/consultations?departmentId=" + departments[0];
+        fetch(history, finance).andExpect(jsonPath("$.data.length()").value(1));
+        fetch(history, admin).andExpect(jsonPath("$.data.length()").value(0));
+    }
+
+    @Test
+    void khongCoCanCuThiNoiKhongVaKhongNhanNguonLa() throws Exception {
+        ask(finance, departments[0]).andExpect(jsonPath("$.data.found").value(false));
+        verify(aiClient, never()).consult(any());
+
+        var open = add(legal, "Đã chia sẻ", "Nội dung");
+        act(legal, open, "approvals").andExpect(status().isOk());
+        share(legal, open).andExpect(status().isOk());
+        when(aiClient.consult(any())).thenReturn(new AiClient.ConsultResult(
+                AiMode.API, true, "Bịa", List.of(new AiClient.ConsultQuote("khac", "câu lạ"))));
+
+        ask(finance, departments[0]).andExpect(jsonPath("$.data.found").value(false))
+                .andExpect(jsonPath("$.data.citations.length()").value(0));
+    }
+
+    private ResultActions ask(String token, String department) throws Exception {
+        var body = "{\"departmentId\":\"%s\",\"question\":\"Xin bảo lãnh khi nào?\"}".formatted(department);
+        return mvc.perform(json("/api/v1/consultations", body).header("Authorization", token));
     }
 
     private ResultActions share(String token, String document) throws Exception {

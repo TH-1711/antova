@@ -32,6 +32,7 @@ class Purpose(StrEnum):
     SCAN_RISKS = "SCAN_RISKS"
     READ_COMPANY = "READ_COMPANY"
     WORK_PACKAGE = "WORK_PACKAGE"
+    CONSULT = "CONSULT"
 
 
 class Destination(StrEnum):

@@ -98,6 +98,10 @@ public class AiClient {
             AiMode mode, String content, List<WorkItem> checklist, List<Source> citations,
             List<WorkQuestion> missing, List<WorkProposal> proposals, List<String> notes) {}
 
+    public record ConsultQuote(String documentId, String quote) {}
+
+    public record ConsultResult(AiMode mode, boolean found, String answer, List<ConsultQuote> citations) {}
+
     /** caseIds là các ca trượt câu trả lời dựa vào; dịch vụ AI bản cũ không trả trường này. */
     public record AnswerResult(
             AiMode mode, boolean found, String answer, List<Source> citations, List<String> caseIds,
@@ -172,6 +176,10 @@ public class AiClient {
 
     public WorkResult workPackage(Object input) {
         return send(http.post().uri("/v1/work-packages").body(input), WorkResult.class);
+    }
+
+    public ConsultResult consult(Object input) {
+        return send(http.post().uri("/v1/consultations").body(input), ConsultResult.class);
     }
 
     public AnswerResult answer(

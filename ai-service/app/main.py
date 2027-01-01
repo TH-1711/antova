@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from app.answers.router import router as answers_router
 from app.clients.smart_reader import SmartReaderClient
 from app.config import database_url, load_settings, load_smart_reader_keys
+from app.consultations.router import router as consultations_router
 from app.diffs.router import router as diffs_router
 from app.drafts.router import router as drafts_router
 from app.embedding.embedder import HttpEmbedder
@@ -51,7 +52,7 @@ app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
 ROUTERS = (
     requirements_router, drafts_router, reviews_router, answers_router, risks_router, run_router, document_router,
     score_router, indexes_router, knowledge_router, diffs_router, facts_router,
-    work_packages_router,
+    work_packages_router, consultations_router,
 )
 for router in ROUTERS:
     app.include_router(router)
