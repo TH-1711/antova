@@ -88,6 +88,16 @@ public class AiClient {
 
     public record DraftResult(AiMode mode, String content, List<Source> citations) {}
 
+    public record WorkItem(String text, boolean done, Integer page) {}
+
+    public record WorkQuestion(String question, Integer page) {}
+
+    public record WorkProposal(String departmentCode, String title, String detail) {}
+
+    public record WorkResult(
+            AiMode mode, String content, List<WorkItem> checklist, List<Source> citations,
+            List<WorkQuestion> missing, List<WorkProposal> proposals, List<String> notes) {}
+
     /** caseIds là các ca trượt câu trả lời dựa vào; dịch vụ AI bản cũ không trả trường này. */
     public record AnswerResult(
             AiMode mode, boolean found, String answer, List<Source> citations, List<String> caseIds,
@@ -158,6 +168,10 @@ public class AiClient {
 
     public DraftResult writeDraft(String kind, Object context, List<?> lossCases) {
         return post("/v1/drafts", Map.of("kind", kind, "context", context, "lossCases", lossCases), DraftResult.class);
+    }
+
+    public WorkResult workPackage(Object input) {
+        return send(http.post().uri("/v1/work-packages").body(input), WorkResult.class);
     }
 
     public AnswerResult answer(

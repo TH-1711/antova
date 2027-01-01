@@ -42,7 +42,7 @@ public class TaskWorkflowService {
         if (task.getStatus() != TaskStatus.PROPOSED) {
             throw new ApiException(HttpStatus.CONFLICT, "wrong_state", "Task này đã được gửi hoặc đã bỏ.");
         }
-        queue(task);
+        queue(current, task);
         taskLogic.addMessage(task, actor.name(), MessageKind.SYSTEM, "Đã duyệt gửi task.");
         var brief = task.getBrief();
         var recipient = taskService.representativeEmail(current, actor, brief.departmentId());
@@ -66,7 +66,7 @@ public class TaskWorkflowService {
             case "RETURN" -> {
                 requireComment(comment);
                 taskLogic.addMessage(task, actor.name(), MessageKind.RETURN, comment);
-                queue(task);
+                queue(current, task);
             }
             default -> {
                 requireComment(comment);
@@ -86,7 +86,7 @@ public class TaskWorkflowService {
         taskLogic.addMessage(task, actor.name(), answering ? MessageKind.ANSWER : MessageKind.COMMENT,
                 content.strip());
         if (answering) {
-            queue(task);
+            queue(current, task);
         }
         return taskService.get(current, id);
     }
@@ -115,9 +115,24 @@ public class TaskWorkflowService {
         return taskService.get(current, id);
     }
 
-    private void queue(Task task) {
+    /** Chạy lại task bị lỗi, bị kẹt, hoặc còn chờ chạy vì backend tắt giữa chừng. */
+    public TaskResponse rerun(CurrentUser current, UUID id) {
+        var actor = taskService.actor(current);
+        var task = taskService.visible(current, id, actor);
+        policy.require(policy.canWork(task, actor) || policy.canApprove(task, actor));
+        if (task.getStatus() == TaskStatus.QUEUED) {
+            events.publishEvent(new TaskQueued(current, task.getId()));
+        } else if (task.getStatus() == TaskStatus.FAILED || task.getStatus() == TaskStatus.BLOCKED) {
+            queue(current, task);
+        } else {
+            throw new ApiException(HttpStatus.CONFLICT, "wrong_state", "Task này không cần chạy lại.");
+        }
+        return taskService.get(current, id);
+    }
+
+    private void queue(CurrentUser current, Task task) {
         taskLogic.move(task, TaskStatus.QUEUED);
-        events.publishEvent(new TaskQueued(task.getCompanyId(), task.getId()));
+        events.publishEvent(new TaskQueued(current, task.getId()));
     }
 
     private static void requireComment(String comment) {

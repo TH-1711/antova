@@ -48,6 +48,17 @@ public class TaskLogic {
         return taskRepo.save(new Task(companyId, createdBy, brief));
     }
 
+    /** Còn chỗ cho task con này, và chưa có task con đang sống cho cùng phòng. Dùng cho đề xuất của AI. */
+    public boolean canAddChild(Task parent, TaskBrief child) {
+        var brief = parent.getBrief();
+        var children = liveChildren(parent);
+        return brief.parentId() == null
+                && !child.departmentId().equals(brief.assignerDepartmentId())
+                && !child.departmentId().equals(child.assignerDepartmentId())
+                && children.size() < MAX_CHILDREN
+                && children.stream().noneMatch(c -> c.getBrief().departmentId().equals(child.departmentId()));
+    }
+
     /** Tối đa 2 tầng, tối đa 3 task con, không giao ngược về phòng đã giao. */
     private void requireRoomForChild(Task parent, TaskBrief child) {
         var brief = parent.getBrief();

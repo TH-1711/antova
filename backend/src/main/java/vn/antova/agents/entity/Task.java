@@ -30,6 +30,7 @@ public class Task {
     private String result;
     private String aiMode;
     private String failureReason;
+    private String packageJson;
     private UUID createdBy;
     private Instant createdAt;
     private Instant updatedAt;
@@ -62,6 +63,11 @@ public class Task {
         this.updatedAt = Instant.now();
     }
 
+    /** Gói việc của lượt AI gần nhất. Người sửa tay kết quả thì phần này vẫn giữ. */
+    public void attach(String json) {
+        this.packageJson = json;
+    }
+
     public void failed(String reason) {
         this.failureReason = reason;
     }
@@ -88,6 +94,10 @@ public class Task {
 
     public String getAiMode() {
         return aiMode;
+    }
+
+    public String getPackageJson() {
+        return packageJson;
     }
 
     public String getFailureReason() {

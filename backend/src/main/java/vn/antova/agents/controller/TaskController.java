@@ -76,6 +76,11 @@ public class TaskController {
         return new DataResponse<>(workflowService.submit(CurrentUser.from(jwt), id, request.content()));
     }
 
+    @PostMapping("/{id}/runs")
+    public DataResponse<TaskResponse> rerun(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return new DataResponse<>(workflowService.rerun(CurrentUser.from(jwt), id));
+    }
+
     @PostMapping("/{id}/cancellations")
     public DataResponse<TaskResponse> cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return new DataResponse<>(workflowService.cancel(CurrentUser.from(jwt), id));

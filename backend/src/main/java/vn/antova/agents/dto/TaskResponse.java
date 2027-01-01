@@ -3,6 +3,7 @@ package vn.antova.agents.dto;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import tools.jackson.databind.JsonNode;
 
 /** messages rỗng ở danh sách, chỉ có khi xem một task. */
 public record TaskResponse(
@@ -17,6 +18,7 @@ public record TaskResponse(
         Instant deadline,
         String status,
         String result,
+        JsonNode workPackage,
         String aiMode,
         String failureReason,
         Instant createdAt,

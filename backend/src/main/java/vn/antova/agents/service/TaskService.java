@@ -5,6 +5,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import vn.antova.account.service.MemberService;
 import vn.antova.agents.dto.TaskRequest;
 import vn.antova.agents.dto.TaskResponse;
@@ -30,15 +32,18 @@ public class TaskService {
     private final MemberService memberService;
     private final DepartmentService departmentService;
     private final BidService bidService;
+    private final JsonMapper json;
 
     public TaskService(TaskLogic taskLogic, TaskPolicyLogic policy, AgentLogic agentLogic,
-            MemberService memberService, DepartmentService departmentService, BidService bidService) {
+            MemberService memberService, DepartmentService departmentService, BidService bidService,
+            JsonMapper json) {
         this.taskLogic = taskLogic;
         this.policy = policy;
         this.agentLogic = agentLogic;
         this.memberService = memberService;
         this.departmentService = departmentService;
         this.bidService = bidService;
+        this.json = json;
     }
 
     @Transactional(readOnly = true)
@@ -113,11 +118,15 @@ public class TaskService {
         return new TaskActor(me.id(), me.fullName(), me.admin(), me.lead(), me.departmentId(), owners);
     }
 
+    private JsonNode workPackage(Task task) {
+        return task.getPackageJson() == null ? null : json.readTree(task.getPackageJson());
+    }
+
     private TaskResponse toResponse(Task task, TaskActor actor, List<TaskResponse.Message> messages) {
         var brief = task.getBrief();
         return new TaskResponse(task.getId(), brief.bidId(), brief.departmentId(), brief.assignerDepartmentId(),
                 brief.parentId(), brief.title(), brief.detail(), brief.actionCode(), brief.deadline(),
-                task.getStatus().name(), task.getResult(), task.getAiMode(), task.getFailureReason(),
+                task.getStatus().name(), task.getResult(), workPackage(task), task.getAiMode(), task.getFailureReason(),
                 task.getCreatedAt(), task.getUpdatedAt(), task.getSentAt(),
                 policy.canApprove(task, actor), policy.canWork(task, actor), messages);
     }
