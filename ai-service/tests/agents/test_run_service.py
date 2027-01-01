@@ -1,15 +1,16 @@
 """Runs of several agents, in memory and on Postgres."""
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from threading import Barrier, Event
 from uuid import uuid4
 
 import pytest
 
 from app.errors import ModelTimeout
-from app.model.run import RunError, StartRun, UserReply
+from app.model.run import RunError, StartRun, TaskStatus, UserReply
 from app.service.run_service import RunService
-from tests.agents.helpers import RecordingLlm, request, wait_idle
+from tests.agents.helpers import Moderator, RecordingLlm, request, wait_idle
 
 ALL = ("finance", "technical", "people", "legal")
 
@@ -74,8 +75,8 @@ def test_repository_filters_every_query_by_company(open_service, storage) -> Non
     run = begin(open_service(RecordingLlm()), wanted)
     assert runs.find_run(run.id, uuid4()) is None
     assert runs.find_tasks(run.id, uuid4()) == []
-    assert not runs.claim_task(run.id, uuid4(), "finance", 1)
-    assert runs.claim_task(run.id, wanted.company_id, "finance", 1)
+    assert not runs.claim_task(run.id, uuid4(), "finance", 1, TaskStatus.WAITING_USER)
+    assert runs.claim_task(run.id, wanted.company_id, "finance", 1, TaskStatus.WAITING_USER)
 
 
 def test_two_equal_replies_run_once(open_service) -> None:
@@ -148,3 +149,47 @@ def test_work_from_another_mode_is_not_mixed(open_service) -> None:
     other = open_service(RecordingLlm(), "API")
     with pytest.raises(RunError, match="MODE_CHANGED"):
         other.reply(run.id, wanted.company_id, "finance", UserReply(action="APPROVE", version=1))
+
+
+def finance_requirement(wanted: StartRun):
+    return next(item for item in wanted.requirements if item.group == "tai_chinh")
+
+
+def test_a_run_is_not_started_when_the_moderator_finds_an_order_in_the_tender(open_service) -> None:
+    wanted = request("finance")
+    first = finance_requirement(wanted)
+    finding = {"rule": "instruction_in_document", "page": first.page, "quote": first.quote}
+    model = RecordingLlm()
+    with pytest.raises(RunError) as error:
+        open_service(model, moderator=Moderator(finding)).start_run(wanted)
+    assert [(p.code.value, p.page) for p in error.value.problems] == [("INSTRUCTION_IN_DOCUMENT", first.page)]
+    assert model.calls == []
+
+
+def test_the_moderator_reads_once_and_only_what_the_chosen_agents_read(open_service) -> None:
+    moderator = Moderator()
+    wanted = request("finance", "people", notes=["Ghi chú riêng của công ty"])
+    service = open_service(RecordingLlm(), moderator=moderator)
+    wait_idle(service, service.start_run(wanted).id, wanted.company_id)
+    [(_, data)] = moderator.asked
+    sent = data.model_dump_json()
+    assert {page.page for page in data.pages} == {20, 22, 30}
+    assert "Ghi chú riêng" not in sent
+    assert all(fact.name not in sent for fact in wanted.facts)
+
+
+def test_a_run_starts_when_the_moderator_fails(open_service) -> None:
+    wanted = request("finance")
+    service = open_service(RecordingLlm(), moderator=Moderator(error=ModelTimeout("too slow")))
+    run = wait_idle(service, service.start_run(wanted).id, wanted.company_id)
+    assert [task.status for task in run.tasks] == ["WAITING_USER"]
+
+
+def test_the_input_of_each_agent_is_checked_once_when_a_run_starts(open_service, monkeypatch: pytest.MonkeyPatch) -> None:
+    service = open_service(RecordingLlm())
+    checked: list[int] = []
+    team = service._team
+    monkeypatch.setattr(service, "_team", replace(team, check_input=lambda context, notes: checked.append(1) or []))
+    wanted = request(*ALL)
+    wait_idle(service, service.start_run(wanted).id, wanted.company_id)
+    assert len(checked) == len(ALL)

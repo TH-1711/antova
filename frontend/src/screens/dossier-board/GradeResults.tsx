@@ -24,7 +24,7 @@ export function GradeResults({ tenderId, scoring: { grade, error, reload }, aiMo
   return (
     <>
       <TodoPanel tenderId={tenderId} rows={grade.rows} />
-      <CheckPanel tenderId={tenderId} rows={grade.rows} sample={grade.sample} aiMode={aiMode} redoing={redoing} />
+      <CheckPanel tenderId={tenderId} rows={grade.rows} aiMode={aiMode} redoing={redoing} />
     </>
   );
 }

@@ -45,6 +45,12 @@ AI có thể chạy hàng chục giây. Gọi trong transaction sẽ giữ kết
 4. Job gọi service để lưu `DONE` hoặc `FAILED`. Mọi lỗi đều phải tới `FAILED`, không để kẹt ở `PENDING`.
 5. Frontend hỏi lại `GET` cho tới khi trạng thái khác `PENDING`.
 
+Đó là cách mặc định. Khi người dùng cần kết quả ngay trong chính request đó, ví dụ chấm hồ sơ, controller được gọi `AiClient` và chờ:
+
+- Controller không có `@Transactional`. Nó gọi service để đọc dữ liệu, gọi `AiClient` sau khi transaction đó đã đóng, rồi gọi service lần nữa nếu cần lưu.
+- Service, logic và repo không bao giờ dùng `AiClient`, kể cả kiểu kết quả của nó.
+- Frontend vẫn chỉ gọi Spring Boot, không gọi thẳng FastAPI.
+
 Bấm hai lần không được chạy AI hai lần: đang có lần chạy dở thì trả lại lần đó. Bản ghi `PENDING` quá lâu coi như đã chết và được chạy lại, xem `ExtractionLogic.findRunning`.
 
 Thêm loại lệnh AI mới, theo thứ tự: schema, router, `mock.py` và service trong `ai-service/app`, test cho cả hai chế độ, hàm trong `AiClient`, rồi job. JSON hai bên dùng camelCase.

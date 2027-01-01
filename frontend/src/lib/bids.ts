@@ -8,6 +8,8 @@ export type Bid = {
   status: BidStatus;
   /** Backend quyết định được chuyển tới đâu. */
   nextStatuses: BidStatus[];
+  /** Đã nộp thì file và kết quả chấm đã lưu không đổi được. */
+  dossierLocked: boolean;
   updatedAt: string;
 };
 

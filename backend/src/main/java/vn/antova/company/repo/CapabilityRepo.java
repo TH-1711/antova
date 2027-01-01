@@ -19,5 +19,8 @@ public interface CapabilityRepo extends BaseRepo<Capability, UUID> {
 
     List<Capability> findByCompanyIdAndKindOrderByNameAscIdAsc(UUID companyId, CapabilityKind kind);
 
+    /** Chỉ các chỉ số, tức mục có field. */
+    List<Capability> findByCompanyIdAndFieldNotNullOrderByKindAscNameAscIdAsc(UUID companyId);
+
     long countByCompanyIdAndKind(UUID companyId, CapabilityKind kind);
 }

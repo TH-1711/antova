@@ -15,7 +15,8 @@ from pydantic import BaseModel
 from app.config import SmartBotKeys
 from app.core.text import text
 from app.errors import ModelError, ModelTimeout
-from app.llm.client import LlmCall, log_call
+from app.llm import gateway
+from app.llm.client import LlmCall, ignore_call
 from app.llm.json_reply import ask_for_json
 
 LOG = logging.getLogger(__name__)
@@ -58,7 +59,7 @@ class SmartBotLlm:
         keys: SmartBotKeys,
         seconds: float,
         transport: httpx.BaseTransport | None = None,
-        on_call: Callable[[LlmCall], None] = log_call,
+        on_call: Callable[[LlmCall], None] = ignore_call,
     ) -> None:
         """seconds is the limit of one ask, with every retry and pause in it."""
         self._seconds = seconds
@@ -96,7 +97,11 @@ class SmartBotLlm:
         return self._converse(prompts, deadline)
 
     def _converse(self, prompts: dict[str, str], deadline: float) -> str:
-        """One call. The error says whether another one is worth it."""
+        """One call. The error says whether another one is worth it. The gateway does not retry on top of this."""
+        chars = sum(map(len, prompts.values()))
+        return gateway.call(self.name, chars, partial(self._request, prompts, deadline))
+
+    def _request(self, prompts: dict[str, str], deadline: float, meter: gateway.Meter, _: float | None) -> str:
         started = time.monotonic()
         # A new session for every call, so nothing from one company stays in the conversation of another.
         session = uuid.uuid4().hex
@@ -110,8 +115,10 @@ class SmartBotLlm:
             "settings": prompts,
         }, max(min(CALL_SECONDS, deadline - started), 1))
         reply = _final_message(body)
-        self._on_call(_measure(reply, time.monotonic() - started))
-        return "\n".join(card.get("text") or "" for card in reply["card_data"])
+        call = _measure(reply, time.monotonic() - started)
+        meter.input_tokens, meter.output_tokens = call.input_tokens, call.output_tokens
+        self._on_call(call)
+        return "\n".join(str(card.get("text") or "") for card in reply["card_data"])
 
     def _post(self, body: dict[str, Any], seconds: float) -> str:
         try:
@@ -147,9 +154,11 @@ def _final_message(body: str) -> dict[str, Any]:
 def _bot_message(line: str) -> dict[str, Any] | None:
     try:
         message = json.loads(line)["object"]["sb"]
-        return message if isinstance(message["card_data"], list) else None
-    except (ValueError, KeyError, TypeError):
+        cards, info = message["card_data"], message.get("card_data_info") or {}
+    except (ValueError, KeyError, TypeError, AttributeError):
         return None
+    well_formed = isinstance(cards, list) and all(isinstance(card, dict) for card in cards) and isinstance(info, dict)
+    return message if well_formed else None
 
 
 def _measure(reply: dict[str, Any], seconds: float) -> LlmCall:

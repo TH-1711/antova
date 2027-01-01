@@ -4,7 +4,7 @@ import signal
 
 import pytest
 
-from app.service import worker
+from app.agents import worker
 from tests.scenarios.crash_lab import find_desk, run_child
 from tests.scenarios.models import HAPPY, UNHAPPY, FakeLlm, draft_of
 from tests.scenarios.office import ACCEPTED, ALL, bid, outcome, without_facts

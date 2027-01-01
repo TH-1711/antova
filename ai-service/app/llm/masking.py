@@ -12,7 +12,8 @@ _EMAIL = r"[\w.+-]+@[\w-]+\.[\w.-]*\w"
 _GROUPED = r"\d{1,3}(?:[.,]\d{3})+(?!\d)"  # 1.900.000.000, the way money is written
 _PATTERN = re.compile(
     r"(?P<keep>\b[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b)"  # UUID, có đoạn trông như số căn cước
-    rf"|{_EMAIL}"
+    # The part before @ is bounded here: without a limit a long unbroken line takes minutes to search.
+    r"|[\w.+-]{1,64}@[\w-]+\.[\w.-]*\w"
     rf"|{_START}(?:\+84|0)(?:[ .-]?\d){{9}}(?!\d)"  # điện thoại
     r"|(?<!\d)0\d{11}(?!\d)"  # căn cước
 )

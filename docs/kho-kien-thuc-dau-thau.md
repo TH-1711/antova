@@ -469,7 +469,7 @@ Giai đoạn 0 không cần database, không cần embedder, không đổi hợp
 
 ### 12.1 Tình trạng ngày 31/12/2026
 
-Mã nằm trên nhánh `feat/kho-kien-thuc`, đã commit từng giai đoạn, chưa push. Mặc định mọi thứ tắt: không đặt `ANTOVA_TOVABOT_SEARCH=clauses` thì TovaBot chạy như trước.
+Mặc định mọi thứ tắt: không đặt `ANTOVA_TOVABOT_SEARCH=clauses` thì TovaBot chạy như trước.
 
 | Giai đoạn | Đã có | Chưa có |
 |---|---|---|

@@ -49,8 +49,13 @@ def _bid_prices(texts: Iterable[str], public: list[str]) -> list[Problem]:
 
 
 def _instructions(requirements: list[SourcedRequirement]) -> list[Problem]:
-    pages = [Page(page=r.page, text=_requirement_text(r)) for r in requirements]
-    return [_blocker(ProblemCode.INSTRUCTION_IN_DOCUMENT, page) for page in find_instruction_pages(pages)]
+    pages = find_instruction_pages(requirement_pages(requirements))
+    return [_blocker(ProblemCode.INSTRUCTION_IN_DOCUMENT, page) for page in pages]
+
+
+def requirement_pages(requirements: Iterable[SourcedRequirement]) -> list[Page]:
+    """What the tender documents say, the only text that is public and may hold orders from outside."""
+    return [Page(page=r.page, text=_requirement_text(r)) for r in requirements]
 
 
 def _false_quotes(context: BidContext, citations: list[Citation]) -> list[Problem]:

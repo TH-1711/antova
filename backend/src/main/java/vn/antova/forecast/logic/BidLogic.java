@@ -43,6 +43,12 @@ public class BidLogic {
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy gói đang dự thầu."));
     }
 
+    /** Như get, nhưng giữ khóa dòng tới hết transaction, để hai lần ghi vào một hồ sơ chạy lần lượt. */
+    public Bid lock(UUID companyId, UUID id) {
+        return bidRepo.lockByIdAndCompanyId(id, companyId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy gói đang dự thầu."));
+    }
+
     public Bid create(UUID companyId, UUID tenderId) {
         try {
             return bidRepo.saveAndFlush(new Bid(companyId, tenderId, Instant.now()));

@@ -1,5 +1,7 @@
 """Tax codes and bank accounts are hidden only next to a clear label, and quotes can still be checked."""
 
+import time
+
 import pytest
 
 from app.etl.evidence import Evidence
@@ -53,3 +55,17 @@ def test_part_of_a_page_with_hidden_numbers_is_found(quote: str) -> None:
 @pytest.mark.parametrize("quote", ["1801234568, STK", f"giá trị {MASK} VND", "9012345678 tại ngân hàng A"])
 def test_mask_does_not_help_a_false_quote(quote: str) -> None:
     assert ungrounded([Citation(page=2, quote=quote)], [PAGE])
+
+
+def test_a_long_line_without_spaces_is_masked_quickly() -> None:
+    started = time.monotonic()
+    assert mask("a" * 100_000 + " thau@abc.com.vn") == "a" * 100_000 + " [đã che]"
+    assert time.monotonic() - started < 2
+
+
+@pytest.mark.parametrize("text", [
+    "LH 0912 345 678-nam@abc.vn", "LH 0912 345 678.nam@abc.vn", "+84 912 345 678-nam@abc.vn",
+    "123e4567-e89b-12d3-a456-426614174000-nam@abc.vn",
+])
+def test_an_email_right_after_another_hidden_or_kept_number_is_hidden(text: str) -> None:
+    assert "nam@abc.vn" not in mask(text)

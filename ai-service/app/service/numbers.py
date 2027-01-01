@@ -39,6 +39,8 @@ _DATES = [re.compile(rf"(?<![\w/.]){pattern}(?![\w/]|\.\d)", FLAGS) for pattern 
     rf"{_DAY}\s+{_D}\s+{_MONTH}\s+{_M}",
     rf"{_D}/{_M}",
 )]
+# "một trăm hai mươi (120) ngày": the brackets would separate the number from its unit.
+_BRACKETS = re.compile(r"\((\d[\d.,]*)\)")
 _CODE = re.compile(r"(?<!\w)[^\W\d_]+\w*\d\w*")
 _DOCUMENT = re.compile(r"(?<![\w/.])\d+(?:/\d{4})?/[A-Z\u0110][\w-]+")  # the number of a contract or a letter
 
@@ -79,6 +81,23 @@ def without_source(text: str, sources: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(wrong))
 
 
+def number_in_quote(value: float | None, quote: str) -> Number | None:
+    """The number as written in the quote. Its unit and scale come from the quote, never from the model."""
+    if value is None:
+        return None
+    wanted = plain(Decimal(str(value)))
+    numbers = find_numbers(_BRACKETS.sub(r"\1", quote))
+    matches = [number for number in numbers if wanted in _ways_to_say(number)]
+    # "100 days" beats a lone 100 elsewhere in the same quote.
+    return max(matches, key=lambda number: number.bare is not None, default=None)
+
+
+def _ways_to_say(number: Number) -> set[str]:
+    """A model reading "115 triệu" may answer 115.000.000 or 115."""
+    first = find_numbers(number.text.split()[0])
+    return {number.key[1], *([number.bare[1]] if number.bare else []), *(part.key[1] for part in first)}
+
+
 def find_numbers(text: str) -> list[Number]:
     text = unicodedata.normalize("NFC", text)
     found = []
@@ -109,8 +128,8 @@ def _plain_numbers(text: str) -> list[Number]:
         kind, factor = _unit(unit)
         after = text[match.end():].lstrip(" ")[:1]
         found.append(Number(
-            text=" ".join(match[0].split()), key=(kind, _plain(value * factor)),
-            bare=("alone", _plain(value)) if unit else None, alone=not unit and not after.isalpha(),
+            text=" ".join(match[0].split()), key=(kind, plain(value * factor)),
+            bare=("alone", plain(value)) if unit else None, alone=not unit and not after.isalpha(),
         ))
         right = match
     return found[::-1]
@@ -153,7 +172,8 @@ def _unit(text: str | None) -> tuple[str, int]:
     return next(matches, ("", 1))
 
 
-def _plain(value: Decimal) -> str:
+def plain(value: Decimal) -> str:
+    """Without exponent or trailing zeros, so equal amounts give equal text."""
     return f"{value.normalize():f}"
 
 

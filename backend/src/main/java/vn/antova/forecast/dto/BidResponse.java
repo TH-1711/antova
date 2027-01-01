@@ -6,4 +6,5 @@ import java.util.UUID;
 
 /** nextStatuses là các trạng thái được phép chuyển tới, để frontend không chép lại quy tắc. */
 public record BidResponse(
-        UUID id, TenderResponse tender, String status, List<String> nextStatuses, Instant updatedAt) {}
+        UUID id, TenderResponse tender, String status, List<String> nextStatuses, boolean dossierLocked,
+        Instant updatedAt) {}

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import logo from '@/assets/antova-on-light.svg';
 import { Button } from '@/components/Button';
 import { Icon, type IconName } from '@/components/Icon';
@@ -48,10 +48,15 @@ export function AppShell({ nav, userName, companyName, onSignOut, children }: Pr
             </ul>
           </nav>
           <div className="border-line mt-auto grid gap-3 border-t pt-4">
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{userName}</p>
-              <p className="text-muted truncate text-sm">{companyName}</p>
-            </div>
+            <Link
+              to="/profile"
+              onClick={() => setOpen(false)}
+              className="rounded-control hover:bg-canvas block min-h-11 min-w-0 px-3 py-1"
+            >
+              <span className="block truncate font-semibold">{userName}</span>
+              <span className="text-muted block truncate text-sm">{companyName}</span>
+              <span className="sr-only">Xem hồ sơ của bạn</span>
+            </Link>
             <Button onClick={onSignOut}>
               <Icon name="logout" />
               Đăng xuất

@@ -15,6 +15,8 @@ Mở http://127.0.0.1:9005 rồi đăng ký một tài khoản. Backend chạy t
 
 `npm run dev:all` chạy thêm FastAPI, cần khi thử mọi phần có AI: **Trích yêu cầu**, **AI Hub**, **TovaBot**, **Radar Rủi Ro**.
 
+`npm run dev:local` dùng PostgreSQL trong Docker dù `.env` đang trỏ sang Neon. Cần cả AI thì chạy `npm run dev:local -- --ai`.
+
 ## Hai chế độ AI
 
 | `ANTOVA_AI_MODE` | AI làm gì |
