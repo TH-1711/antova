@@ -24,7 +24,13 @@ export function BidAction({ tenderId }: { tenderId: string }) {
   });
 
   if (error) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
-  if (!data) return null;
+  if (!data) {
+    return (
+      <p role="status" className="text-muted">
+        Đang tải quyết định…
+      </p>
+    );
+  }
   if (data.bid && data.bid.status !== 'SAVED') return <Joined bid={data.bid} />;
   if (data.noGo) return <NoGoState tenderId={tenderId} onChanged={reload} />;
   // Chưa quyết định tham gia thì chưa soạn hồ sơ, việc tiếp theo là đánh giá.

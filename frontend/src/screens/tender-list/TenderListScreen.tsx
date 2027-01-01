@@ -7,6 +7,7 @@ import { daysLeft, isClosed } from '@/lib/format';
 import { awaitingDecision, companyBids } from '@/lib/opportunities';
 import { useQuery } from '@/lib/useQuery';
 import { MatchNotice } from './MatchNotice';
+import { SampleGuide } from './SampleGuide';
 import { useTenderFilters } from './useTenderFilters';
 import { DecisionView, DiscoveryView, useMarket } from './views';
 
@@ -59,6 +60,7 @@ export function TenderListScreen() {
         description="Gói hợp khẩu vị xếp theo điểm, cùng điểm thì gói đóng sớm ở trên."
         action={<LinkButton to="/taste-profile">Sửa khẩu vị</LinkButton>}
       />
+      <SampleGuide bids={bids} />
       {market.data && !deciding && <MatchNotice hasProfile={market.data.hasProfile} />}
       <Stats matched={counts?.matched} waiting={waiting} />
       <TabLinks

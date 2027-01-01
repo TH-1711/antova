@@ -4,7 +4,7 @@ import { TextAreaField } from '@/components/TextAreaField';
 import { TextField } from '@/components/TextField';
 import { api, type Requirement } from '@/lib/api';
 import { useSubmit } from '@/lib/useSubmit';
-import { useMounted } from './useMounted';
+import { useMounted } from '@/lib/useMounted';
 
 type Props = {
   requirement: Requirement;

@@ -8,7 +8,7 @@ import { aiHubApi, type TenderDocument } from '@/lib/aiHub';
 import { formatDateTime } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
-import { toPagedText } from './pagedText';
+import { toPagedText } from '@/lib/pagedText';
 import { useHsmtText } from './useHsmtText';
 
 function describe({ pageCount, updatedAt }: TenderDocument) {

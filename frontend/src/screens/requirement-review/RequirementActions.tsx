@@ -2,7 +2,7 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { api, type Requirement } from '@/lib/api';
 import { useAction } from '@/lib/useAction';
-import { useMounted } from './useMounted';
+import { useMounted } from '@/lib/useMounted';
 
 type Props = {
   id: string;
