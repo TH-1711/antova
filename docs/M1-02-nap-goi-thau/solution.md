@@ -57,7 +57,8 @@ Chuỗi được chuẩn hóa NFC và gộp khoảng trắng. Trùng mã thì gi
 
 ## Chưa làm, chưa kiểm được
 
-- Chưa nạp vào database thật và chưa xem trên giao diện.
+- Đã chạy thử trên database H2 trong bộ nhớ (02/01/2027): lần một thêm 60, lần hai thêm 0 và cập nhật 60; app hiện 65 gói (60 gói thật, 5 gói demo), lọc "Khác" ra 4 gói.
+- Chưa nạp vào database thật (PostgreSQL ở máy hoặc Neon).
 - Không nạp file HSMT, không lưu `source_url` và `fetched_at` (bảng chưa có cột).
 - Không có job cào lại mỗi 6 giờ. 60 gói đóng thầu từ 07/01 đến 22/01/2027.
 - API nhập không xóa được. Muốn gỡ gói phải chạy SQL.
