@@ -1,4 +1,5 @@
-// Một lệnh chạy cả backend và frontend, có hot reload. Thêm --ai để chạy kèm FastAPI.
+// Một lệnh chạy cả backend và frontend, có hot reload. Thêm --ai để chạy kèm FastAPI,
+// --local để dùng database trong Docker dù .env đang trỏ sang Neon.
 //
 // Backend: chạy thẳng `java` trên target-dev/classes. Khi file đổi, mvnd biên dịch lại; biên dịch xong
 // mới chạm .reloadtrigger để Spring DevTools restart, nên lỗi cú pháp không làm sập app đang chạy.
@@ -62,6 +63,10 @@ async function ensureDatabase(env) {
 
 createEnv();
 const env = loadEnv();
+// --local: bỏ cấu hình Neon trong .env để backend dùng PostgreSQL trong Docker.
+if (process.argv.includes('--local')) {
+  for (const name of Object.keys(env)) if (name.startsWith('ANTOVA_NEON_DB_')) delete env[name];
+}
 if (!existsSync(at('frontend/node_modules')) || (withAi && !existsSync(python()))) {
   fail('Chưa cài thư viện. Chạy: npm run setup');
 }
