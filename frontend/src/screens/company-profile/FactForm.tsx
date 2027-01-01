@@ -32,13 +32,16 @@ function readFact(form: FormData, fact?: Fact): FactInput {
 type Props = {
   /** Trống khi thêm mới. */
   fact?: Fact;
+  /** Giá trị điền sẵn cho chỉ số mới, như đề xuất trích từ file. */
+  draft?: FactInput;
   files: CapabilityFile[];
   onSaved: () => void;
   onCancel: () => void;
 };
 
-export function FactForm({ fact, files, onSaved, onCancel }: Props) {
-  const [field, setField] = useState<string>(() => metricOf(fact?.field ?? '')?.field ?? '');
+export function FactForm({ fact, draft, files, onSaved, onCancel }: Props) {
+  const initial = fact ?? draft;
+  const [field, setField] = useState<string>(() => metricOf(initial?.field ?? '')?.field ?? '');
   const { pending, error, fields, onSubmit } = useSubmit(async (form) => {
     const body = readFact(form, fact);
     await (fact ? factApi.replace(fact.id, body) : factApi.create(body));
@@ -49,10 +52,10 @@ export function FactForm({ fact, files, onSaved, onCancel }: Props) {
     <form onSubmit={onSubmit} className="grid gap-4">
       {error && <Alert>{error}</Alert>}
       {fact?.confirmed && <p className="text-warning text-sm">Lưu thay đổi thì phải xác nhận lại chỉ số này.</p>}
-      <MetricFields fact={fact} field={field} onChange={setField} error={fields.value} />
-      <TextField label="Tên gợi nhớ" name="name" defaultValue={fact?.name} maxLength={200} required hint="Ví dụ tên hợp đồng hoặc năm báo cáo." error={fields.name} />
-      <DetailFields fact={fact} errors={fields} />
-      <EvidenceFields files={files} initial={fact?.evidence ?? []} />
+      <MetricFields kind={fact?.kind} value={initial?.value} field={field} onChange={setField} error={fields.value} />
+      <TextField label="Tên gợi nhớ" name="name" defaultValue={initial?.name} maxLength={200} required hint="Ví dụ tên hợp đồng hoặc năm báo cáo." error={fields.name} />
+      <DetailFields fact={initial} errors={fields} />
+      <EvidenceFields files={files} initial={initial?.evidence ?? []} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" busy={pending} busyLabel="Đang lưu…">
           Lưu chỉ số

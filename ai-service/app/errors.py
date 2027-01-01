@@ -23,6 +23,10 @@ class MissingDocument(AiError):
     status = 422
 
 
+class DocumentTooLong(AiError):
+    status = 422
+
+
 class StoreUnavailable(AiError):
     """The index could not be stored. The tender itself is safe with the backend, and can be indexed again."""
 
