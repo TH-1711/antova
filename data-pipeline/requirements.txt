@@ -1,3 +1,2 @@
 defusedxml==0.7.1
 httpx==0.29.0
-pyspark==4.3.0

@@ -6,4 +6,4 @@ class SourceError(Exception):
 
 
 class MissingKeys(Exception):
-    """Nguồn chưa được cấu hình. DAG bỏ qua nguồn này, không thay bằng dữ liệu giả."""
+    """Nguồn chưa được cấu hình. Lịch chạy bỏ qua nguồn này, không thay bằng dữ liệu giả."""

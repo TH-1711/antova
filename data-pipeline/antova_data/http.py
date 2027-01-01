@@ -1,4 +1,4 @@
-"""Gọi HTTP: hạn chờ chung, đổi mọi lỗi thành SourceError. Airflow lo việc chạy lại."""
+"""Gọi HTTP: hạn chờ chung, đổi mọi lỗi thành SourceError. Việc thử lại nằm ở run.py."""
 
 from typing import Any
 
