@@ -26,13 +26,15 @@ public class TaskWorkflowService {
     private final TaskLogic taskLogic;
     private final TaskPolicyLogic policy;
     private final ApplicationEventPublisher events;
+    private final TaskDossierService dossierService;
 
     public TaskWorkflowService(TaskService taskService, TaskLogic taskLogic, TaskPolicyLogic policy,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, TaskDossierService dossierService) {
         this.taskService = taskService;
         this.taskLogic = taskLogic;
         this.policy = policy;
         this.events = events;
+        this.dossierService = dossierService;
     }
 
     public TaskResponse dispatch(CurrentUser current, UUID id) {
@@ -62,6 +64,7 @@ public class TaskWorkflowService {
             case "APPROVE" -> {
                 taskLogic.move(task, TaskStatus.DONE);
                 taskLogic.addMessage(task, actor.name(), MessageKind.SYSTEM, "Đã duyệt kết quả.");
+                dossierService.collect(current, task);
             }
             case "RETURN" -> {
                 requireComment(comment);
