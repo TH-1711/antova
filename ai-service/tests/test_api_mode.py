@@ -66,3 +66,22 @@ def test_risk_must_reference_known_case(client: TestClient, use_llm, context: di
     assert client.post("/v1/risk-scans", json=body).status_code == 200
     use_llm({"warnings": [warning | {"lossCaseId": "khác"}]})
     assert client.post("/v1/risk-scans", json=body).status_code == 502
+
+
+def test_a_risk_warning_says_what_code_checked_and_what_it_could_not(client: TestClient, use_llm, context: dict) -> None:
+    case = {"id": "l1", "title": "Ca A", "category": "Xây lắp", "reason": "Thiếu", "lesson": "Đủ"}
+    twice = context | {"requirements": context["requirements"] * 2}
+    warning = {"title": "a", "detail": "b", "severity": "HIGH", "page": 51, "quote": "quy mô tối thiểu", "lossCaseId": "l1"}
+    # A model that writes its own explanation is not believed: the field is not part of what it may fill in.
+    use_llm({"warnings": [warning | {"explanation": {"checks": ["EVERYTHING"]}}]})
+
+    one = client.post("/v1/risk-scans", json={"context": context, "lossCases": [case]}).json()["warnings"][0]
+    unclear = client.post("/v1/risk-scans", json={"context": twice, "lossCases": [case]}).json()["warnings"][0]
+
+    assert one["explanation"]["checks"] == ["LOSS_CASE_EXISTS", "QUOTE_IN_REQUIREMENT"]
+    assert one["explanation"]["requirement"]["name"] == "Hợp đồng tương tự"
+    # The tender is software, the old case was construction.
+    assert one["explanation"]["sameCategory"] is False
+    # Two requirements carry the same quote, so code cannot say which one is meant.
+    assert unclear["explanation"]["requirement"] is None
+    assert unclear["explanation"]["checks"] == ["LOSS_CASE_EXISTS"]

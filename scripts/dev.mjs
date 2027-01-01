@@ -61,6 +61,20 @@ async function ensureDatabase(env) {
   if (status !== 0) fail('Không bật được PostgreSQL.');
 }
 
+const EMBEDDER_PORT = 8090;
+
+/** Chỉ bật container khi .env trỏ ANTOVA_EMBEDDER_URL vào đúng cổng của nó. Không chờ nó sẵn sàng. */
+async function ensureEmbedder(env) {
+  const local = new RegExp(`^http://(127\\.0\\.0\\.1|localhost):${EMBEDDER_PORT}/?$`);
+  if (!local.test(env.ANTOVA_EMBEDDER_URL ?? '') || (await isOpen(EMBEDDER_PORT))) return;
+  log('dev', 'Đang bật máy chủ vector BGE-M3. Lần đầu tải mô hình khoảng 2,3 GB, trong lúc đó TovaBot tìm bằng chữ.');
+  // Image chia theo loại máy, chạy nhầm loại thì Docker giả lập và chậm đi nhiều lần.
+  const tag = env.ANTOVA_EMBEDDER_IMAGE_TAG || (process.arch === 'arm64' ? 'cpu-arm64-1.10.1' : 'cpu-1.10.1');
+  const composeEnv = { ...env, ANTOVA_EMBEDDER_IMAGE_TAG: tag };
+  const { status } = spawnSync('docker', ['compose', 'up', '-d', 'embedder'], { cwd: at(), env: composeEnv, stdio: 'inherit' });
+  if (status !== 0) log('dev', 'Không bật được máy chủ vector. TovaBot vẫn chạy, tìm bằng chữ và dẫn chiếu.');
+}
+
 createEnv();
 const env = loadEnv();
 // --local: bỏ cấu hình Neon trong .env để backend dùng PostgreSQL trong Docker.
@@ -89,6 +103,7 @@ async function buildBackend() {
   if (code !== 0) fail(`Backend biên dịch lỗi:\n${output}`);
 }
 await Promise.all([ensureDatabase(env), buildBackend()]);
+if (withAi) await ensureEmbedder(env);
 
 serve('api', [
   join(env.JAVA_HOME, 'bin', 'java'),
@@ -100,7 +115,7 @@ serve('api', [
 serve('web', nodeTool('vite/bin/vite.js'), { cwd: at('frontend') });
 if (withAi) {
   // Chỉ đưa cấu hình AI cho FastAPI, không đưa mật khẩu database hay khóa JWT trong .env.
-  const aiEnv = Object.fromEntries(Object.entries(env).filter(([name]) => /^ANTOVA_(AI|LLM|SMARTREADER|VNPT)_/.test(name)));
+  const aiEnv = Object.fromEntries(Object.entries(env).filter(([name]) => /^ANTOVA_(AI|LLM|SMARTREADER|VNPT|TOVABOT|EMBEDDER)_/.test(name)));
   log('dev', `AI chạy ở chế độ ${aiEnv.ANTOVA_AI_MODE || 'mock'}.`);
   serve('ai', [python(), '-m', 'uvicorn', 'app.main:app', '--reload', '--reload-dir', 'app', '--host', '127.0.0.1', '--port', '8000'], { cwd: at('ai-service'), env: { ...process.env, ...aiEnv } });
 }

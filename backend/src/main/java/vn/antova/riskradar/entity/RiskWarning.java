@@ -29,11 +29,14 @@ public class RiskWarning {
     private int pageNumber;
     private String quote;
 
+    /** Chữ JSON do AI dựng, backend không đọc bên trong. */
+    private String explanation;
+
     protected RiskWarning() {}
 
     public RiskWarning(
             UUID riskScanId, String title, String detail, RiskSeverity severity,
-            String lossCaseTitle, int pageNumber, String quote) {
+            String lossCaseTitle, int pageNumber, String quote, String explanation) {
         this.riskScanId = riskScanId;
         this.title = title;
         this.detail = detail;
@@ -41,6 +44,7 @@ public class RiskWarning {
         this.lossCaseTitle = lossCaseTitle;
         this.pageNumber = pageNumber;
         this.quote = quote;
+        this.explanation = explanation;
     }
 
     public UUID getId() {
@@ -73,5 +77,9 @@ public class RiskWarning {
 
     public String getQuote() {
         return quote;
+    }
+
+    public String getExplanation() {
+        return explanation;
     }
 }

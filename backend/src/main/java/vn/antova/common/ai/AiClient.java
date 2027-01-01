@@ -6,6 +6,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.databind.JsonNode;
 import vn.antova.common.persistence.AiMode;
 
 /**
@@ -47,15 +49,36 @@ public class AiClient {
     public record Source(int page, String quote) {}
 
     public record FoundWarning(
-            String title, String detail, String severity, String lossCaseId, int page, String quote) {}
+            String title, String detail, String severity, String lossCaseId, int page, String quote,
+            JsonNode explanation) {
+
+        public String explanationJson() {
+            return objectText(explanation);
+        }
+    }
 
     public record ExtractResult(AiMode mode, List<ExtractedRequirement> requirements) {}
 
     public record DraftResult(AiMode mode, String content, List<Source> citations) {}
 
-    public record AnswerResult(AiMode mode, boolean found, String answer, List<Source> citations) {}
+    /** caseIds là các ca trượt câu trả lời dựa vào; dịch vụ AI bản cũ không trả trường này. */
+    public record AnswerResult(
+            AiMode mode, boolean found, String answer, List<Source> citations, List<String> caseIds,
+            JsonNode explanation) {
+
+        public AnswerResult {
+            caseIds = caseIds == null ? List.of() : caseIds;
+        }
+
+        public String explanationJson() {
+            return objectText(explanation);
+        }
+    }
 
     public record RiskResult(AiMode mode, List<FoundWarning> warnings) {}
+
+    /** Chỉ giữ các số backend lưu lại, phần còn lại của response bỏ qua. */
+    public record IndexResult(Integer clauses, Integer links) {}
 
     private record ErrorBody(Object detail) {}
 
@@ -80,9 +103,17 @@ public class AiClient {
         return post("/v1/drafts", Map.of("kind", kind, "context", context), DraftResult.class);
     }
 
-    public AnswerResult answer(String question, Object context, List<?> pages) {
-        return post("/v1/answers", Map.of("question", question, "context", context, "pages", pages),
+    public AnswerResult answer(
+            UUID companyId, UUID tenderId, String question, Object context, List<?> pages, List<?> lossCases) {
+        return post("/v1/answers",
+                Map.of("companyId", companyId, "tenderId", tenderId,
+                        "question", question, "context", context, "pages", pages, "lossCases", lossCases),
                 AnswerResult.class);
+    }
+
+    public IndexResult indexDocument(UUID companyId, UUID tenderId, List<?> pages) {
+        return post("/v1/document-indexes",
+                Map.of("companyId", companyId, "tenderId", tenderId, "pages", pages), IndexResult.class);
     }
 
     public RiskResult scanRisks(Object context, List<?> drafts, List<?> lossCases) {
@@ -109,8 +140,17 @@ public class AiClient {
         }
     }
 
+    /** Phần giải thích giữ nguyên dạng chữ JSON, không đọc bên trong. Thiếu hoặc null thì trống. */
+    private static String objectText(JsonNode node) {
+        return node == null || node.isNull() ? null : node.toString();
+    }
+
     /** Lỗi có tên của FastAPI có detail là chuỗi. Lỗi 422 tự sinh có detail là danh sách, không đưa ra ngoài. */
     private static String reasonOf(RestClientResponseException e) {
+        if (e.getStatusCode().value() == 404) {
+            // Sai địa chỉ, proxy hay dịch vụ bản cũ đều ra 404. Lời báo mặc định là tiếng Anh, không đưa ra ngoài.
+            return "Dịch vụ AI không tìm thấy lệnh này: địa chỉ dịch vụ AI sai, hoặc dịch vụ AI cũ hơn backend.";
+        }
         try {
             var body = e.getResponseBodyAs(ErrorBody.class);
             if (body != null && body.detail() instanceof String detail && detail.length() <= MAX_REASON) {

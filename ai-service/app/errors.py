@@ -21,3 +21,9 @@ class MissingDocument(AiError):
     """Chế độ api cần HSMT mà backend chưa gửi trang nào."""
 
     status = 422
+
+
+class StoreUnavailable(AiError):
+    """The index could not be stored. The tender itself is safe with the backend, and can be indexed again."""
+
+    status = 503

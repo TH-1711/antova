@@ -1,6 +1,8 @@
 package vn.antova.aihub.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -23,6 +25,14 @@ public class TenderDocument {
     private int pageCount;
     private Instant updatedAt;
 
+    /** Trống với bản nạp từ trước khi có chỉ mục. */
+    @Enumerated(EnumType.STRING)
+    private IndexStatus indexStatus;
+
+    private String indexFailureReason;
+    private Integer clauseCount;
+    private Integer linkCount;
+
     protected TenderDocument() {}
 
     public TenderDocument(UUID companyId, UUID tenderId) {
@@ -34,6 +44,10 @@ public class TenderDocument {
         this.content = content;
         this.pageCount = pageCount;
         this.updatedAt = now;
+        this.indexStatus = IndexStatus.PENDING;
+        this.indexFailureReason = null;
+        this.clauseCount = null;
+        this.linkCount = null;
     }
 
     public String getContent() {
@@ -46,5 +60,21 @@ public class TenderDocument {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public IndexStatus getIndexStatus() {
+        return indexStatus;
+    }
+
+    public String getIndexFailureReason() {
+        return indexFailureReason;
+    }
+
+    public Integer getClauseCount() {
+        return clauseCount;
+    }
+
+    public Integer getLinkCount() {
+        return linkCount;
     }
 }
