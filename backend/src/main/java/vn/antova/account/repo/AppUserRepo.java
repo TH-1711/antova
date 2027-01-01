@@ -1,5 +1,6 @@
 package vn.antova.account.repo;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.transaction.annotation.Propagation;
@@ -13,4 +14,8 @@ public interface AppUserRepo extends BaseRepo<AppUser, UUID> {
     Optional<AppUser> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    List<AppUser> findByCompanyIdOrderByFullName(UUID companyId);
+
+    Optional<AppUser> findByIdAndCompanyId(UUID id, UUID companyId);
 }

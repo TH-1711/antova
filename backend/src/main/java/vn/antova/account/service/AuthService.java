@@ -52,7 +52,7 @@ public class AuthService {
         var company = companyService.get(user.getCompanyId());
         var inviteCode = user.getRole() == Role.ADMIN ? companyService.inviteCode(company.id()) : null;
         return new MeResponse(user.getId(), user.getFullName(), user.getEmail(), company.id(), company.name(),
-                user.getRole(), inviteCode);
+                user.getRole(), inviteCode, user.getDepartmentId());
     }
 
     private AuthResponse signIn(AppUser user, CompanyResponse company) {
