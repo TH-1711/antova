@@ -13,7 +13,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import interrupt
 from pydantic import JsonValue, TypeAdapter
 
-from app.agents.agent import Agent, Ask, Task
+from app.agents.agent import Agent, Ask, McpTool, RemoteTools, Task, Tool, tool_name
 from app.drafts.agent import allowed_questions
 from app.drafts.schemas import (
     AgentOutput,
@@ -56,6 +56,8 @@ class Kit:
     prompts: Mapping[str, str]
     ask: Ask
     check_draft: CheckDraft
+    # The gateway to MCP servers. None in mock mode: a tool of a server then gives its sample.
+    remote: RemoteTools | None = None
 
 
 class ReviewWithAnswers(ReviewTask):
@@ -64,10 +66,12 @@ class ReviewWithAnswers(ReviewTask):
     answers: list[Answered]
 
 
-def make_kit(agents: Mapping[str, Agent], ask: Ask, check_draft: CheckDraft) -> Kit:
+def make_kit(
+    agents: Mapping[str, Agent], ask: Ask, check_draft: CheckDraft, remote: RemoteTools | None = None,
+) -> Kit:
     names = {"_rules.md", "_revise.md", "_ask.md", "_review.md", *(agent.prompt for agent in agents.values())}
     prompts = {name: (PROMPTS / name).read_text(encoding="utf-8").strip() for name in names}
-    return Kit(agents=agents, prompts=prompts, ask=ask, check_draft=check_draft)
+    return Kit(agents=agents, prompts=prompts, ask=ask, check_draft=check_draft, remote=remote)
 
 
 def build_worker(kit: Kit, saver: BaseCheckpointSaver) -> CompiledStateGraph:
@@ -105,7 +109,16 @@ def collect(kit: Kit, state: TaskState) -> Update:
         fact_kinds=agent.facts,
         today=datetime.now(VIETNAM).date(),
     )
-    return {"tool_results": {tool.__name__: tool(task) for tool in agent.tools}}
+    return {"tool_results": {tool_name(tool): _run_tool(kit, agent, tool, task) for tool in agent.tools}}
+
+
+def _run_tool(kit: Kit, agent: Agent, tool: Tool, task: Task) -> JsonValue:
+    """A tool of this service runs here. A tool of an MCP server goes through the gateway, or gives its sample."""
+    if not isinstance(tool, McpTool):
+        return tool(task)
+    if kit.remote is None:
+        return tool.sample
+    return kit.remote.call(agent.name, tool.server, tool.tool, tool.arguments(task))
 
 
 def write(kit: Kit, state: TaskState) -> Update:

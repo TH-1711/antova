@@ -8,12 +8,21 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from app.agents import sdk
+from app.embedding.store import IndexStore, MemoryIndex
 from app.llm.mock_llm import MockLlm
+from app.mcp.gateway import McpGateway
+from app.mcp.law_server import LAWS_SERVER, law_server
+from app.mcp.server import local_client
 from app.model.run import RunView, StartRun, Work
 from app.reviews.schemas import ReviewTask
 from app.service.run_service import RunService
 
 BLOCKER = {"level": "BLOCKER", "text": "Say which contract", "page": 22}
+
+
+def law_tools(store: IndexStore | None = None) -> McpGateway:
+    """The gateway as the service has it with no outside server: only its own law server, over this store."""
+    return McpGateway({LAWS_SERVER: local_client(law_server(store or MemoryIndex()))}, lambda text: False)
 
 
 def sample() -> dict[str, Any]:

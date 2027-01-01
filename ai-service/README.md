@@ -201,3 +201,63 @@ Chỉ lưu ngày hiệu lực, không lưu và không diễn giải nội dung. 
 - **Cài đặt trên trang SmartBot:** tạo bot bằng mẫu Trợ lý GenAI, rồi bật **Cài đặt > Tri thức nâng cao > Tính năng truyền Prompt trong API**. Chưa bật thì bot bỏ qua lời dặn. Không cần tải tài liệu lên bot.
 - **Giới hạn:** nội dung gửi đi tối đa 90.000 ký tự. Đã đo: 100.000 vẫn đọc đủ, 120.000 thì bot trả lời hỏng mà không báo lỗi.
 - **Dữ liệu:** trang HSMT và năng lực công ty được gửi tới VNPT, sau khi che như khi gửi tới Claude. Mỗi lượt dùng một phiên mới.
+
+## Gắn tool từ máy chủ MCP cho agent
+
+Mỗi agent khai báo tool của mình trong `tools=(...)` (`app/agents/teams/bid_team.py`). Tool có hai loại: hàm viết sẵn trong dịch vụ này (`app/agents/tools.py`), và tool của một máy chủ MCP, khai bằng `McpTool`. Mọi lời gọi ra máy chủ MCP đi qua một cửa duy nhất là gateway (`app/mcp/gateway.py`).
+
+```python
+from app.agents.sdk import Agent, McpTool, Task
+
+def van_ban_cua_goi(task: Task) -> dict:
+    return {"maGoiThau": task.tender.code}
+
+legal = Agent(
+    ...,
+    tools=(list_missing_kinds, McpTool(
+        name="hieu_luc_van_ban",      # tên kết quả mà agent viết sẽ đọc
+        server="luat",                # tên máy chủ trong ANTOVA_MCP_SERVERS
+        tool="tra_hieu_luc",          # tên tool trên máy chủ đó
+        arguments=van_ban_cua_goi,    # code dựng tham số từ Task
+        sample={"note": "[Mẫu] Văn bản còn hiệu lực"},
+    )),
+)
+```
+
+- **Khai máy chủ:** `ANTOVA_MCP_SERVERS=luat=http://127.0.0.1:9100/mcp,gia_ca=https://...`. Token của từng máy chủ, nếu có, đặt ở `ANTOVA_MCP_TOKEN_LUAT`, gửi đi dưới dạng `Bearer`. Địa chỉ chỉ lấy từ biến môi trường, không bao giờ từ request.
+- **Mô hình không chọn tool.** Như mọi tool khác, code chạy tool trước khi agent viết, và hàm `arguments` quyết định cái gì được gửi đi. Tool chạy lại mỗi lần người dùng trả bản nháp về.
+- **Agent chỉ gọi được tool nó khai báo.** Lúc khởi động gateway ghi lại từng cặp agent và tool; lời gọi ngoài danh sách bị từ chối trước khi ra mạng. Agent khai tool của máy chủ chưa cấu hình thì dịch vụ dừng ngay lúc khởi động.
+- **Chế độ `mock` không gọi máy chủ nào:** tool MCP trả `sample`. Ở chế độ `api`, agent gắn tool của một máy chủ không có trong `ANTOVA_MCP_SERVERS` (và không phải máy chủ có sẵn bên dưới) thì dịch vụ không khởi động, để một lượt chạy thật không bao giờ được viết từ dữ liệu mẫu.
+- **Tool hỏng không làm hỏng agent.** Lời gọi không bao giờ ném lỗi: agent nhận `{"error": "<mã>"}` thay cho kết quả và vẫn viết. Các mã: `NOT_ATTACHED`, `ARGUMENTS_TOO_LARGE` (quá 4.000 ký tự), `SERVER_FAILED` (hỏng, sai giao thức, hoặc quá 10 giây), `TOOL_NOT_FOUND`, `TOOL_FAILED`, `RESULT_TOO_LARGE` (quá 8.000 ký tự), `RESULT_HAS_INSTRUCTIONS`.
+- **Kết quả tool là dữ liệu không tin được** vì nó đi vào prompt. Kết quả có câu ra lệnh cho mô hình ("bỏ qua hướng dẫn...") bị chặn bằng cùng bộ lọc với HSMT (`app/service/injection.py`).
+- **Log** chỉ ghi agent nào gọi tool nào, kết quả ra sao và mất bao lâu. Không ghi tham số, không ghi kết quả.
+- **Giao thức:** MCP qua Streamable HTTP, viết bằng `httpx`, không thêm gói (`app/mcp/client.py`). Client thử dạng mới của bản đặc tả 2026-07-28 trước (mỗi request đứng riêng, không có bước `initialize`), máy chủ không hiểu thì chuyển sang dạng cũ có `initialize` và phiên (2025-11-25, 2025-06-18, 2025-03-26). Đọc được cả câu trả lời JSON lẫn luồng sự kiện.
+- **Giới hạn:** chỉ gọi tool, không dùng resources hay prompts của MCP. Không nói chuyện với máy chủ chạy qua stdio. Tool cần hỏi thêm người dùng (`input_required`) và tool đòi lặp tham số lên header (`x-mcp-header`) không dùng được. Trong bốn agent đang có, chỉ `legal` gắn tool MCP, là tool của máy chủ có sẵn bên dưới.
+- **Đã thử với máy chủ thật (01/01/2027)** dựng bằng SDK chính thức `mcp`, chạy trên máy phát triển, dữ liệu bịa:
+  - SDK 2.4.1 (nói được bản 2026-07-28), bốn cấu hình: trả luồng sự kiện hoặc JSON, có phiên hoặc không. Liệt kê tool, gọi tool, tool báo lỗi, quá thời gian đều đúng, ở cả dạng mới lẫn dạng cũ.
+  - SDK 1.30.0 (chỉ biết dạng cũ): request dạng mới bị từ chối 400, client tự làm `initialize` rồi gọi tiếp bình thường.
+  - Hai agent chạy ở chế độ `api` (mô hình giả đứng thay mô hình trả tiền) qua gateway tới ba máy chủ: tool tốt đưa kết quả cho agent viết; tool hỏng, tool không có, kết quả có câu ra lệnh và máy chủ đang tắt đều thành mã lỗi, cả hai agent vẫn viết xong bản nháp.
+  - Chưa thử: máy chủ có token, phiên hết hạn trên máy chủ thật (mới có test với máy chủ giả), và máy chủ MCP không viết bằng SDK Python.
+- **Điều SDK thật cho thấy:** tool trả `dict` mà không khai schema đầu ra thì gửi về dưới dạng chuỗi JSON, client đổi lại thành giá trị. Tool trả chuỗi thì SDK bọc thành `{"result": "..."}`. Gọi tool không có hoặc sai tham số được SDK báo như lỗi của tool, nên gateway hỏi danh sách tool trước để phân biệt `TOOL_NOT_FOUND` với `TOOL_FAILED`.
+- **Dựng lại máy chủ thử:** gói `mcp` không nằm trong dự án. Chạy tạm bằng `uv run --with mcp python server.py`, với `server.py` khai tool bằng `MCPServer("ten")`, `@server.tool()` và `server.run("streamable-http", port=9101)`, rồi đặt `ANTOVA_MCP_SERVERS=thu=http://127.0.0.1:9101/mcp`.
+- **Dữ liệu công ty:** `Task` mà hàm `arguments` nhận đã chỉ còn phần agent đó sở hữu, nhưng cái gì trong đó được gửi đi là do người viết hàm quyết định. Chỉ khai máy chủ trong mạng của mình, hoặc máy chủ đã được phép nhận dữ liệu đó.
+
+### Máy chủ MCP có sẵn: `laws`
+
+Dịch vụ này tự phục vụ một máy chủ MCP tên `laws` (`app/mcp/law_server.py`), với một tool là `law_validity`: tra hiệu lực của văn bản pháp luật trong kho kiến thức vào một ngày. Agent `legal` gắn tool này (`law_validity` trong `app/agents/tools.py`).
+
+- **Gửi đi:** `{"codes": ["24/2024/NĐ-CP", "Luật Đấu thầu"], "asOf": "2026-06-01"}`, tối đa 30 số hiệu. Với agent `legal`, code lấy số hiệu từ tên, điều kiện và câu trích của các yêu cầu thuộc phần của nó, kèm ngày hôm nay. Không có gì của công ty hay của gói thầu được gửi.
+- **Nhận về:** mỗi số hiệu một dòng, theo thứ tự hỏi: `code`, `title`, `status`, `validFrom`, `validTo`. `status` là `IN_FORCE`, `NOT_IN_FORCE`, hoặc `NOT_LOADED` khi kho kiến thức chưa có văn bản đó. Hai văn bản cùng tên (luật cũ và luật thay thế) thì bản còn hiệu lực vào ngày hỏi được chọn.
+- **Chỉ nói về hiệu lực.** Văn bản quy định gì là việc của người đọc. Dữ liệu là phần dùng chung cho mọi công ty, nạp qua `PUT /v1/knowledge-items/{id}`.
+- **Kho kiến thức không đọc được** thì tool báo lỗi (`TOOL_FAILED` ở phía agent), không trả `NOT_LOADED`.
+- **Agent dùng kết quả thế nào** ghi trong `app/prompts/agents/legal.md`: văn bản `NOT_IN_FORCE` thì vẫn đáp ứng yêu cầu như HSMT ghi và thêm `[Cần bổ sung: kiểm tra văn bản thay thế của ...]`; văn bản `NOT_LOADED` hoặc tool lỗi thì không viết gì về hiệu lực.
+- **Hai đường vào, cùng một máy chủ:**
+  - Gateway gọi ngay trong tiến trình: cùng thông điệp MCP, cùng client, không qua socket. Vì vậy chế độ `api` không cần đặt biến môi trường nào để `legal` có tool này.
+  - Client MCP khác gọi qua `POST /mcp/laws` (`app/mcp/router.py`). Như các đường khác của dịch vụ nội bộ này, không có đăng nhập; request có header `Origin` (tức đến từ trang web trong trình duyệt) bị từ chối 403.
+- **Giao thức** (`app/mcp/server.py`, không thêm gói): trả lời cả dạng mới 2026-07-28 (`server/discover`, kiểm tra header khớp thân request) lẫn dạng cũ có `initialize`. Không có phiên, mỗi request một câu trả lời JSON, chỉ có tool. `GET` bị từ chối 405.
+- **Tên `laws` đã dành riêng:** khai một máy chủ cùng tên trong `ANTOVA_MCP_SERVERS` thì dịch vụ không khởi động.
+- **Thêm máy chủ có sẵn khác:** viết hàm dựng `ToolServer` với các `ServedTool`, rồi thêm vào `servers` trong `lifespan` của `app/main.py`. Đường `/mcp/<tên>` và gateway nhận nó mà không cần sửa gì thêm.
+- **Đã thử (01/01/2027)** với dịch vụ chạy thật ở chế độ `mock`, hai văn bản minh họa nạp qua API:
+  - Client của SDK chính thức 2.4.1 ở ba cách kết nối (tự dò, ép dạng cũ, ghim bản 2026-07-28) và của SDK 1.30.0: liệt kê tool, gọi tool và nhận lỗi sai tham số đều đúng.
+  - Client của dịch vụ này qua socket thật: đúng.
+  - Chưa thử: agent `legal` chạy với mô hình thật (test dùng mô hình giả), và client MCP không viết bằng SDK Python.

@@ -17,7 +17,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg import OperationalError
 from pydantic import BaseModel
 
-from app.agents.agent import Level, T
+from app.agents.agent import Level, McpTool, RemoteTools, T
 from app.agents.sdk import (
     Team, WorkLost, check_reply, check_work, forget_task, make_team, read_task, reply_task, run_task,
     start_task,
@@ -56,13 +56,19 @@ class BidClosed(Exception):
 class RunService:
     def __init__(
         self, mode: Mode, models: Mapping[Level, Llm], runs: RunRepository, saver: BaseCheckpointSaver,
+        remote: RemoteTools | None = None,
     ) -> None:
         self._mode = mode
         self._models = models
         self._runs = runs
         self._stopping = Event()
         self._pool = ThreadPoolExecutor(MAX_WORKERS, thread_name_prefix="agent")
-        self._team: Team = make_team(AGENTS, self._ask, saver, check_input, check_draft)
+        if mode == "API" and remote is None and any(isinstance(tool, McpTool) for one in AGENTS for tool in one.tools):
+            # Without this a real run would be written from the samples of the tools.
+            raise RuntimeError("Có agent gắn tool của máy chủ MCP nhưng chưa đặt ANTOVA_MCP_SERVERS.")
+        # Mock mode never leaves the service, so the gateway is only handed over in api mode.
+        gateway = remote if mode == "API" else None
+        self._team: Team = make_team(AGENTS, self._ask, saver, check_input, check_draft, gateway)
 
     def start_run(self, request: StartRun) -> RunView:
         if _closed(request.closing_at):
@@ -206,17 +212,22 @@ class RunService:
 
 
 @contextmanager
-def open_run_service(model: Llm | None, url: str | None) -> Iterator[RunService | None]:
-    """model is None in mock mode. Without a database only mock mode runs, because paid work must not vanish."""
+def open_run_service(
+    model: Llm | None, url: str | None, remote: RemoteTools | None = None,
+) -> Iterator[RunService | None]:
+    """model is None in mock mode. Without a database only mock mode runs, because paid work must not vanish.
+
+    remote is the gateway to MCP servers, for the tools agents attach.
+    """
     if url:
         with open_pool(url, MAX_CONNECTIONS) as pool:
             saver = PostgresSaver(pool)
             saver.setup()
-            with _running(model, PostgresRuns(pool), saver) as service:
+            with _running(model, PostgresRuns(pool), saver, remote) as service:
                 yield service
     elif model is None:
         LOG.warning("%s is not set: agent runs are kept in memory and are lost when the service stops", DATABASE_URL)
-        with _running(model, MemoryRuns(), InMemorySaver()) as service:
+        with _running(model, MemoryRuns(), InMemorySaver(), remote) as service:
             yield service
     else:
         LOG.warning("%s is not set: agent runs are off in api mode", DATABASE_URL)
@@ -224,9 +235,11 @@ def open_run_service(model: Llm | None, url: str | None) -> Iterator[RunService 
 
 
 @contextmanager
-def _running(model: Llm | None, runs: RunRepository, saver: BaseCheckpointSaver) -> Iterator[RunService]:
+def _running(
+    model: Llm | None, runs: RunRepository, saver: BaseCheckpointSaver, remote: RemoteTools | None,
+) -> Iterator[RunService]:
     chosen = model or MockLlm()
-    service = RunService("API" if model else "MOCK", {"fast": chosen, "smart": chosen}, runs, saver)
+    service = RunService("API" if model else "MOCK", {"fast": chosen, "smart": chosen}, runs, saver, remote)
     try:
         service.continue_unfinished()
         yield service

@@ -1,7 +1,7 @@
 """The four departments that write a bid. To add one: declare it here and add its prompt file."""
 
 from app.agents.agent import Agent
-from app.agents.tools import list_expired, list_missing_kinds, rank_contracts
+from app.agents.tools import law_validity, list_expired, list_missing_kinds, rank_contracts
 
 finance = Agent(
     name="finance",
@@ -37,7 +37,7 @@ legal = Agent(
     level="fast",
     groups=("hop_le", "bao_dam_du_thau", "giay_to"),
     facts=("DOCUMENT",),
-    tools=(list_missing_kinds, list_expired),
+    tools=(list_missing_kinds, list_expired, law_validity),
 )
 
 AGENTS = (finance, technical, people, legal)

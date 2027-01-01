@@ -19,7 +19,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import StateSnapshot
 from langsmith import tracing_context
 
-from app.agents.agent import Agent, Ask, Level, Task
+from app.agents.agent import Agent, Ask, Level, McpTool, RemoteTools, Task, tool_name
 from app.core.text import text
 from app.drafts.agent import OWNED
 from app.llm.mock_llm import MockLlm
@@ -31,7 +31,7 @@ from app.service.worker import CheckDraft, build_worker, make_kit, to_json
 from app.shared import BidContext, Capability, SourcedRequirement
 
 __all__ = [
-    "Agent", "Task", "Team", "WorkLost", "check_agent", "check_reply", "check_work", "forget_task", "make_team",
+    "Agent", "McpTool", "Task", "Team", "WorkLost", "check_agent", "check_reply", "check_work", "forget_task", "make_team",
     "read_task", "reply_task", "run_task", "start_task",
 ]
 
@@ -55,13 +55,19 @@ class Team:
 
 def make_team(
     agents: Sequence[Agent], ask: Ask, saver: BaseCheckpointSaver, check_input: CheckInput, check_draft: CheckDraft,
+    remote: RemoteTools | None = None,
 ) -> Team:
+    """remote is the gateway to MCP servers. Without it a tool of a server gives its sample and nothing goes out."""
     by_name = {agent.name: agent for agent in agents}
     if len(by_name) != len(agents):
         raise ValueError("Two agents share a name")
     for agent in agents:
         _check_declaration(agent)
-    worker = build_worker(make_kit(by_name, ask, check_draft), saver)
+        for tool in agent.tools:
+            if remote is not None and isinstance(tool, McpTool):
+                # Raises when the server is not configured, so a wrong declaration stops the service at start.
+                remote.attach(agent.name, tool.server, tool.tool)
+    worker = build_worker(make_kit(by_name, ask, check_draft, remote), saver)
     return Team(agents=by_name, worker=worker, saver=saver, check_input=check_input)
 
 
@@ -152,6 +158,10 @@ def _check_declaration(agent: Agent) -> None:
     foreign = set(agent.facts) - set(OWNED[agent.section])
     if foreign:
         raise ValueError(f"{agent.name} may not read {sorted(foreign)} for section {agent.section}")
+    names = [tool_name(tool) for tool in agent.tools]
+    if len(set(names)) != len(names) or not all(NAME.fullmatch(name) for name in names):
+        # The name is the key of the result the writer reads, so two tools must not share one.
+        raise ValueError(f"Tools of {agent.name} need snake_case names that differ: {names}")
 
 
 def _context_for(agent: Agent, work: Work) -> BidContext:

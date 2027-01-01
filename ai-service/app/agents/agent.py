@@ -1,6 +1,6 @@
 """What an agent is, and what its tools may see."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal, Protocol, TypeVar
@@ -34,6 +34,37 @@ class Task(BaseModel):
 
 
 @dataclass(frozen=True)
+class McpTool:
+    """A tool of an MCP server, attached to an agent. It is called through the gateway, see app/mcp.
+
+    arguments builds what is sent from the Task, so code decides what leaves this service, never the model.
+    sample is what the tool gives in mock mode and when an agent is tried out: nothing leaves then.
+    """
+
+    name: str
+    server: str
+    tool: str
+    arguments: Callable[[Task], Mapping[str, JsonValue]]
+    sample: JsonValue
+
+
+class RemoteTools(Protocol):
+    """The gateway as an agent team sees it."""
+
+    def attach(self, agent: str, server: str, tool: str) -> None: ...
+
+    def call(self, agent: str, server: str, tool: str, arguments: Mapping[str, JsonValue]) -> JsonValue: ...
+
+
+Tool = Callable[[Task], JsonValue] | McpTool
+
+
+def tool_name(tool: Tool) -> str:
+    """The key of its result among what the writer is given."""
+    return tool.name if isinstance(tool, McpTool) else tool.__name__
+
+
+@dataclass(frozen=True)
 class Agent:
     """One department. Code runs every tool before the agent writes; the model never picks a tool."""
 
@@ -43,4 +74,4 @@ class Agent:
     level: Level
     groups: tuple[Group, ...]
     facts: tuple[CapabilityKind, ...]
-    tools: tuple[Callable[[Task], JsonValue], ...] = ()
+    tools: tuple[Tool, ...] = ()
