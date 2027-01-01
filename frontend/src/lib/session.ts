@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type Role = 'ADMIN' | 'STAFF';
+export type Role = 'ADMIN' | 'LEAD' | 'STAFF';
 export type User = {
   id: string;
   fullName: string;

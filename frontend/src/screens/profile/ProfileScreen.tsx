@@ -8,7 +8,7 @@ import { useSession } from '@/lib/session';
 import { useQuery } from '@/lib/useQuery';
 import { InviteCodePanel } from './InviteCodePanel';
 
-const ROLE_LABELS = { ADMIN: 'Quản trị viên', STAFF: 'Nhân viên' };
+const ROLE_LABELS = { ADMIN: 'Quản trị viên', LEAD: 'Trưởng phòng', STAFF: 'Nhân viên' };
 
 export function ProfileScreen() {
   const userId = useSession()?.user.id ?? '';
