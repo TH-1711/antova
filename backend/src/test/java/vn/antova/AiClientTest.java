@@ -104,6 +104,28 @@ class AiClientTest {
     }
 
     @Test
+    void luotChamGuiDungTenTruongVaDocGoiY() {
+        reply.set("""
+                {"mode":"API","reply":"Đủ","proposal":{"field":"finance.avg_revenue","value":6200000000,"unit":"VND"},
+                "asked":{"requirementId":"yc-1","field":"finance.avg_revenue"}}
+                """);
+
+        var result = client.scoreTurn(Map.of("dossierId", "d"), List.of(), List.of(), "");
+
+        assertThat(JsonPath.<String>read(sent.get(), "$.score.dossierId")).isEqualTo("d");
+        assertThat(JsonPath.<String>read(sent.get(), "$.message")).isEmpty();
+        assertThat(JsonPath.<List<?>>read(sent.get(), "$.details")).isEmpty();
+        assertThat(JsonPath.<List<?>>read(sent.get(), "$.history")).isEmpty();
+        assertThat(result.proposal().value()).isEqualByComparingTo("6200000000");
+        assertThat(result.asked().requirementId()).isEqualTo("yc-1");
+
+        reply.set("{\"mode\":\"MOCK\",\"reply\":\"a\",\"proposal\":null,\"asked\":null}");
+        var bare = client.scoreTurn(Map.of(), List.of(), List.of(), "");
+        assertThat(bare.proposal()).isNull();
+        assertThat(bare.asked()).isNull();
+    }
+
+    @Test
     void lapChiMucGuiTungTrangVaDocSoDem() {
         reply.set("""
                 {"clauses":317,"links":116,"unresolvedLinks":[{"page":47,"quote":"Mục 5"}],"emptyPages":[3]}

@@ -57,6 +57,12 @@ public class AiClient {
     public record ScoreResult(
             @JsonProperty("dossier_id") String dossierId, List<ScoreRow> results, String conclusion) {}
 
+    public record TurnProposal(String field, BigDecimal value, String unit) {}
+
+    public record TurnAsked(String requirementId, String field) {}
+
+    public record ScoreTurnResult(AiMode mode, String reply, TurnProposal proposal, TurnAsked asked) {}
+
     public record Source(int page, String quote) {}
 
     public record FoundWarning(
@@ -144,6 +150,12 @@ public class AiClient {
     public ScoreResult score(String dossierId, List<?> requirements, List<?> facts) {
         return post("/v1/score", Map.of("dossierId", dossierId, "requirements", requirements, "facts", facts),
                 ScoreResult.class);
+    }
+
+    public ScoreTurnResult scoreTurn(Object score, List<?> details, List<?> history, String message) {
+        return post("/v1/score-turns",
+                Map.of("score", score, "details", details, "history", history, "message", message),
+                ScoreTurnResult.class);
     }
 
     private <T> T post(String path, Map<String, Object> body, Class<T> type) {
