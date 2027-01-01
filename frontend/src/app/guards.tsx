@@ -7,6 +7,7 @@ const NAV = [
   { to: '/tenders', label: 'Thông tin thầu', icon: 'file' },
   { to: '/taste-profile', label: 'Khẩu vị gói thầu', icon: 'list' },
   { to: '/bids', label: 'Quản lý dự thầu', icon: 'clipboard' },
+  { to: '/dossiers', label: 'Hồ sơ dự thầu', icon: 'book' },
   { to: '/company', label: 'Năng lực công ty', icon: 'building', adminOnly: true },
   { to: '/risk-radar', label: 'Radar Rủi Ro', icon: 'radar' },
   { to: '/ai-hub', label: 'AI Hub', icon: 'network' },
