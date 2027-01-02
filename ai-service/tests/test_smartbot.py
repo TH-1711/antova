@@ -1,8 +1,9 @@
-"""TovaBot on VNPT SmartBot: the request, the streamed reply, the retries and the settings. No network."""
+"""TovaBot and the agent team on VNPT SmartBot: the request, the streamed reply, the retries and the settings. No network."""
 
 import json
 import time
 from collections.abc import Callable
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import httpx
@@ -14,8 +15,9 @@ from app.config import SmartBotKeys, load_settings
 from app.errors import ModelError, ModelTimeout
 from app.llm import fallback, smartbot
 from app.llm.client import LlmCall
-from app.llm.fallback import answering_model, rewriting_model
+from app.llm.fallback import answering_model, claude_models, rewriting_model, team_model
 from app.llm.smartbot import MAX_PROMPT_CHARS, TASK, SmartBotLlm
+from app import main
 from app.main import app
 from app.requirements.schemas import ExtractionRequest
 from app.shared import Page
@@ -196,12 +198,45 @@ def test_settings_choose_who_answers() -> None:
     assert rewriting_model(load_settings({})) is None
 
 
+CLAUDE = {"ANTOVA_AI_MODE": "api", "ANTOVA_LLM_API_KEY": "key", "ANTOVA_LLM_FALLBACK_MODELS": "claude-haiku-5-5"}
+JUST_KEYS = {name: value for name, value in ENV.items() if name != "ANTOVA_LLM_TOVABOT"}
+
+
+def team_of(env: dict[str, str]) -> list[str] | None:
+    settings = load_settings(env)
+    model = team_model(settings, claude_models(settings) if settings.mode == "api" else None)
+    return [one.name for one in model.models] if model else None
+
+
+@pytest.mark.parametrize(("env", "models"), [
+    # The keys are enough, and nothing puts Claude behind SmartBot.
+    (JUST_KEYS, ["smartbot"]),
+    (JUST_KEYS | CLAUDE, ["smartbot"]),
+    (JUST_KEYS | CLAUDE | {"ANTOVA_LLM_AGENTS": "smartbot"}, ["smartbot"]),
+    (JUST_KEYS | CLAUDE | {"ANTOVA_LLM_AGENTS": "claude"}, ["claude-sonnet-5-6", "claude-haiku-5-5"]),
+    # A machine without keys still runs on samples.
+    ({}, None),
+    (JUST_KEYS | {"ANTOVA_LLM_AGENTS": "claude"}, None),
+])
+def test_the_agent_team_runs_on_smartbot_unless_told_otherwise(env: dict, models: list[str] | None) -> None:
+    assert team_of(env) == models
+    assert answering_model(load_settings(env)) is None
+
+
+def test_the_agent_team_never_falls_to_claude_unnoticed() -> None:
+    with pytest.raises(RuntimeError, match="ANTOVA_LLM_AGENTS=claude"):
+        team_of(CLAUDE)
+
+
 def test_bad_settings_stop_the_start_without_showing_keys() -> None:
     assert "secret-T" not in repr(load_settings(ENV))
     assert load_settings(ENV | {"ANTOVA_VNPT_SMARTBOT_ACCESS_TOKEN": "Bearer abc"}).smartbot.access_token == "abc"
     for env, named in ((ENV | {"ANTOVA_VNPT_SMARTBOT_BOT_ID": " "}, "SMARTBOT_BOT_ID"),
                        (ENV | {"ANTOVA_VNPT_SMARTBOT_ACCESS_TOKEN": "Bearer "}, "ACCESS_TOKEN"),
-                       ({"ANTOVA_LLM_TOVABOT": "gpt"}, "ANTOVA_LLM_TOVABOT")):
+                       ({"ANTOVA_LLM_TOVABOT": "gpt"}, "ANTOVA_LLM_TOVABOT"),
+                       ({"ANTOVA_LLM_AGENTS": "gpt"}, "ANTOVA_LLM_AGENTS"),
+                       ({"ANTOVA_LLM_AGENTS": "smartbot"}, "SMARTBOT_ACCESS_TOKEN"),
+                       ({"ANTOVA_VNPT_SMARTBOT_BOT_ID": "x"}, "SMARTBOT_TOKEN_KEY")):
         with pytest.raises(RuntimeError, match=named) as error:
             load_settings(env)
         assert "secret" not in str(error.value)
@@ -226,6 +261,25 @@ def test_only_tovabot_leaves_mock_mode(monkeypatch: pytest.MonkeyPatch, context:
     assert "Hợp đồng tương tự" in prompt
     assert "[Mẫu]" not in prompt
     assert (risks.status_code, risks.json().get("mode")) == (200, "MOCK")
+
+
+def test_only_the_agent_team_leaves_mock_mode(monkeypatch: pytest.MonkeyPatch, context: dict) -> None:
+    """Writers, reviewer and orchestrator share one model. Every other feature stays on samples."""
+    handed: list = []
+
+    @contextmanager
+    def record(model, url, moderator, remote, colleagues, orchestrator):  # noqa: ANN001, ANN202
+        handed.extend([model, orchestrator])
+        yield None
+
+    monkeypatch.setattr(main, "open_run_service", record)
+    for name, value in (JUST_KEYS | {"ANTOVA_AI_MODE": "mock"}).items():
+        monkeypatch.setenv(name, value)
+    with TestClient(app) as client:
+        answer = client.post("/v1/answers", json={"question": "Bảo hành?", "context": context, "pages": []})
+        risks = client.post("/v1/risk-scans", json={"context": context, "lossCases": [LOSS]})
+    assert [[one.name for one in model.models] for model in handed] == [["smartbot"], ["smartbot"]]
+    assert (answer.json()["mode"], risks.json()["mode"]) == ("MOCK", "MOCK")
 
 
 @pytest.mark.parametrize("sb", [

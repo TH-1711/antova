@@ -17,7 +17,7 @@ from app.errors import AiError
 from app.facts.router import router as facts_router
 from app.indexes.router import router as indexes_router
 from app.knowledge.router import router as knowledge_router
-from app.llm.fallback import answering_model, claude_models, moderating_model, rewriting_model
+from app.llm.fallback import answering_model, claude_models, moderating_model, rewriting_model, team_model
 from app.llm.mock_llm import MockLlm
 from app.mcp.gateway import open_gateway
 from app.mcp.law_server import LAWS_SERVER, law_server
@@ -40,6 +40,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
     llm = claude_models(settings) if settings.mode == "api" else None
     answerer, rewriter, moderator = answering_model(settings), rewriting_model(settings), moderating_model(settings)
+    team = team_model(settings, llm)
     keys = load_smart_reader_keys()
     reader = SmartReaderClient(keys) if keys else None
     app.state.llm, app.state.answerer, app.state.rewriter, app.state.smart_reader = llm, answerer, rewriter, reader
@@ -50,7 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Opened in this order, closed in reverse: the agents stop before the tools and the index they use.
         stack.enter_context(open_llm_log(url))
         index = stack.enter_context(open_index(url))
-        colleague = llm or MockLlm()
+        colleague = team or MockLlm()
         servers = {
             LAWS_SERVER: law_server(index),
             # An agent answers a colleague with the same model the agents write with.
@@ -60,13 +61,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # A tool result that gives orders to a model never reaches an agent.
         tools = stack.enter_context(open_gateway(settings.mcp_servers, has_instruction, local))
         # The orchestrator agent plans and sums up with the same model the agents write with.
-        runs = stack.enter_context(open_run_service(llm, url, moderator, tools, tools, colleague))
+        runs = stack.enter_context(open_run_service(team, url, moderator, tools, tools, colleague))
         app.state.runs, app.state.index, app.state.knowledge = runs, index, ClauseSearch(index, embedder)
         app.state.tool_servers = servers
         yield
-    for client in (llm, answerer, rewriter, moderator, reader, embedder):
-        if client:
-            client.close()
+    # The team may share the main model, which is closed once.
+    for client in {id(one): one for one in (llm, team, answerer, rewriter, moderator, reader, embedder) if one}.values():
+        client.close()
 
 
 app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)

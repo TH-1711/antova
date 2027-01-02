@@ -193,11 +193,17 @@ Chỉ lưu ngày hiệu lực, không lưu và không diễn giải nội dung. 
 
 ### Trả lời bằng VNPT SmartBot
 
-Đặt `ANTOVA_LLM_TOVABOT=smartbot` và đủ bốn biến `ANTOVA_VNPT_SMARTBOT_*`. Thiếu biến nào thì dịch vụ không khởi động. Mã nằm ở `app/llm/smartbot.py`.
+Chọn riêng cho từng phần, kèm đủ bốn biến `ANTOVA_VNPT_SMARTBOT_*`. Thiếu biến nào thì dịch vụ không khởi động. Mã nằm ở `app/llm/smartbot.py`.
 
-- **Phạm vi:** chỉ TovaBot, gồm cả bước viết lại câu hỏi. Tính năng khác vẫn theo `ANTOVA_AI_MODE`.
+| Biến | Phần chạy bằng SmartBot |
+|---|---|
+| `ANTOVA_LLM_TOVABOT=smartbot` | TovaBot, gồm cả bước viết lại câu hỏi |
+| Mặc định khi có khóa | Đội agent soạn hồ sơ: agent viết, agent soi, agent trả lời đồng nghiệp và agent điều phối. Cần database: `ANTOVA_AI_DATABASE_URL`, hoặc ba biến `ANTOVA_NEON_DB_*` của backend. Không có thì API lượt soạn báo `DATABASE_REQUIRED` |
+
+- **Đội agent không tự dùng Claude:** không có khóa thì ở `mock` chạy dữ liệu mẫu, ở `api` dịch vụ không khởi động. Khi phát triển, đặt `ANTOVA_LLM_AGENTS=claude` để đội agent theo `ANTOVA_AI_MODE`.
+- **Phạm vi:** chỉ hai phần trên, chạy được cả khi `ANTOVA_AI_MODE=mock`. Tính năng khác vẫn theo `ANTOVA_AI_MODE`.
 - **Khi lỗi:** quá tải, lỗi máy chủ, mất kết nối hoặc im lặng quá 20 giây thì gọi lại, tối đa 3 lần, nghỉ khoảng 1 rồi 2 giây. Tất cả nằm trong 50 giây. Sai khóa hoặc nội dung quá dài thì báo lỗi ngay.
-- **Không có dự phòng:** hết lượt gọi lại thì báo lỗi, không chuyển sang Claude hay dữ liệu mẫu. Claude chỉ dùng khi phát triển, bằng `ANTOVA_LLM_TOVABOT=claude`.
+- **Không có dự phòng:** hết lượt gọi lại thì báo lỗi, không chuyển sang Claude hay dữ liệu mẫu. Claude chỉ dùng khi phát triển, bằng cách đặt biến là `claude`.
 - **Cài đặt trên trang SmartBot:** tạo bot bằng mẫu Trợ lý GenAI, rồi bật **Cài đặt > Tri thức nâng cao > Tính năng truyền Prompt trong API**. Chưa bật thì bot bỏ qua lời dặn. Không cần tải tài liệu lên bot.
 - **Giới hạn:** nội dung gửi đi tối đa 90.000 ký tự. Đã đo: 100.000 vẫn đọc đủ, 120.000 thì bot trả lời hỏng mà không báo lỗi.
 - **Dữ liệu:** trang HSMT và năng lực công ty được gửi tới VNPT, sau khi che như khi gửi tới Claude. Mỗi lượt dùng một phiên mới.
