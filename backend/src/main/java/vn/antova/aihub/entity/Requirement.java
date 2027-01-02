@@ -39,6 +39,7 @@ public class Requirement {
     private String op;
     private BigDecimal thresholdValue;
     private String thresholdUnit;
+    private String requirementGroup;
     private boolean guardPassed = true;
     private String guardReason;
 
@@ -63,6 +64,7 @@ public class Requirement {
         copy.originalName = originalName;
         copy.originalCondition = originalCondition;
         copy.measure(metric, op, thresholdValue, thresholdUnit);
+        copy.assign(requirementGroup);
         copy.guardPassed = guardPassed;
         copy.guardReason = guardReason;
         return copy;
@@ -90,6 +92,11 @@ public class Requirement {
         this.op = op;
         this.thresholdValue = value;
         this.thresholdUnit = unit;
+    }
+
+    /** Nhóm AI gán khi trích, quyết định agent nào nhận yêu cầu này. Trống thì không giao cho agent nào. */
+    public void assign(String group) {
+        this.requirementGroup = group;
     }
 
     /** Người dùng sửa điều kiện thì ngưỡng AI đọc không còn đúng với nội dung đang hiện. */
@@ -141,6 +148,10 @@ public class Requirement {
 
     public String getThresholdUnit() {
         return thresholdUnit;
+    }
+
+    public String getRequirementGroup() {
+        return requirementGroup;
     }
 
     public UUID getId() {

@@ -24,12 +24,25 @@ public class Draft extends BidRun {
 
     private String reviewNote;
 
+    /** Phiên agent đã soạn bản này. Trống với bản soạn một lượt. */
+    private UUID agentSessionId;
+
     protected Draft() {}
 
     public Draft(UUID companyId, UUID bidId, DraftKind kind, Instant createdAt) {
         super(companyId, bidId, createdAt);
         this.kind = kind;
         this.review = DraftReview.WAITING;
+    }
+
+    /** Bản người dùng đã duyệt trong một phiên agent: vào bảng ở trạng thái đã xong và đã duyệt. */
+    public static Draft approvedInSession(
+            UUID companyId, UUID bidId, UUID sessionId, DraftKind kind, AiMode mode, String content, Instant now) {
+        var draft = new Draft(companyId, bidId, kind, now);
+        draft.complete(mode, content);
+        draft.review(DraftReview.APPROVED, "");
+        draft.agentSessionId = sessionId;
+        return draft;
     }
 
     public void complete(AiMode mode, String content) {

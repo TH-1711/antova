@@ -1,6 +1,7 @@
 """Nơi duy nhất đọc biến môi trường."""
 
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -13,6 +14,7 @@ DATABASE_URL = "ANTOVA_AI_DATABASE_URL"
 TOVABOT_MODELS = ("claude", "smartbot")
 TOVABOT_SEARCHES = ("pages", "clauses")
 DEFAULT_EMBEDDER_MODEL = "BAAI/bge-m3"
+MCP_SERVER = re.compile(r"([a-z][a-z0-9_]*)=(https?://\S+)")
 MODERATORS = ("", "smartbot")
 
 
@@ -24,6 +26,15 @@ class SmartBotKeys:
     token_id: str = field(repr=False)
     token_key: str = field(repr=False)
     bot_id: str
+
+
+@dataclass(frozen=True)
+class McpServer:
+    """A server whose tools agents may attach. Only an operator names one, in the environment, never a request."""
+
+    name: str
+    url: str
+    token: str = field(default="", repr=False)
 
 
 @dataclass(frozen=True)
@@ -55,6 +66,8 @@ class Settings:
     # Where the embedding model answers, in our own network. Empty: the search uses words and references only.
     embedder_url: str = ""
     embedder_model: str = DEFAULT_EMBEDDER_MODEL
+    # MCP servers the agents may call tools on. Empty: agents have only the tools written in this service.
+    mcp_servers: tuple[McpServer, ...] = ()
     # Set when SmartBot also reads the tender pages for orders to an AI, next to the patterns of the guardrail.
     moderator: SmartBotKeys | None = None
 
@@ -91,6 +104,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         clause_search=_load_search(env),
         embedder_url=env.get("ANTOVA_EMBEDDER_URL", "").strip(),
         embedder_model=env.get("ANTOVA_EMBEDDER_MODEL", "").strip() or DEFAULT_EMBEDDER_MODEL,
+        mcp_servers=_load_mcp_servers(env),
         moderator=_load_moderator(env),
     )
     if settings.mode not in ("mock", "api"):
@@ -98,6 +112,19 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     if settings.mode == "api" and not settings.api_key:
         raise RuntimeError("ANTOVA_AI_MODE=api cần có ANTOVA_LLM_API_KEY.")
     return settings
+
+
+def _load_mcp_servers(env: Mapping[str, str]) -> tuple[McpServer, ...]:
+    """ANTOVA_MCP_SERVERS is "name=url,name=url". The token of a server, when it has one, is ANTOVA_MCP_TOKEN_NAME."""
+    servers: dict[str, McpServer] = {}
+    for entry in filter(None, (part.strip() for part in env.get("ANTOVA_MCP_SERVERS", "").split(","))):
+        match = MCP_SERVER.fullmatch(entry)
+        if not match or match[1] in servers:
+            # The entry is not repeated in the message: a URL may carry a secret.
+            raise RuntimeError("ANTOVA_MCP_SERVERS phải có dạng ten=http://dia-chi, cách nhau bằng dấu phẩy, tên không trùng.")
+        name, url = match.groups()
+        servers[name] = McpServer(name, url, env.get(f"ANTOVA_MCP_TOKEN_{name.upper()}", "").strip())
+    return tuple(servers.values())
 
 
 def _load_search(env: Mapping[str, str]) -> bool:

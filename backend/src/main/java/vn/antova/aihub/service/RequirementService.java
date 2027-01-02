@@ -27,6 +27,6 @@ public class RequirementService {
         return new RequirementResponse(
                 r.getId(), r.getName(), r.getCondition(), r.getPageNumber(), r.getQuote(), r.getSeverity(),
                 r.isConfirmed(), r.isEdited(), r.getOriginalName(), r.getOriginalCondition(),
-                r.isGuardPassed(), r.getGuardReason());
+                r.getRequirementGroup(), r.isGuardPassed(), r.getGuardReason());
     }
 }

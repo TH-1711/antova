@@ -12,6 +12,8 @@ import vn.antova.common.persistence.RunStatus;
 @Transactional(propagation = Propagation.MANDATORY)
 public interface DraftRepo extends BidRunRepo<Draft> {
 
+    boolean existsByAgentSessionIdAndKind(UUID agentSessionId, DraftKind kind);
+
     Optional<Draft> findFirstByCompanyIdAndBidIdAndKindAndStatusOrderByCreatedAtDescIdDesc(
             UUID companyId, UUID bidId, DraftKind kind, RunStatus status);
 }

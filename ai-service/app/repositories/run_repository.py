@@ -44,6 +44,9 @@ class RunRepository(Protocol):
 
     def find_run(self, run_id: UUID, company_id: UUID) -> RunRow | None: ...
 
+    def is_taken(self, run_id: UUID) -> bool:
+        """True when any company has a run with this id. Only asked before a run is saved under a chosen id."""
+
     def find_tasks(self, run_id: UUID, company_id: UUID) -> list[TaskRow]: ...
 
     def save_closing(self, run_id: UUID, company_id: UUID, closing_at: datetime) -> None: ...
@@ -117,6 +120,10 @@ class PostgresRuns:
             ).fetchone()
         return RunRow(**row) if row else None
 
+    def is_taken(self, run_id: UUID) -> bool:
+        with self._pool.connection() as connection:
+            return connection.execute("select 1 from ai.agent_run where id = %s", [run_id]).fetchone() is not None
+
     def find_tasks(self, run_id: UUID, company_id: UUID) -> list[TaskRow]:
         return self._tasks(f"{TASKS} where t.run_id = %s and t.company_id = %s order by t.agent", [run_id, company_id])
 
@@ -178,6 +185,9 @@ class MemoryRuns:
     def find_run(self, run_id: UUID, company_id: UUID) -> RunRow | None:
         run = self._runs.get(run_id)
         return run if run and run.company_id == company_id else None
+
+    def is_taken(self, run_id: UUID) -> bool:
+        return run_id in self._runs
 
     def find_tasks(self, run_id: UUID, company_id: UUID) -> list[TaskRow]:
         with self._lock:

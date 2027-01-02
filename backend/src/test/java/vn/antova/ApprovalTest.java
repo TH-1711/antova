@@ -66,6 +66,25 @@ class ApprovalTest extends DossierTestSupport {
     }
 
     @Test
+    void daSoanNhanSuThiPhaiDuyetCaMucDoMoiKhoaDuoc() throws Exception {
+        var token = register(newEmail());
+        var bid = readyBid(token);
+        for (var draft : draftAll(bid, token)) {
+            approveDraft(draft, token);
+        }
+        var personnel = draft(bid, "PERSONNEL", token);
+        approveDossier(bid, token).andExpect(jsonPath("$.error.code").value("draft_not_approved"));
+
+        approveDraft(personnel, token);
+        approvePlan(bid, token).andExpect(status().isCreated());
+        approveDossier(bid, token).andExpect(status().isCreated());
+        lock(bid, token).andExpect(status().isCreated());
+
+        var zip = unzip(read(bid + "/archive", token).andReturn().getResponse().getContentAsByteArray());
+        assertThat(zip).containsKey("ban-nhap/nhan-su-chu-chot.txt");
+    }
+
+    @Test
     void doiFileThiMatDuyetCuoiNhungGiuDuyetBanNhap() throws Exception {
         var token = register(newEmail());
         var bid = readyBid(token);
@@ -158,13 +177,17 @@ class ApprovalTest extends DossierTestSupport {
                 .thenReturn(new DraftResult(AiMode.MOCK, "Nội dung nháp", List.of(new Source(1, "Câu trích"))));
         var drafts = new java.util.ArrayList<String>();
         for (var kind : KINDS) {
-            var body = "{\"kind\":\"%s\"}".formatted(kind);
-            var draft = mvc.perform(json(bid + "/drafts", body).header("Authorization", token))
-                    .andReturn().getResponse().getHeader("Location");
-            assertThat(waitForStatus(draft, token)).isEqualTo("DONE");
-            drafts.add(draft);
+            drafts.add(draft(bid, kind, token));
         }
         return drafts;
+    }
+
+    private String draft(String bid, String kind, String token) throws Exception {
+        var body = "{\"kind\":\"%s\"}".formatted(kind);
+        var draft = mvc.perform(json(bid + "/drafts", body).header("Authorization", token))
+                .andReturn().getResponse().getHeader("Location");
+        assertThat(waitForStatus(draft, token)).isEqualTo("DONE");
+        return draft;
     }
 
     private void approveDraft(String draft, String token) throws Exception {

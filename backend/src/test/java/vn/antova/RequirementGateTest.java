@@ -43,6 +43,7 @@ class RequirementGateTest extends RequirementTestSupport {
                 .andExpect(jsonPath("$.data.requirements[0].guardReason").isEmpty())
                 .andExpect(jsonPath("$.data.requirements[1].guardPassed").value(false))
                 .andExpect(jsonPath("$.data.requirements[1].guardReason").value(REASON))
+                .andExpect(jsonPath("$.data.requirements[1].group").value("bao_dam_du_thau"))
                 .andExpect(jsonPath("$.data.requirements[2].name").value(UNPROVEN))
                 .andExpect(jsonPath("$.data.requirements[2].condition").value("Cần đọc lại trang gốc."))
                 .andExpect(jsonPath("$.data.requirements[2].severity").value("Cần làm rõ"))
@@ -122,7 +123,7 @@ class RequirementGateTest extends RequirementTestSupport {
 
     private static ExtractedRequirement wrong() {
         return new ExtractedRequirement(WRONG, ">= 99 ngày", 2, "Hiệu lực 90 ngày", SEVERITY,
-                "bid_validity", ">=", BigDecimal.valueOf(99), "ngay", false, REASON);
+                "bid_validity", ">=", BigDecimal.valueOf(99), "ngay", "bao_dam_du_thau", false, REASON);
     }
 
     /** Một câu trong needsReview ở trang 3 đi kèm mọi lần trích. */
