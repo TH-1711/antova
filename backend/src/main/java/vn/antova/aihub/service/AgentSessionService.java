@@ -75,7 +75,7 @@ public class AgentSessionService {
         var context = bidContextService.get(user, bidId);
         var open = sessionLogic.findOpen(user.companyId(), bidId, kind);
         if (open.isPresent() && open.get().isStarted()) {
-            return new AgentSessionPrepared(open.get().getId(), null);
+            return prepared(open.get(), null);
         }
         var confirmed = context.requirements().stream().filter(RequirementResponse::confirmed).toList();
         var grouped = confirmed.stream().filter(r -> r.group() != null).toList();
@@ -87,12 +87,18 @@ public class AgentSessionService {
         var session = open.orElseGet(() -> sessionLogic.open(
                 user.companyId(), bidId, kind, confirmed.size() - grouped.size()));
         var score = scoreService.input(user, context.tender().id(), false);
-        return new AgentSessionPrepared(
-                session.getId(), startOf(user, session, context, grouped, request.agents(), score));
+        return prepared(session, startOf(user, session, context, grouped, request.agents(), score));
     }
 
-    public void started(CurrentUser user, UUID id, AiMode mode) {
-        sessionLogic.started(user.companyId(), id, mode);
+    private static AgentSessionPrepared prepared(AgentSession session, AgentRunStart start) {
+        return new AgentSessionPrepared(session.getId(), session.getKind(), session.getSkippedRequirements(), start);
+    }
+
+    /** ai-service đã nhận lượt chạy của bước prepare. */
+    public void started(CurrentUser user, AgentSessionPrepared prepared, AiMode mode) {
+        var bidId = prepared.start().bidId();
+        lockService.isUnlocked(user, bidId);
+        sessionLogic.started(user.companyId(), bidId, prepared, mode);
     }
 
     /** ai-service từ chối mở lượt chạy. */
@@ -106,6 +112,12 @@ public class AgentSessionService {
         return toResponse(sessionLogic.get(user.companyId(), id), null);
     }
 
+    /** ai-service báo không còn lượt chạy của phiên này, nên chỉ trả phần backend giữ. */
+    @Transactional(readOnly = true)
+    public AgentSessionResponse getLost(CurrentUser user, UUID id) {
+        return toResponse(sessionLogic.get(user.companyId(), id), null, true);
+    }
+
     /** Danh sách không gọi ai-service, nên không có task. Frontend đọc từng phiên để xem chi tiết. */
     @Transactional(readOnly = true)
     public List<AgentSessionResponse> list(CurrentUser user, UUID bidId, String kind) {
@@ -117,7 +129,7 @@ public class AgentSessionService {
 
     /** Trả lời chỉ gửi được cho phiên còn mở của công ty mình. Giờ đóng thầu và đầu vào chấm lấy mới mỗi lần. */
     public AgentReply reply(CurrentUser user, UUID id, AgentReplyRequest request) {
-        var session = sessionLogic.get(user.companyId(), id);
+        var session = lockBidAndGet(user, id);
         if (!session.isOpen() || !session.isStarted()) {
             throw new ApiException(HttpStatus.CONFLICT, "agent_state_changed",
                     "Phiên này không còn nhận trả lời. Tải lại trang để xem trạng thái mới.");
@@ -133,16 +145,26 @@ public class AgentSessionService {
     /**
      * Ghép ảnh chụp của ai-service vào phiên. Phần người dùng đã duyệt được lưu vào bảng draft ở đây, kể cả lưu
      * bù cho lần trước bị hỏng. Phiên không còn việc gì thì đóng, để gói mở được phiên mới. Hồ sơ đang khóa thì
-     * chưa lưu và chưa đóng: lần đọc sau khi mở khóa lưu bù. Agent nào đang chờ người trả lời thì có một việc cần
+     * chưa lưu và chưa đóng: lần đọc sau khi mở khóa lưu bù. Phiên đã đóng vẫn được lưu bù, vì có thể ai đó vừa duyệt
+     * đúng lúc người khác đóng phiên. Agent nào đang chờ người trả lời thì có một việc cần
      * bổ sung, và việc tự đóng khi agent không còn chờ.
      */
     public AgentSessionResponse snapshot(CurrentUser user, UUID id, AgentRunView run) {
-        var session = sessionLogic.get(user.companyId(), id);
-        if (session.isOpen() && lockService.isUnlocked(user, session.getBidId())) {
+        var session = lockBidAndGet(user, id);
+        if (lockService.isUnlocked(user, session.getBidId())) {
             keepApproved(session, run);
         }
         requestLogic.sync(session, run);
         return toResponse(session, run);
+    }
+
+    /**
+     * Khóa gói trước rồi mới đọc phiên. Đọc trước thì trong lúc chờ khóa, người khác có thể đã đóng phiên mà ở đây
+     * vẫn thấy nó đang mở.
+     */
+    private AgentSession lockBidAndGet(CurrentUser user, UUID id) {
+        lockService.isUnlocked(user, sessionLogic.bidIdOf(user.companyId(), id));
+        return sessionLogic.get(user.companyId(), id);
     }
 
     private void keepApproved(AgentSession session, AgentRunView run) {
@@ -155,6 +177,56 @@ public class AgentSessionService {
         if (run.isFinished()) {
             session.close();
         }
+    }
+
+    /**
+     * Người dùng bỏ phiên. Agent đang soạn thì chưa đóng được: lượt mới của gói này sẽ bị ai-service từ chối cho tới
+     * khi agent đó dừng.
+     */
+    public AgentSessionResponse cancel(CurrentUser user, UUID id, AgentRunView run) {
+        var session = lockBidAndGet(user, id);
+        if (session.isOpen()) {
+            lockService.requireUnlocked(user, session.getBidId());
+            if (run.busy()) {
+                throw new ApiException(HttpStatus.CONFLICT, "ai_running",
+                        "Agent đang soạn cho gói này. Chờ agent dừng rồi đóng phiên.");
+            }
+            keepApproved(session, run);
+            session.close();
+            requestLogic.sync(session, run);
+        }
+        return toResponse(session, run);
+    }
+
+    /**
+     * Đóng phiên mà ai-service không còn lượt chạy. seen là phiên đọc trước khi hỏi ai-service: lúc đó ai-service
+     * chưa nhận thì "không còn" cũng có thể là "đang mở", và đóng bây giờ sẽ để agent chạy mà không có phiên.
+     */
+    public AgentSessionResponse cancelLost(CurrentUser user, AgentSessionResponse seen) {
+        if (seen.aiMode() == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "ai_running",
+                    "Phiên này đang được mở. Chờ mở xong rồi đóng. Chờ quá lâu thì bấm mở lại phiên.");
+        }
+        var session = lockBidAndGet(user, seen.id());
+        if (session.isOpen()) {
+            lockService.requireUnlocked(user, session.getBidId());
+            session.close();
+            requestLogic.cancelAll(session);
+        }
+        return toResponse(session, null, true);
+    }
+
+    /**
+     * Nhường chỗ cho phiên mới khi người dùng bấm mở mà phiên cũ đã mất lượt chạy. Phiên dùng AI thật thì phải tự
+     * đóng: ai-service bật nhầm chế độ mẫu cũng báo không còn, trong khi bản nháp vẫn nằm trong database của nó.
+     */
+    public void replaceLost(CurrentUser user, UUID id) {
+        var seen = getLost(user, id);
+        if (AiMode.API.name().equals(seen.aiMode())) {
+            throw new ApiException(HttpStatus.CONFLICT, "agent_run_lost",
+                    "Dịch vụ AI không còn lượt soạn của phiên này. Đóng phiên rồi mở phiên mới để làm lại.");
+        }
+        cancelLost(user, seen);
     }
 
     /** ai-service đã nhận trả lời cho agent này: việc đang mở của nó được ghi là do người này trả lời. */
@@ -182,9 +254,13 @@ public class AgentSessionService {
     }
 
     private AgentSessionResponse toResponse(AgentSession session, AgentRunView run) {
+        return toResponse(session, run == null || session.isOpen() ? run : run.withoutActions(), false);
+    }
+
+    private AgentSessionResponse toResponse(AgentSession session, AgentRunView run, boolean lost) {
         return new AgentSessionResponse(
                 session.getId(), session.getBidId(), session.getKind().name(),
-                session.getAiMode() == null ? null : session.getAiMode().name(), session.isOpen(),
+                session.getAiMode() == null ? null : session.getAiMode().name(), session.isOpen(), lost,
                 run != null && run.busy(), run == null ? null : run.interaction(), session.getSkippedRequirements(),
                 warningOf(session), run == null ? List.of() : run.tasks(), run == null ? null : run.plan(),
                 run == null ? null : run.summary(), session.getCreatedAt());

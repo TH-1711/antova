@@ -115,7 +115,8 @@ def summarize(model: Llm, views: Sequence[TaskView], left_out: int = 0) -> Summa
     guide = (PROMPTS / "_summary.md").read_text(encoding="utf-8").strip()
     try:
         output = run_within(SUMMARY_SECONDS, lambda: model.ask(guide, task, SummaryOutput))
-    except FAILED as error:
+    except Exception as error:
+        # Not only a model that fails: without words for this round the user would keep reading those of the last one.
         LOG.warning("The orchestrator could not sum up: %s", type(error).__name__)
         return _rule_summary(task)
     return checked_summary(output, task)

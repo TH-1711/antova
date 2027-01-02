@@ -40,7 +40,13 @@ public class AgentSession {
     protected AgentSession() {}
 
     public AgentSession(UUID companyId, UUID bidId, AgentSessionKind kind, int skippedRequirements, Instant createdAt) {
-        this.id = UUID.randomUUID();
+        this(UUID.randomUUID(), companyId, bidId, kind, skippedRequirements, createdAt);
+    }
+
+    /** Ghi lại phiên dưới mã mà ai-service đã nhận. */
+    public AgentSession(
+            UUID id, UUID companyId, UUID bidId, AgentSessionKind kind, int skippedRequirements, Instant createdAt) {
+        this.id = id;
         this.companyId = companyId;
         this.bidId = bidId;
         this.kind = kind;

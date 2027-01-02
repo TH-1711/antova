@@ -18,7 +18,6 @@ from uuid import UUID, uuid4
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres import PostgresSaver
-from psycopg import Error as DatabaseError
 from psycopg import OperationalError
 from pydantic import BaseModel, JsonValue
 
@@ -30,6 +29,7 @@ from app.agents.sdk import (
 from app.agents.teams.bid_team import AGENTS
 from app.config import DATABASE_URL
 from app.core.db import open_pool
+from app.core.turns import Turns
 from app.errors import ModelError, ModelTimeout
 from app.llm.client import Llm
 from app.llm.mock_llm import MockLlm
@@ -75,6 +75,7 @@ class RunService:
         self._models = models
         self._runs = runs
         self._stopping = Event()
+        self._opening = Turns()
         self._pool = ThreadPoolExecutor(MAX_WORKERS, thread_name_prefix="agent")
         if mode == "API" and remote is None and any(isinstance(tool, McpTool) for one in AGENTS for tool in one.tools):
             # Without this a real run would be written from the samples of the tools.
@@ -89,6 +90,13 @@ class RunService:
             orchestrator, self._team.agents, decisions or MemoryDecisions(), self._record)
 
     def start_run(self, request: StartRun) -> RunView:
+        run_id = request.run_id or uuid4()
+        # The backend may send one id twice at once, for example after a double click. Planning takes seconds, so both
+        # would find no run and write over each other's work. The second waits here, then finds the run.
+        with self._opening.take(run_id):
+            return self._start_run(request, run_id)
+
+    def _start_run(self, request: StartRun, run_id: UUID) -> RunView:
         if request.run_id and self._runs.find_run(request.run_id, request.company_id):
             # The backend asks again for a run it already opened, for example after a lost answer.
             return self.get_run(request.run_id, request.company_id)
@@ -104,12 +112,15 @@ class RunService:
         # The orchestrator plans last, on input that passed every check. It may leave out a department with no work.
         plan = self._orchestration.plan(request, agents)
         agents = [item.agent for item in plan.assigned] if plan else agents
-        run = RunRow(request.run_id or uuid4(), request.company_id, request.bid_id, self._mode, request.closing_at)
+        run = RunRow(run_id, request.company_id, request.bid_id, self._mode, request.closing_at)
         self._save_new(run, [briefed(checked[agent], plan) for agent in agents])
-        self._orchestration.save_plan(run.id, run.company_id, plan)
-        self._record(run.id, run.company_id, ORCHESTRATOR, EventKind.RUN_STARTED, {"agents": agents})
-        for task in self._runs.find_tasks(run.id, run.company_id):
-            self._submit(task)
+        try:
+            self._orchestration.save_plan(run.id, run.company_id, plan)
+            self._record(run.id, run.company_id, ORCHESTRATOR, EventKind.RUN_STARTED, {"agents": agents})
+        finally:
+            # The rows say RUNNING by now. Whatever failed, a row nobody works on would stay so until a restart.
+            for agent in sorted(agents):
+                self._submit(TaskRow(run.id, run.company_id, agent, run.mode))
         return self.get_run(run.id, run.company_id)
 
     def _save_new(self, run: RunRow, states: list[TaskState]) -> None:
@@ -240,9 +251,7 @@ class RunService:
         except BidClosed:
             return self._fail(task, FailureCode.BID_CLOSED)
         except Exception as error:
-            # No message: it may quote the bid. The type and the lines of code are enough to find the bug.
-            LOG.error("Agent task %s:%s failed with %s\n%s", task.run_id, task.agent, type(error).__name__,
-                      "".join(format_tb(error.__traceback__)))
+            LOG.error("Agent task %s:%s failed with %s", task.run_id, task.agent, _without_message(error))
             self._fail(task, _failure_code(error))
             return
         self._record_stop(task, view)
@@ -268,8 +277,9 @@ class RunService:
             others = [row for row in self._runs.find_tasks(task.run_id, task.company_id) if row.agent != task.agent]
             if not any(row.status == TaskStatus.RUNNING for row in others):
                 self._orchestration.sum_up(task.run_id, task.company_id, [*map(self._view, others), view])
-        except DatabaseError as error:
-            LOG.warning("No summary for run %s: %s", task.run_id, type(error).__name__)
+        except Exception as error:
+            # Any error, even a mistake in our code: the outcome still has to be saved, or the agent works forever.
+            LOG.error("No summary for run %s: %s", task.run_id, _without_message(error))
 
     def _record_stop(self, task: TaskRow, view: TaskView) -> None:
         """Why the agent stopped: its part is approved, or it waits for the user."""
@@ -291,7 +301,7 @@ class RunService:
         """The log is for people to follow the work. Failing to write a line never stops the work itself."""
         try:
             self._events.add(run_id, company_id, actor, kind, data)
-        except DatabaseError as error:
+        except Exception as error:
             LOG.warning("Could not write %s of run %s to the log: %s", kind.value, run_id, type(error).__name__)
 
     def _finish(self, task: TaskRow) -> None:
@@ -376,6 +386,11 @@ def _failure_code(error: Exception) -> FailureCode:
     if isinstance(error, ModelTimeout):
         return FailureCode.MODEL_TIMEOUT
     return FailureCode.MODEL_ERROR if isinstance(error, ModelError) else FailureCode.INTERNAL_ERROR
+
+
+def _without_message(error: Exception) -> str:
+    """For the log. The message may quote the bid; the type and the lines of code are enough to find the bug."""
+    return f"{type(error).__name__}\n{''.join(format_tb(error.__traceback__))}"
 
 
 def _log_lost_result(future: Future[None]) -> None:

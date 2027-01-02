@@ -178,6 +178,20 @@ def test_a_run_goes_on_by_the_fixed_rule_when_the_orchestrator_fails() -> None:
     assert run.summary.fallback is True and run.summary.text
 
 
+def test_a_mistake_in_the_code_of_the_summary_does_not_leave_the_agents_working() -> None:
+    """The user would see "still working" forever, and the bid could not get a new run."""
+    class Broken(RecordingLlm):
+        def ask(self, instructions: str, data: BaseModel, output: Any) -> Any:
+            if isinstance(data, SummaryTask):
+                raise TypeError("SummaryTask is sent to a model but does not say what for")
+            return super().ask(instructions, data, output)
+
+    run = Service(Broken()).run("finance", "legal")
+    assert [task.status.value for task in run.tasks] == ["WAITING_USER"] * 2
+    # Words built from the state, so the summary of an earlier round never stays on screen.
+    assert run.summary.fallback is True and run.summary.next_steps
+
+
 def test_when_the_agents_stop_the_orchestrator_says_where_the_run_stands() -> None:
     service = Service()
 
