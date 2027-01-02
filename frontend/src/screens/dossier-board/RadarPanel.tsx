@@ -6,6 +6,7 @@ import { Panel } from '@/components/Panel';
 import { ScanResult } from '@/components/ScanResult';
 import { riskApi, type RiskScan } from '@/lib/risks';
 import { useQuery } from '@/lib/useQuery';
+import { hubLink } from '@/lib/hubs';
 
 /** Cảnh báo của lần quét gần nhất, để thấy ngay khi làm hồ sơ. Quét và quét lại nằm ở Radar Rủi Ro. */
 export function RadarPanel({ bidId }: { bidId: string }) {
@@ -27,7 +28,7 @@ export function RadarPanel({ bidId }: { bidId: string }) {
         {data && <Latest scans={data} />}
         <div className="flex flex-wrap gap-3">
           <LinkButton to={`/risk-radar?bid=${bidId}`}>Mở Radar Rủi Ro</LinkButton>
-          <LinkButton to={`/ai-hub?bid=${bidId}`}>Mở AI Hub</LinkButton>
+          <LinkButton to={hubLink(bidId)}>Mở AI Hub</LinkButton>
         </div>
       </div>
     </Panel>

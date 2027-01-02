@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { BackLink } from '@/components/BackLink';
 import type { Bid } from '@/lib/bids';
+import { hubLink } from '@/lib/hubs';
 import { DocumentList } from './DocumentList';
 import { DraftSection } from './DraftSection';
 import type { Draft } from '@/lib/aiHub';
@@ -16,7 +17,7 @@ function Review({ bid, hub, section }: ReviewProps) {
   const [versionId, setVersionId] = useState<string>();
   return (
     <>
-      <BackLink to={`/ai-hub?bid=${bid.id}&tab=docs`}>Bộ hồ sơ</BackLink>
+      <BackLink to={hubLink(bid.id, { tab: 'docs' })}>Bộ hồ sơ</BackLink>
       <DraftSection
         bid={bid}
         section={section}

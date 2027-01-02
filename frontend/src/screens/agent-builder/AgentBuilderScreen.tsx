@@ -67,7 +67,10 @@ export function AgentBuilderScreen() {
   return (
     <>
       <BackLink to="/ai-hub">AI Hub</BackLink>
-      <PageHeader title="Agent Builder" description="Mỗi phòng ban một agent: làm việc gì, đọc gì, dùng tool nào." />
+      <PageHeader
+        title="Thư viện mẫu agent"
+        description="Cấu hình mẫu của từng phòng. Tạo Hub thì chép ra bản riêng, sửa mẫu không đổi Hub đã tạo."
+      />
       <Content role={role} />
     </>
   );

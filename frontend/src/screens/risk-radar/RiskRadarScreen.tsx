@@ -10,6 +10,7 @@ import { NewsPanel } from './NewsPanel';
 import { ScanPanel } from './ScanPanel';
 import { TemplateAlerts } from './TemplateAlerts';
 import { TemplatesPanel } from './TemplatesPanel';
+import { hubLink } from '@/lib/hubs';
 
 const HOW: readonly RouteStep[] = [
   { title: '1. Ghi ca trượt cũ ở Kho ca trượt', note: 'Lý do trượt và bài học', icon: 'book', state: 'todo' },
@@ -24,7 +25,7 @@ function ScanTab() {
       {(bid) => (
         <>
           <div>
-            <LinkButton to={`/ai-hub?bid=${bid.id}`}>Soạn hồ sơ ở AI Hub</LinkButton>
+            <LinkButton to={hubLink(bid.id)}>Soạn hồ sơ ở AI Hub</LinkButton>
           </div>
           <ScanPanel key={bid.id} bidId={bid.id} tenderId={bid.tender.id} />
           <TemplateAlerts key={`templates-${bid.id}`} bidId={bid.id} tenderId={bid.tender.id} />

@@ -3,7 +3,7 @@ import type { Bid } from '@/lib/bids';
 import { tasksOf } from '@/lib/agents';
 
 /** Gói đã quyết định tham gia và các bản nháp của nó. */
-export type Execution = { bid: Bid; drafts: Draft[] };
+export type Execution = { bid: Bid; drafts: Draft[]; stuck: number };
 
 export const STAGE_NAMES = [
   'Chuẩn bị',
@@ -38,7 +38,3 @@ export function progressOf({ drafts }: Execution) {
   const tasks = tasksOf(drafts);
   return { done: tasks.filter((t) => t.state === 'APPROVED').length, total: tasks.length };
 }
-
-/** Việc chặn: mục soạn lỗi hoặc bị yêu cầu sửa, chỉ tính khi còn đang soạn. */
-export const blockersOf = ({ bid, drafts }: Execution) =>
-  bid.status === 'PREPARING' ? tasksOf(drafts).filter((t) => t.state === 'REJECTED' || t.state === 'FAILED') : [];

@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Panel } from '@/components/Panel';
 import { Tag } from '@/components/Tag';
 import { AGENT_ACTIONS, AGENT_STATES, type Task } from '@/lib/agents';
+import { hubLink } from '@/lib/hubs';
 
 /** Lý do một mục đang chờ người, lấy từ ghi chú duyệt hoặc lỗi của lần chạy. */
 function reasonOf({ state, runs }: Task) {
@@ -25,7 +26,7 @@ export function TaskTodo({ bidId, tasks }: { bidId: string; tasks: Task[] }) {
               <p className="font-semibold">{t.title}</p>
               <p className="text-muted wrap-break-word">{reasonOf(t)}</p>
             </div>
-            <Link to={`/ai-hub?bid=${bidId}&tab=docs&doc=${t.kind}`} className="text-primary font-semibold hover:underline">
+            <Link to={hubLink(bidId, { tab: 'docs', doc: t.kind })} className="text-primary font-semibold hover:underline">
               {AGENT_ACTIONS[t.state]}
             </Link>
           </li>

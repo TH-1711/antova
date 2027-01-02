@@ -23,28 +23,19 @@ Người dùng viết tiếng Việt, trả lời bằng tiếng Việt, câu ng
 |---|---|
 | Thư mục làm việc | `C:\Users\Hieu\Desktop\antova\.claude\worktrees\hub-theo-goi` (git worktree) |
 | Nhánh | `feat/hub-theo-goi`, tách từ `main` tại `fcacfb9` |
-| Đã commit | `148b0d5`: sửa `solution.md`, viết `sequence.md`, kế hoạch. Sau đó là mã bước 1.1 và file này, xem `git log` |
+| Xong | Đợt 1 (bước 1.1 đến 1.5), đợt 2 (bước 2.1 đến 2.6). Xem `git log` |
+| Tiếp theo | Đợt 3, từ bước 3.1 |
 | Chưa push, chưa PR, chưa gộp | |
 
-Thư mục chính `C:\Users\Hieu\Desktop\antova` đang do phiên khác dùng, nhánh `feat/vnsocial-d1-d3-viec-8`, có file sửa dở. Worktree này tách riêng để hai bên không đụng nhau.
+Thư mục chính `C:\Users\Hieu\Desktop\antova` đang do phiên khác dùng. Không sửa gì ở đó.
 
-### Bước 1.1: đã viết, đã commit. ArchUnit đạt, migration chạy được trên H2, chưa thử trên PostgreSQL
+Đã kiểm: backend test đạt (đợt 1), script test, kiểu, ESLint, build frontend đạt (đợt 2). Migration 036 chạy được trên PostgreSQL. FastAPI chưa chạy.
 
-| File | Nội dung |
-|---|---|
-| `backend/src/main/resources/db/changes/036-bid-agent.sql` | Bảng `bid_agent`, unique `(bid_id, department_id)`, cột `in_team`. Thư mục `changes/` tự nạp, không cần khai thêm |
-| `backend/src/main/java/vn/antova/agents/entity/BidAgent.java` | Entity, nhúng lại `AgentProfile`. Hàm `configure`, `setInTeam` |
-| `.../agents/entity/BidOwner.java` | Record chiếu: gói, phòng, người đại diện, còn trong đội không |
-| `.../agents/entity/TeamTemplate.java` | Ba mẫu đội FULL, GOODS, SERVICE |
-| `.../agents/repo/BidAgentRepo.java` | `findByCompanyIdAndBidId`, `findOwners(companyId)` |
+Thử giao diện đợt 2: danh sách Hub, tạo Hub, tab Đội agent chạy được. Chưa thử: sửa cấu hình, cho ra khỏi đội, đăng nhập bằng người đại diện, màn hẹp.
 
-Các bước 1.2 đến 6.5 chưa có dòng mã nào.
+Người dùng dặn thêm: test vừa vừa, ưu tiên viết mã. Mỗi bước chỉ chạy `arch lint rules`, cuối đợt mới chạy đủ.
 
-### Mốc test trước khi sửa
-
-- Đạt: script test, kiểu dữ liệu frontend, ESLint, kích thước mã.
-- Backend: lần đầu lỗi vì Maven daemon khởi động quá hạn khi máy bận, không phải lỗi mã. Chạy lại thì đạt hết, 148 giây.
-- FastAPI: chưa chạy.
+Mở app: vite nay ở `http://[::1]:9005`. Script chạy app và tạo dữ liệu thử (`app.mjs`, `seed.mjs`) nằm ở `C:\Users\Hieu\AppData\Local\Temp\claude\s\823806483383\scratchpad\`. Tài khoản thử ghi trong `seed.mjs`.
 
 ## 3. Đọc theo thứ tự này
 

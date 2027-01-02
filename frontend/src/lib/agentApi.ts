@@ -24,6 +24,20 @@ export type Agent = AgentSettings & {
   editable: boolean;
 };
 
+/** Phần gửi lên được của một agent. */
+export const toSettings = (agent: Agent): AgentSettings => ({
+  name: agent.name,
+  icon: agent.icon,
+  description: agent.description,
+  actions: agent.actions,
+  dataScopes: agent.dataScopes,
+  tools: agent.tools,
+  steps: agent.steps,
+  rules: agent.rules,
+  ownerUserId: agent.ownerUserId,
+  enabled: agent.enabled,
+});
+
 export const agentApi = {
   list: (signal: AbortSignal) => requestData<Agent[]>('/agents', { signal }),
   save: (departmentId: string, body: AgentSettings) =>

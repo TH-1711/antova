@@ -16,7 +16,8 @@ import { riskApi } from '@/lib/risks';
 import { DeadlineReminders } from './DeadlineReminders';
 import { InterestList } from './InterestList';
 import { PortfolioTable } from './PortfolioTable';
-import { blockersOf, type Execution } from '@/lib/bidStage';
+import type { Execution } from '@/lib/bidStage';
+import { hubApi, stuckOf } from '@/lib/hubs';
 
 const RANKS = { SAVED: 0, PREPARING: 0, SUBMITTED: 1, WON: 2, LOST: 2 };
 
@@ -25,13 +26,17 @@ async function loadPortfolio(signal: AbortSignal): Promise<Execution[]> {
   const joined = (await companyBids(signal))
     .filter((b) => b.status !== 'SAVED')
     .sort((a, b) => RANKS[a.status] - RANKS[b.status] || a.tender.closingAt.localeCompare(b.tender.closingAt));
-  return Promise.all(joined.map(async (bid) => ({ bid, drafts: await aiHubApi.drafts(bid.id, signal) })));
+  const hubs = await hubApi.list(1, signal, 100);
+  const stuck = new Map(hubs.data.map((h) => [h.bid.id, h.stuck]));
+  return Promise.all(
+    joined.map(async (bid) => ({ bid, drafts: await aiHubApi.drafts(bid.id, signal), stuck: stuck.get(bid.id) ?? 0 })),
+  );
 }
 
 function Stats({ rows }: { rows: Execution[] }) {
   const items = [
     { label: 'Đang thực hiện', value: rows.filter((r) => r.bid.status === 'PREPARING').length },
-    { label: 'Có blocker', value: rows.filter((r) => blockersOf(r).length > 0).length },
+    { label: 'Có blocker', value: rows.filter((r) => stuckOf(r) > 0).length },
     { label: 'Chờ kết quả', value: rows.filter((r) => r.bid.status === 'SUBMITTED').length },
     { label: 'Trúng thầu', value: rows.filter((r) => r.bid.status === 'WON').length },
   ];

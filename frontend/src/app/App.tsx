@@ -10,6 +10,8 @@ import { DepartmentsScreen } from '@/screens/departments/DepartmentsScreen';
 import { DossierApprovalScreen } from '@/screens/dossier-approval/DossierApprovalScreen';
 import { DossierBoardScreen } from '@/screens/dossier-board/DossierBoardScreen';
 import { DossierUploadScreen } from '@/screens/dossier-upload/DossierUploadScreen';
+import { HubListScreen } from '@/screens/hub-list/HubListScreen';
+import { HubSetupScreen } from '@/screens/hub-setup/HubSetupScreen';
 import { LoginScreen } from '@/screens/login/LoginScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { RegisterScreen } from '@/screens/register/RegisterScreen';
@@ -50,11 +52,13 @@ const router = createBrowserRouter([
         children: [
           { path: '/company', element: <CompanyProfileScreen /> },
           { path: '/departments', element: <DepartmentsScreen /> },
+          { path: '/ai-hub/new', element: <HubSetupScreen /> },
         ],
       },
       { path: '/profile', element: <ProfileScreen /> },
       { path: '/risk-radar', element: <RiskRadarScreen /> },
-      { path: '/ai-hub', element: <AiHubScreen /> },
+      { path: '/ai-hub', element: <HubListScreen /> },
+      { path: '/ai-hub/:bidId', element: <AiHubScreen /> },
       { path: '/ai-hub/agents', element: <AgentBuilderScreen /> },
       { path: '/ai-hub/ask', element: <AskDepartmentScreen /> },
     ],

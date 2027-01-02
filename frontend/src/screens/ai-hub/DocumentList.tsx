@@ -6,12 +6,13 @@ import { Tag } from '@/components/Tag';
 import type { Draft } from '@/lib/aiHub';
 import type { Bid } from '@/lib/bids';
 import { formatDateTime } from '@/lib/format';
+import { hubLink } from '@/lib/hubs';
 import { AGENT_ACTIONS, AGENT_STATES, tasksOf, type Task } from '@/lib/agents';
 
 const versionsOf = (t: Task) => t.runs.filter((d) => d.status === 'DONE');
 
 function columns(bidId: string): Column<Task>[] {
-  const open = (t: Task) => `/ai-hub?bid=${bidId}&tab=docs&doc=${t.kind}`;
+  const open = (t: Task) => hubLink(bidId, { tab: 'docs', doc: t.kind });
   return [
     {
       key: 'name',

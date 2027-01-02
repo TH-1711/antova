@@ -1,23 +1,9 @@
 import { useState } from 'react';
-import { agentApi, type Agent, type AgentSettings } from '@/lib/agentApi';
+import { useAgentDraft } from '@/components/agent-form/useAgentDraft';
+import { agentApi, toSettings, type Agent, type AgentSettings } from '@/lib/agentApi';
 import { useSubmit } from '@/lib/useSubmit';
 
-export type ListField = 'actions' | 'dataScopes' | 'tools' | 'steps';
-
-const toSettings = (agent: Agent): AgentSettings => ({
-  name: agent.name,
-  icon: agent.icon,
-  description: agent.description,
-  actions: agent.actions,
-  dataScopes: agent.dataScopes,
-  tools: agent.tools,
-  steps: agent.steps,
-  rules: agent.rules,
-  ownerUserId: agent.ownerUserId,
-  enabled: agent.enabled,
-});
-
-/** Cấu hình đang sửa của một agent, chỉ gửi lên khi bấm Lưu. */
+/** Cấu hình mẫu đang sửa của một agent, chỉ gửi lên khi bấm Lưu. */
 export function useAgentForm(agent: Agent, onSaved: () => void) {
   const [draft, setDraft] = useState(() => toSettings(agent));
   const [saved, setSaved] = useState(false);
@@ -26,17 +12,9 @@ export function useAgentForm(agent: Agent, onSaved: () => void) {
     setSaved(true);
     onSaved();
   });
-
-  const set = (patch: Partial<AgentSettings>) => {
+  const change = (next: AgentSettings) => {
     setSaved(false);
-    setDraft((now) => ({ ...now, ...patch }));
+    setDraft(next);
   };
-  const toggle = (field: ListField, value: string) => {
-    const list = draft[field];
-    set({ [field]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value] });
-  };
-
-  return { ...submit, draft, saved, set, toggle };
+  return { ...submit, ...useAgentDraft(draft, change, submit.fields), saved };
 }
-
-export type AgentForm = ReturnType<typeof useAgentForm>;

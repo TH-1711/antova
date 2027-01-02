@@ -8,6 +8,7 @@ import { aiHubApi, type Draft } from '@/lib/aiHub';
 import type { Approval } from '@/lib/approvalsApi';
 import { draftState } from '@/lib/dossierGates';
 import { useSession } from '@/lib/session';
+import { hubLink } from '@/lib/hubs';
 
 type Props = {
   title: string;
@@ -82,7 +83,7 @@ function NoDraft({ bidId, locked }: { bidId: string; locked: boolean }) {
     <EmptyState
       title="Chưa có bản nháp"
       description="Mục này nhận kết quả khi task ở AI Hub được duyệt."
-      action={<LinkButton to={`/ai-hub?bid=${encodeURIComponent(bidId)}`}>Soạn ở AI Hub</LinkButton>}
+      action={<LinkButton to={hubLink(bidId)}>Soạn ở AI Hub</LinkButton>}
     />
   );
 }

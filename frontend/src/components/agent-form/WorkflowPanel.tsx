@@ -1,13 +1,13 @@
 import { Icon } from '@/components/Icon';
 import { Panel } from '@/components/Panel';
 import { AGENT_STEPS, LOCKED_STEPS } from '@/lib/agentHub';
-import type { AgentForm } from './useAgentForm';
+import type { AgentDraft } from './useAgentDraft';
 
 const NODE = 'rounded-panel flex min-h-11 w-full max-w-sm items-center justify-center gap-2 border px-4 font-semibold';
 const Line = () => <span aria-hidden="true" className="bg-control h-4 w-px" />;
 
 /** Cột giữa: các bước agent làm, từ trên xuống. Bước tắt thì bỏ qua. */
-export function WorkflowPanel({ form }: { form: AgentForm }) {
+export function WorkflowPanel({ form }: { form: AgentDraft }) {
   const { draft, toggle } = form;
   return (
     <Panel title="Workflow">

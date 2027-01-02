@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import type { Bid } from '@/lib/bids';
+import { hubLink } from '@/lib/hubs';
 import { AgentDesk } from './AgentDesk';
 import { DeptSide } from './DeptSide';
 import { tasksFor, todos } from './deskState';
@@ -28,9 +29,11 @@ export function Office({ bid }: { bid: Bid }) {
   }
 
   const linkTo = (departmentId: string, taskId?: string) =>
-    `/ai-hub?${new URLSearchParams({ bid: bid.id, dept: departmentId, ...(taskId && { task: taskId }) }).toString()}`;
-  // Phòng đã tắt chỉ còn hiện khi còn task của gói này.
-  const desks = data.agents.filter((a) => a.departmentActive || tasksFor(data.tasks, a.departmentId).length > 0);
+    hubLink(bid.id, { dept: departmentId, ...(taskId && { task: taskId }) });
+  // Phòng đã tắt hay đã ra khỏi đội chỉ còn hiện khi còn task của gói này.
+  const desks = data.agents.filter(
+    (a) => (a.departmentActive && data.team.includes(a)) || tasksFor(data.tasks, a.departmentId).length > 0,
+  );
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -40,12 +43,12 @@ export function Office({ bid }: { bid: Bid }) {
         {adding && (
           <NewTaskForm
             bidId={bid.id}
-            agents={data.agents}
+            agents={data.team}
             onClose={() => setAdding(false)}
             onCreated={(task) => {
               setAdding(false);
               reload();
-              setParams({ bid: bid.id, dept: task.departmentId, task: task.id });
+              setParams({ dept: task.departmentId, task: task.id });
             }}
           />
         )}

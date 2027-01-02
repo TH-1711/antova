@@ -6,7 +6,8 @@ import { StageMeter, StageNote } from '@/components/StageMeter';
 import { Tag } from '@/components/Tag';
 import { BID_STATUS } from '@/lib/bids';
 import { formatDateTime, formatMoney } from '@/lib/format';
-import { blockersOf, type Execution } from '@/lib/bidStage';
+import type { Execution } from '@/lib/bidStage';
+import { hubLink, stuckOf } from '@/lib/hubs';
 
 /** Đã nộp hay đã có kết quả thì không đếm ngược nữa. */
 function Closing({ row: { bid } }: { row: Execution }) {
@@ -14,13 +15,17 @@ function Closing({ row: { bid } }: { row: Execution }) {
   return <span className="text-muted">{formatDateTime(bid.tender.closingAt)}</span>;
 }
 
-/** Số mục đã duyệt, kèm số mục đang chặn việc nộp. */
+/** Số mục đã duyệt, kèm số task đang kẹt ở AI Hub. */
 function Drafts({ row }: { row: Execution }) {
-  const blocked = blockersOf(row).length;
+  const blocked = stuckOf(row);
   return (
     <>
       <DossierProgress row={row} />
-      {blocked > 0 && <p className="text-danger mt-1 text-xs font-semibold">{blocked} mục đang chặn</p>}
+      {blocked > 0 && (
+        <Link to={hubLink(row.bid.id)} className="text-danger mt-1 block text-xs font-semibold hover:underline">
+          {blocked} task đang kẹt
+        </Link>
+      )}
     </>
   );
 }

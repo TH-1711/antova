@@ -13,7 +13,9 @@ import { HubActivity } from '@/components/HubActivity';
 import { TaskTodo } from '@/components/TaskTodo';
 import { AGENT_STATES, tasksOf, type Task } from '@/lib/agents';
 import { DossierProgress } from '@/components/DossierProgress';
-import { blockersOf, stageOf, type Execution } from '@/lib/bidStage';
+import { stageOf, type Execution } from '@/lib/bidStage';
+import { hubApi, hubLink, stuckOf } from '@/lib/hubs';
+import { useQuery } from '@/lib/useQuery';
 
 const STEPS = [
   { title: 'Chuẩn bị', icon: 'list', stages: ['Chuẩn bị'] },
@@ -47,7 +49,7 @@ function Stat({ label, value, children }: { label: string; value: ReactNode; chi
 
 function Stats({ row }: { row: Execution }) {
   const { tender, status } = row.bid;
-  const blockers = blockersOf(row).length;
+  const blockers = stuckOf(row);
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <Stat label="Tiến độ hồ sơ" value={<DossierProgress row={row} />}>
@@ -57,7 +59,7 @@ function Stats({ row }: { row: Execution }) {
         {formatDateTime(tender.closingAt)}
       </Stat>
       <Stat label="Blocker" value={<span className={blockers > 0 ? 'text-danger' : ''}>{blockers}</span>}>
-        {blockers > 0 ? 'Cần xử lý trước khi nộp' : 'Không có mục nào bị chặn'}
+        {blockers > 0 ? 'Task lỗi hoặc đang kẹt ở AI Hub' : 'Không có task nào bị kẹt'}
       </Stat>
     </div>
   );
@@ -69,7 +71,7 @@ function Agents({ bidId, tasks }: { bidId: string; tasks: Task[] }) {
       <ul className="divide-line grid divide-y">
         {tasks.map((t) => (
           <li key={t.kind} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <Link to={`/ai-hub?bid=${bidId}&tab=docs&doc=${t.kind}`} className="hover:text-primary font-semibold">
+            <Link to={hubLink(bidId, { tab: 'docs', doc: t.kind })} className="hover:text-primary font-semibold">
               {t.agent}
               <span className="text-muted block text-xs font-normal">{t.title}</span>
             </Link>
@@ -83,8 +85,8 @@ function Agents({ bidId, tasks }: { bidId: string; tasks: Task[] }) {
 
 const tabsOf = (bid: Bid) => [
   { to: `/bids/${bid.id}`, label: 'Tổng quan', active: true },
-  { to: `/ai-hub?bid=${bid.id}&tab=docs`, label: 'Bộ hồ sơ', active: false },
-  { to: `/ai-hub?bid=${bid.id}`, label: 'AI Hub', active: false },
+  { to: hubLink(bid.id, { tab: 'docs' }), label: 'Bộ hồ sơ', active: false },
+  { to: hubLink(bid.id), label: 'AI Hub', active: false },
   { to: `/risk-radar?bid=${bid.id}`, label: 'Rủi ro', active: false },
   { to: `/tenders/${bid.tender.id}/dossier`, label: 'Kiểm tra hồ sơ', active: false },
   { to: `/dossiers/${bid.id}/approval`, label: 'Duyệt hồ sơ', active: false },
@@ -94,8 +96,12 @@ type Props = { bid: Bid; header: (row: Execution) => ReactNode };
 
 export function WorkspaceBody({ bid, header }: Props) {
   const hub = useRuns(bid.id, (signal) => aiHubApi.drafts(bid.id, signal));
+  const stuck = useQuery(`stuck:${bid.id}`, async (signal) => {
+    const page = await hubApi.list(1, signal, 100);
+    return page.data.find((h) => h.bid.id === bid.id)?.stuck ?? 0;
+  });
   if (!hub.loaded) return hub.error ? <Alert>{hub.error}</Alert> : <p role="status">Đang tải hồ sơ…</p>;
-  const row = { bid, drafts: hub.runs };
+  const row = { bid, drafts: hub.runs, stuck: stuck.data ?? 0 };
   const tasks = tasksOf(hub.runs);
   return (
     <>

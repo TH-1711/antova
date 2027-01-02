@@ -10,6 +10,7 @@ import { Tag } from '@/components/Tag';
 import { aiHubApi, type Draft } from '@/lib/aiHub';
 import { useSession } from '@/lib/session';
 import type { Bid } from '@/lib/bids';
+import { hubLink } from '@/lib/hubs';
 import { AGENT_STATES, type AgentState, type Section } from '@/lib/agents';
 import { VersionList } from './VersionList';
 
@@ -56,7 +57,7 @@ function Preview({ bidId, title, tender, latest, shown, old }: PreviewProps) {
         <EmptyState
           title="Chưa có bản nháp"
           description="Mục này nhận kết quả khi task ở AI Hub được duyệt."
-          action={<LinkButton to={`/ai-hub?bid=${bidId}`}>Đến phòng làm việc</LinkButton>}
+          action={<LinkButton to={hubLink(bidId)}>Đến phòng làm việc</LinkButton>}
         />
       )}
     </div>

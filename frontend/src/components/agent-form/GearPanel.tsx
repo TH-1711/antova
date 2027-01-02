@@ -2,10 +2,10 @@ import { Panel } from '@/components/Panel';
 import { TextAreaField } from '@/components/TextAreaField';
 import { AGENT_TOOLS, DATA_SCOPES } from '@/lib/agentHub';
 import { CheckList } from './CheckList';
-import type { AgentForm } from './useAgentForm';
+import type { AgentDraft } from './useAgentDraft';
 
 /** Cột phải: tool, dữ liệu được đọc và quy định riêng. */
-export function GearPanel({ form }: { form: AgentForm }) {
+export function GearPanel({ form }: { form: AgentDraft }) {
   const { draft, set, toggle, fields } = form;
   return (
     <Panel title="Đồ nghề">

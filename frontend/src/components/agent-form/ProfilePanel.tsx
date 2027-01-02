@@ -4,12 +4,12 @@ import { TextAreaField } from '@/components/TextAreaField';
 import { TextField } from '@/components/TextField';
 import { AGENT_DUTIES, AGENT_ICONS, type Option } from '@/lib/agentHub';
 import { CheckList } from './CheckList';
-import type { AgentForm } from './useAgentForm';
+import type { AgentDraft } from './useAgentDraft';
 
-type Props = { form: AgentForm; owners: Option[] };
+type Props = { form: AgentDraft; owners: Option[]; ownerLabel: string };
 
 /** Cột trái: agent là ai, ai phụ trách, đảm nhận việc gì. */
-export function ProfilePanel({ form, owners }: Props) {
+export function ProfilePanel({ form, owners, ownerLabel }: Props) {
   const { draft, set, toggle, fields } = form;
   return (
     <Panel title="Hồ sơ agent">
@@ -38,7 +38,7 @@ export function ProfilePanel({ form, owners }: Props) {
           onChange={(e) => set({ description: e.target.value })}
         />
         <SelectField
-          label="Người phụ trách (được duyệt và nhận mail)"
+          label={ownerLabel}
           options={owners}
           value={draft.ownerUserId ?? ''}
           onChange={(e) => set({ ownerUserId: e.target.value || null })}
