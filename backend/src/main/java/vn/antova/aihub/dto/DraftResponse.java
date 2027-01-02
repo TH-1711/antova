@@ -8,6 +8,7 @@ public record DraftResponse(
         UUID id,
         UUID bidId,
         String kind,
+        UUID dossierItemId,
         String status,
         String aiMode,
         String failureReason,

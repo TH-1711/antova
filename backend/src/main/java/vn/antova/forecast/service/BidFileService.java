@@ -58,12 +58,19 @@ public class BidFileService {
         return new BidFileContent(file.getFileName(), file.getContentType(), file.getContent());
     }
 
+    /** Người gọi đã kiểm mục thuộc đúng gói. */
+    public void place(CurrentUser user, UUID bidId, UUID fileId, UUID itemId) {
+        bidLogic.lock(user.companyId(), bidId);
+        fileLogic.get(user.companyId(), bidId, fileId).place(itemId);
+    }
+
     public void delete(CurrentUser user, UUID bidId, UUID id) {
         fileLogic.delete(bidLogic.lock(user.companyId(), bidId), id);
     }
 
     private static BidFileResponse toResponse(BidFile f) {
         return new BidFileResponse(
-                f.getId(), f.getFileName(), f.getContentType(), f.getSizeBytes(), f.getUploadedAt());
+                f.getId(), f.getFileName(), f.getContentType(), f.getSizeBytes(), f.getUploadedAt(),
+                f.getDossierItemId());
     }
 }

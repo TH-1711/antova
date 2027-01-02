@@ -39,10 +39,11 @@ public class TaskPlanService {
     private final BidContextService bidContextService;
     private final DepartmentService departmentService;
     private final HubLogic hubLogic;
+    private final TaskItemPrefillService itemPrefill;
 
     public TaskPlanService(TaskService taskService, TaskLogic taskLogic, TaskPolicyLogic policy,
             RequirementRoutingLogic routing, BidContextService bidContextService,
-            DepartmentService departmentService, HubLogic hubLogic) {
+            DepartmentService departmentService, HubLogic hubLogic, TaskItemPrefillService itemPrefill) {
         this.taskService = taskService;
         this.taskLogic = taskLogic;
         this.policy = policy;
@@ -50,6 +51,7 @@ public class TaskPlanService {
         this.bidContextService = bidContextService;
         this.departmentService = departmentService;
         this.hubLogic = hubLogic;
+        this.itemPrefill = itemPrefill;
     }
 
     /** Phòng đã có task của gói này thì không đề xuất thêm. Trả về các task mới. */
@@ -76,7 +78,11 @@ public class TaskPlanService {
                         .findFirst()
                         .map(d -> new TaskBrief(bidId, d.id(), null, null,
                                 title(d.name(), context.tender().code()), detail(entry.getValue()), null, deadline))
-                        .map(brief -> taskLogic.propose(current.companyId(), current.userId(), brief).getId())
+                        .map(brief -> {
+                            var task = taskLogic.propose(current.companyId(), current.userId(), brief);
+                            itemPrefill.prefill(current, task);
+                            return task.getId();
+                        })
                         .orElse(null))
                 .filter(Objects::nonNull)
                 .toList();

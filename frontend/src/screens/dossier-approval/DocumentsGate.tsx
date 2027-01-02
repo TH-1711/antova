@@ -2,7 +2,7 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { Panel } from '@/components/Panel';
 import type { Bid } from '@/lib/bids';
-import { sectionsFor } from '@/lib/dossierGates';
+import { draftsOf, sectionsFor } from '@/lib/dossierGates';
 import { DocumentReview } from './DocumentReview';
 import type { ApprovalData } from './useApprovalData';
 
@@ -20,11 +20,11 @@ export function DocumentsGate({ bid, data }: { bid: Bid; data: ApprovalData }) {
           </p>
         )}
         {review &&
-          sectionsFor(review.drafts).map(({ kind, title }) => (
+          sectionsFor(review.drafts, review.items).map((section) => (
             <DocumentReview
-              key={kind}
-              title={title}
-              drafts={review.drafts.filter((d) => d.kind === kind)}
+              key={section.itemId ?? section.kind}
+              title={section.title}
+              drafts={draftsOf(review.drafts, section)}
               approvals={review.approvals}
               bidId={bid.id}
               locked={bid.lockReason === 'LOCKED'}

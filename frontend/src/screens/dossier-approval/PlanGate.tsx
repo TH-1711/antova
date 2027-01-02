@@ -17,7 +17,7 @@ export function PlanGate({ bid, data }: { bid: Bid; data: ApprovalData }) {
   const { review, reviewError, score } = data;
   const approvals = review.data?.approvals;
   const error = reviewError || score.error;
-  const sections = sectionsFor([]);
+  const sections = sectionsFor([], review.data?.items);
 
   return (
     <Panel title="Cổng 2: Duyệt kế hoạch soạn">
@@ -26,7 +26,7 @@ export function PlanGate({ bid, data }: { bid: Bid; data: ApprovalData }) {
           <p>AI sẽ soạn {sections.length} mục:</p>
           <ul className="list-disc pl-5">
             {sections.map((s) => (
-              <li key={s.kind}>{s.title}</li>
+              <li key={s.itemId ?? s.kind}>{s.title}</li>
             ))}
           </ul>
         </div>

@@ -1,5 +1,6 @@
 import { aiHubApi } from '@/lib/aiHub';
 import { approvalsApi } from '@/lib/approvalsApi';
+import { dossierItemApi } from '@/lib/dossierItems';
 import { dossiersApi } from '@/lib/dossiersApi';
 import { useQuery } from '@/lib/useQuery';
 
@@ -8,14 +9,15 @@ import { useQuery } from '@/lib/useQuery';
  * nên soạn xong là lượt duyệt cũng mới theo. Hỏng lượt duyệt thì vẫn giữ bản nháp để xem.
  */
 async function loadReview(bidId: string, signal: AbortSignal) {
-  const [drafts, { approvals, approvalsError }] = await Promise.all([
+  const [drafts, items, { approvals, approvalsError }] = await Promise.all([
     aiHubApi.drafts(bidId, signal),
+    dossierItemApi.list(bidId, signal),
     approvalsApi.list(bidId, signal).then(
       (list) => ({ approvals: list, approvalsError: '' }),
       (e: Error) => ({ approvals: undefined, approvalsError: e.message }),
     ),
   ]);
-  return { drafts, approvals, approvalsError };
+  return { drafts, items, approvals, approvalsError };
 }
 
 /** Dữ liệu của các cổng. Mỗi nguồn tải và báo lỗi riêng, để một chỗ hỏng không che cả màn. */

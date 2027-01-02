@@ -4,7 +4,8 @@ import type { Draft, DraftKind } from './aiHub';
 import type { Approval, approvalsApi, DossierLock, Seal } from './approvalsApi';
 
 export type GateState = 'WAITING' | 'APPROVED' | 'STALE';
-export type Section = { kind: DraftKind; title: string };
+import type { DossierItem } from './dossierItems';
+export type Section = { kind: DraftKind; title: string; itemId?: string };
 
 const REQUIRED: readonly Section[] = [
   { kind: 'COVER_LETTER', title: 'Đơn dự thầu' },
@@ -17,9 +18,27 @@ const PERSONNEL: Section = { kind: 'PERSONNEL', title: 'Nhân sự chủ chốt'
 export const latestReady = (drafts: readonly Draft[], kind: DraftKind) =>
   drafts.find((d) => d.kind === kind && d.status === 'DONE');
 
+/** Bản xong gần nhất của một mục: theo mục hồ sơ nếu có, không thì theo loại. */
+export const draftsOf = (drafts: readonly Draft[], section: Section) =>
+  drafts.filter((d) => (section.itemId ? d.dossierItemId === section.itemId : d.kind === section.kind));
+
+const readyOf = (drafts: readonly Draft[], section: Section) =>
+  draftsOf(drafts, section).find((d) => d.status === 'DONE');
+
+/** Mục có bản chữ của gói dùng danh mục. Chưa soạn gì thì chỉ hiện mục bắt buộc mà AI soạn được. */
+function itemSections(drafts: readonly Draft[], items: readonly DossierItem[]): Section[] {
+  return items.flatMap((item) => {
+    if (item.removedReason !== null || !item.draftKind) return [];
+    const section = { kind: item.draftKind, title: item.name, itemId: item.id };
+    return item.required || readyOf(drafts, section) ? [section] : [];
+  });
+}
+
 /** Các mục của bộ hồ sơ. Mục không bắt buộc chỉ có khi đã soạn xong. */
-export const sectionsFor = (drafts: readonly Draft[]): Section[] =>
-  latestReady(drafts, PERSONNEL.kind) ? [...REQUIRED, PERSONNEL] : [...REQUIRED];
+export function sectionsFor(drafts: readonly Draft[], items: readonly DossierItem[] = []): Section[] {
+  if (items.length > 0) return itemSections(drafts, items);
+  return latestReady(drafts, PERSONNEL.kind) ? [...REQUIRED, PERSONNEL] : [...REQUIRED];
+}
 
 /** Cổng 2 và 4 duyệt cả hồ sơ. */
 export function gateState(approvals: readonly Approval[], gate: 2 | 4): GateState {
@@ -48,14 +67,23 @@ const DRAFT_BLOCKERS = {
 } as const;
 
 /** Lý do chưa khóa được. Rỗng là khóa được. */
-export function lockBlockers(drafts: readonly Draft[], approvals: readonly Approval[]): string[] {
-  const sections = sectionsFor(drafts).flatMap(({ kind, title }) => {
-    const draft = latestReady(drafts, kind);
+export function lockBlockers(
+  drafts: readonly Draft[],
+  approvals: readonly Approval[],
+  items: readonly DossierItem[] = [],
+): string[] {
+  const hasFile = (id?: string) => items.some((i) => i.id === id && i.files.length > 0);
+  const sections = sectionsFor(drafts, items).flatMap((section) => {
+    const draft = readyOf(drafts, section);
+    if (!draft && hasFile(section.itemId)) return [];
     const reason = draft ? DRAFT_BLOCKERS[draftState(draft, approvals)] : 'chưa có bản nháp';
-    return reason ? [`${title}: ${reason}.`] : [];
+    return reason ? [`${section.title}: ${reason}.`] : [];
   });
+  const fileOnly = items
+    .filter((i) => i.required && i.removedReason === null && !i.draftKind && i.files.length === 0)
+    .map((i) => `${i.name}: chưa có file.`);
   const running = drafts.some((d) => d.status === 'PENDING') ? ['AI đang soạn một mục. Chờ xong rồi khóa.'] : [];
-  return [...PLAN_BLOCKERS[gateState(approvals, 2)], ...sections, ...running];
+  return [...PLAN_BLOCKERS[gateState(approvals, 2)], ...sections, ...fileOnly, ...running];
 }
 
 /** Lần khóa đang có hiệu lực. */

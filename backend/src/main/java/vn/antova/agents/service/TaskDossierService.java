@@ -3,6 +3,9 @@ package vn.antova.agents.service;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import vn.antova.aihub.dto.DossierItemResponse;
+import vn.antova.aihub.service.DossierItemService;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -43,20 +46,30 @@ public class TaskDossierService {
     private final DraftService draftService;
     private final JsonMapper json;
     private final HubLogic hubLogic;
+    private final DossierItemService itemService;
 
     public TaskDossierService(
             TaskLogic taskLogic, DepartmentService departmentService, DraftService draftService, JsonMapper json,
-            HubLogic hubLogic) {
+            HubLogic hubLogic, DossierItemService itemService) {
         this.taskLogic = taskLogic;
         this.departmentService = departmentService;
         this.draftService = draftService;
         this.json = json;
         this.hubLogic = hubLogic;
+        this.itemService = itemService;
     }
 
     /** Gọi sau khi task chuyển sang Đã đóng. */
     void collect(CurrentUser user, Task approved) {
         var brief = approved.getBrief();
+        var items = itemService.list(user, brief.bidId());
+        if (!items.isEmpty()) {
+            if (brief.parentId() == null && brief.assignerDepartmentId() == null) {
+                requireChoice(approved);
+                fill(user, brief.bidId(), approved.getDossierItemId(), items, approved);
+            }
+            return;
+        }
         var departments = departmentService.list(user).stream()
                 .collect(Collectors.toMap(DepartmentResponse::id, d -> d));
         var hub = !hubLogic.team(user.companyId(), brief.bidId()).isEmpty();
@@ -75,7 +88,50 @@ public class TaskDossierService {
             return;
         }
         var mode = AiMode.valueOf(parts.stream().map(Task::getAiMode).filter(m -> m != null).findFirst().orElseThrow());
-        draftService.accept(user, brief.bidId(), section, mode, content(parts, departments), citations);
+        draftService.accept(user, brief.bidId(), section, null, mode, content(parts, departments), citations);
+    }
+
+    /** Task đã duyệt chuyển mục: dựng lại cả mục cũ lẫn mục mới. */
+    void move(CurrentUser user, Task task, UUID previous) {
+        var bidId = task.getBrief().bidId();
+        var items = itemService.list(user, bidId);
+        if (previous != null && !previous.equals(task.getDossierItemId())) {
+            draftService.clearItem(user, bidId, previous);
+            fill(user, bidId, previous, items, task);
+        }
+        fill(user, bidId, task.getDossierItemId(), items, task);
+    }
+
+    private static void requireChoice(Task task) {
+        if (task.getDossierItemId() == null && !task.isNoDossier()) {
+            throw new ApiException(HttpStatus.CONFLICT, "item_required",
+                    "Chọn mục hồ sơ cho task, hoặc chọn Không đưa vào hồ sơ, rồi mới duyệt.");
+        }
+    }
+
+    /** Các task đã duyệt cùng một mục ghép thành một bản. */
+    private void fill(CurrentUser user, UUID bidId, UUID itemId, List<DossierItemResponse> items, Task trigger) {
+        var item = items.stream().filter(i -> i.id().equals(itemId) && i.draftKind() != null).findFirst();
+        if (item.isEmpty()) {
+            return;
+        }
+        var parts = taskLogic.list(user.companyId()).stream()
+                .filter(t -> t.getStatus() == TaskStatus.DONE && itemId.equals(t.getDossierItemId()))
+                .sorted(Comparator.comparing(Task::getCreatedAt))
+                .toList();
+        if (parts.isEmpty()) {
+            return;
+        }
+        var citations = parts.stream().flatMap(t -> citations(t).stream()).distinct().toList();
+        if (citations.isEmpty()) {
+            taskLogic.addMessage(trigger, "Hệ thống", MessageKind.SYSTEM,
+                    "Kết quả không có căn cứ trong HSMT nên chưa đưa vào hồ sơ.");
+            return;
+        }
+        var departments = departmentService.list(user).stream()
+                .collect(Collectors.toMap(DepartmentResponse::id, d -> d));
+        var mode = AiMode.valueOf(parts.stream().map(Task::getAiMode).filter(m -> m != null).findFirst().orElseThrow());
+        draftService.accept(user, bidId, item.get().draftKind(), itemId, mode, content(parts, departments), citations);
     }
 
     private static boolean belongs(

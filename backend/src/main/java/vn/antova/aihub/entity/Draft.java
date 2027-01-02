@@ -23,6 +23,7 @@ public class Draft extends BidRun {
     private DraftReview review;
 
     private String reviewNote;
+    private UUID dossierItemId;
 
     /** Phiên agent đã soạn bản này. Trống với bản soạn một lượt. */
     private UUID agentSessionId;
@@ -43,6 +44,15 @@ public class Draft extends BidRun {
         draft.review(DraftReview.APPROVED, "");
         draft.agentSessionId = sessionId;
         return draft;
+    }
+
+    /** Mục hồ sơ của bản này. Trống là gói không dùng danh mục, hoặc bài đã chuyển khỏi mục. */
+    public void place(UUID itemId) {
+        this.dossierItemId = itemId;
+    }
+
+    public UUID getDossierItemId() {
+        return dossierItemId;
     }
 
     public void complete(AiMode mode, String content) {

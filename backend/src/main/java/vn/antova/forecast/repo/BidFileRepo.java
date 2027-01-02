@@ -25,7 +25,7 @@ public interface BidFileRepo extends BaseRepo<BidFile, UUID> {
     /** Không lấy cột content. Số dòng đã bị chặn bởi BidFileLogic.MAX_FILES. */
     @Query("""
             select new vn.antova.forecast.dto.BidFileResponse(
-                f.id, f.fileName, f.contentType, f.sizeBytes, f.uploadedAt)
+                f.id, f.fileName, f.contentType, f.sizeBytes, f.uploadedAt, f.dossierItemId)
             from BidFile f
             where f.companyId = :companyId and f.bidId = :bidId and f.purpose = 'DOSSIER'
             order by f.fileName, f.id

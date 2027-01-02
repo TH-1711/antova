@@ -3,6 +3,7 @@ import { Button } from '@/components/Button';
 import { approvalsApi, type Approval, type Seal } from '@/lib/approvalsApi';
 import type { Draft } from '@/lib/aiHub';
 import type { Bid } from '@/lib/bids';
+import type { DossierItem } from '@/lib/dossierItems';
 import { gateState, lockBlockers, sealDossier, type GateState } from '@/lib/dossierGates';
 import { useSession } from '@/lib/session';
 import { useAction } from '@/lib/useAction';
@@ -11,16 +12,17 @@ type Props = {
   bid: Bid;
   drafts: Draft[];
   approvals: Approval[];
+  items: DossierItem[];
   onSealed: (seal: Seal) => void;
   onChanged: () => void;
 };
 
 /** Phần cổng 4 khi hồ sơ chưa khóa. Khóa xong thì bị gỡ, nên lời báo lỗi cũ không còn. */
-export function SealControls({ bid, drafts, approvals, onSealed, onChanged }: Props) {
+export function SealControls({ bid, drafts, approvals, items, onSealed, onChanged }: Props) {
   const admin = useSession()?.user.role === 'ADMIN';
   const { pending, error, run } = useAction();
   const gate4 = gateState(approvals, 4);
-  const blockers = lockBlockers(drafts, approvals);
+  const blockers = lockBlockers(drafts, approvals, items);
 
   async function seal() {
     if (pending) return;

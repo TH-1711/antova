@@ -69,6 +69,8 @@ export type Task = {
   canWork: boolean;
   /** Lần chạy gần nhất dùng bảng số liệu cũ. */
   outdated: boolean;
+  dossierItemId: string | null;
+  noDossier: boolean;
   /** Chỉ có khi xem một task. */
   messages: TaskMessage[];
 };
@@ -99,6 +101,8 @@ export const taskApi = {
   message: (id: string, content: string) => post(path(id, '/messages'), { content }),
   submit: (id: string, content: string) => post(path(id, '/results'), { content }),
   cancel: (id: string) => post(path(id, '/cancellations')),
+  chooseItem: (id: string, body: { dossierItemId: string | null; none: boolean }) =>
+    requestData<Task>(path(id, ''), { method: 'PATCH', body }),
   rerun: (id: string) => post(path(id, '/runs')),
   runs: (id: string, signal: AbortSignal) => requestData<TaskRun[]>(path(id, '/runs'), { signal }),
   /** Form có "content" và "file". */

@@ -46,6 +46,16 @@ public class DraftLogic extends BidRunLogic<Draft> {
                 companyId, bidId, kind, RunStatus.DONE);
     }
 
+    public Optional<Draft> latestOfItem(UUID companyId, UUID bidId, UUID itemId) {
+        return draftRepo.findFirstByCompanyIdAndBidIdAndDossierItemIdAndStatusOrderByCreatedAtDescIdDesc(
+                companyId, bidId, itemId, RunStatus.DONE);
+    }
+
+    /** Không còn task nào soạn mục này thì các bản của nó rời khỏi mục. */
+    public void clearItem(UUID companyId, UUID bidId, UUID itemId) {
+        draftRepo.findByCompanyIdAndBidIdAndDossierItemId(companyId, bidId, itemId).forEach(d -> d.place(null));
+    }
+
     /** Bản nháp nào cũng phải dẫn về yêu cầu của HSMT, nên chưa trích yêu cầu thì chưa soạn được. */
     public Draft start(UUID companyId, UUID bidId, String kind, BidContext context) {
         if (context.requirements().isEmpty()) {

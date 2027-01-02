@@ -7,6 +7,7 @@ import { Tag } from '@/components/Tag';
 import { formatDate } from '@/lib/format';
 import { TASK_STATES, taskApi, type Task } from '@/lib/tasks';
 import { useQuery } from '@/lib/useQuery';
+import { ItemPicker } from './ItemPicker';
 import { RunHistory } from './RunHistory';
 import { TaskDecision } from './TaskDecision';
 import { TaskResult } from './TaskResult';
@@ -38,6 +39,7 @@ function Body({ task, nameOf, onChanged }: { task: Task } & Pick<Props, 'nameOf'
         {task.status === 'FAILED' && task.failureReason && <Alert>{task.failureReason}</Alert>}
         {task.workPackage && <WorkPackageView pack={task.workPackage} />}
         <TaskResult task={task} onChanged={onChanged} />
+        <ItemPicker task={task} onChanged={onChanged} />
         <TaskDecision task={task} onChanged={onChanged} />
         <RunHistory key={`${task.id}:${task.status}`} taskId={task.id} />
         <TaskThread task={task} onChanged={onChanged} />

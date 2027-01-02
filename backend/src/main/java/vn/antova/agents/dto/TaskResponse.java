@@ -27,6 +27,8 @@ public record TaskResponse(
         boolean canApprove,
         boolean canWork,
         boolean outdated,
+        UUID dossierItemId,
+        boolean noDossier,
         List<Message> messages) {
 
     public record Message(

@@ -5,6 +5,7 @@ import { ConfirmButton } from '@/components/ConfirmButton';
 import { TextAreaField } from '@/components/TextAreaField';
 import { taskApi, type Decision, type Task } from '@/lib/tasks';
 import { useAction } from '@/lib/useAction';
+import { RerunButton } from './RerunButton';
 
 type Props = { task: Task; onChanged: () => void };
 type Act = { pending: boolean; send: (call: () => Promise<unknown>) => void };
@@ -36,8 +37,6 @@ function Review({ task, pending, send }: Act & { task: Task }) {
   );
 }
 
-const STUCK = ['QUEUED', 'FAILED', 'BLOCKED'];
-
 /** Nút quyết định theo trạng thái và quyền của người đang xem. */
 export function TaskDecision({ task, onChanged }: Props) {
   const { pending, error, run } = useAction();
@@ -46,9 +45,6 @@ export function TaskDecision({ task, onChanged }: Props) {
       await call();
       onChanged();
     });
-  const rerunnable = STUCK.includes(task.status) && (task.canWork || task.canApprove);
-  const redoable =
-    (task.status === 'REVIEW' && (task.canWork || task.canApprove)) || (task.status === 'DONE' && task.canApprove);
   const closable = task.canApprove && task.status !== 'DONE' && task.status !== 'OBSOLETE';
 
   return (
@@ -61,22 +57,7 @@ export function TaskDecision({ task, onChanged }: Props) {
             Duyệt gửi
           </Button>
         )}
-        {redoable && (
-          <ConfirmButton
-            label={`Chạy lại agent cho task ${task.title}`}
-            question="Chạy lại tốn một lượt AI. Bản đã duyệt vẫn nằm trong hồ sơ tới khi bản mới được duyệt."
-            busy={pending}
-            busyLabel="Đang gửi…"
-            onConfirm={() => send(() => taskApi.rerun(task.id))}
-          >
-            Chạy lại agent
-          </ConfirmButton>
-        )}
-        {rerunnable && (
-          <Button disabled={pending} onClick={() => send(() => taskApi.rerun(task.id))}>
-            Chạy lại agent
-          </Button>
-        )}
+        <RerunButton task={task} pending={pending} onRerun={() => send(() => taskApi.rerun(task.id))} />
         {closable && (
           <ConfirmButton
             label={`Bỏ task ${task.title}`}

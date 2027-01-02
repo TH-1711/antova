@@ -36,6 +36,8 @@ public class Task {
     private Instant updatedAt;
     private Instant sentAt;
     private boolean reapprovalPending;
+    private UUID dossierItemId;
+    private boolean noDossier;
 
     protected Task() {}
 
@@ -55,6 +57,20 @@ public class Task {
 
     public boolean isReapprovalPending() {
         return reapprovalPending;
+    }
+
+    /** Mục hồ sơ task này soạn. noDossier là người duyệt chọn không đưa vào hồ sơ. */
+    public void file(UUID itemId, boolean none) {
+        this.dossierItemId = none ? null : itemId;
+        this.noDossier = none;
+    }
+
+    public UUID getDossierItemId() {
+        return dossierItemId;
+    }
+
+    public boolean isNoDossier() {
+        return noDossier;
     }
 
     /** Bên gọi phải kiểm canBecome trước. */

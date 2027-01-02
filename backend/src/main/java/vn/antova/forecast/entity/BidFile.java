@@ -30,6 +30,7 @@ public class BidFile {
 
     /** DOSSIER là file của bộ hồ sơ, ANSWER là file kèm câu trả lời của task. */
     private String purpose = "DOSSIER";
+    private UUID dossierItemId;
 
     protected BidFile() {}
 
@@ -43,6 +44,14 @@ public class BidFile {
         var file = new BidFile(companyId, bidId, fileName);
         file.purpose = "ANSWER";
         return file;
+    }
+
+    public void place(UUID itemId) {
+        this.dossierItemId = itemId;
+    }
+
+    public UUID getDossierItemId() {
+        return dossierItemId;
     }
 
     /** Lần tải đầu hoặc tải đè file cùng tên. */

@@ -54,6 +54,7 @@ public class ManifestService {
     private final CapabilityFactService factService;
     private final DossierService dossierService;
     private final JsonMapper mapper;
+    private final ItemEntryService itemEntries;
 
     public ManifestService(
             DraftLogic draftLogic,
@@ -65,7 +66,8 @@ public class ManifestService {
             BidFileService fileService,
             CapabilityFactService factService,
             DossierService dossierService,
-            JsonMapper mapper) {
+            JsonMapper mapper,
+            ItemEntryService itemEntries) {
         this.draftLogic = draftLogic;
         this.approvalLogic = approvalLogic;
         this.documentLogic = documentLogic;
@@ -76,6 +78,7 @@ public class ManifestService {
         this.factService = factService;
         this.dossierService = dossierService;
         this.mapper = mapper;
+        this.itemEntries = itemEntries;
     }
 
     /** Mã băm của một bản nháp gồm cả HSMT, nên nạp HSMT khác thì lần duyệt cũ hết hiệu lực. */
@@ -160,6 +163,10 @@ public class ManifestService {
         if (draftLogic.findRunning(user.companyId(), bidId).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "draft_running", "AI đang soạn một mục. Chờ xong rồi thử lại.");
         }
+        var items = itemEntries.drafts(user, bidId);
+        if (items.isPresent()) {
+            return items.get().stream().map(p -> entry(user, bidId, p.path(), p.draft())).toList();
+        }
         // Mục không bắt buộc mà đã soạn thì cũng phải được duyệt, để không bị bỏ khỏi hồ sơ mà không ai biết.
         return Arrays.stream(DraftKind.values())
                 .filter(kind -> DraftKind.REQUIRED.contains(kind)
@@ -172,12 +179,16 @@ public class ManifestService {
         var draft = draftLogic.latestDone(user.companyId(), bidId, kind)
                 .filter(d -> d.getReview() == DraftReview.APPROVED)
                 .orElseThrow(ManifestService::notApproved);
+        return entry(user, bidId, DRAFT_PATHS.get(kind), draft);
+    }
+
+    private DossierManifest.Entry entry(CurrentUser user, UUID bidId, String path, Draft draft) {
         var hash = draftHash(user, draft);
         var approval = approvalLogic.latestOfDraft(user.companyId(), bidId, draft.getId())
                 .filter(a -> a.getContentHash().equals(hash))
                 .orElseThrow(ManifestService::notApproved);
         return new DossierManifest.Entry(
-                DRAFT_PATHS.get(kind), Hashes.sha256(draft.getContent()), draft.getId(), approval.getId(), null);
+                path, Hashes.sha256(draft.getContent()), draft.getId(), approval.getId(), null);
     }
 
     private String documentHash(CurrentUser user, UUID tenderId) {

@@ -6,6 +6,8 @@ export type DraftKind = 'COVER_LETTER' | 'CAPABILITY' | 'TECHNICAL' | 'PERSONNEL
 export type Draft = AiRun & {
   bidId: string;
   kind: DraftKind;
+  /** Mục hồ sơ của bản này, trống khi gói không dùng danh mục. */
+  dossierItemId?: string | null;
   content: string | null;
   citations: Citation[];
   review: 'WAITING' | 'APPROVED' | 'REJECTED';

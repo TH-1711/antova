@@ -40,10 +40,12 @@ public class TaskService {
     private final BidService bidService;
     private final JsonMapper json;
     private final TaskRunLogic runLogic;
+    private final TaskItemPrefillService itemService;
 
     public TaskService(TaskLogic taskLogic, TaskPolicyLogic policy, AgentLogic agentLogic,
             HubLogic hubLogic, MemberService memberService, DepartmentService departmentService, BidService bidService,
-            JsonMapper json, TaskRunLogic runLogic) {
+            JsonMapper json, TaskRunLogic runLogic,
+            TaskItemPrefillService itemService) {
         this.taskLogic = taskLogic;
         this.policy = policy;
         this.agentLogic = agentLogic;
@@ -53,6 +55,7 @@ public class TaskService {
         this.bidService = bidService;
         this.json = json;
         this.runLogic = runLogic;
+        this.itemService = itemService;
     }
 
     @Transactional(readOnly = true)
@@ -88,6 +91,7 @@ public class TaskService {
                 request.parentId(), request.title().strip(), request.detail().strip(), request.actionCode(),
                 request.deadline());
         var task = taskLogic.propose(current.companyId(), current.userId(), brief);
+        itemService.prefill(current, task);
         return toResponse(task, actor, List.of(), false);
     }
 
@@ -167,6 +171,6 @@ public class TaskService {
                 task.getStatus().name(), task.getResult(), workPackage(task), task.getAiMode(), task.getFailureReason(),
                 task.getCreatedAt(), task.getUpdatedAt(), task.getSentAt(),
                 policy.canApprove(task, actor), policy.canWork(task, actor),
-                outdated, messages);
+                outdated, task.getDossierItemId(), task.isNoDossier(), messages);
     }
 }

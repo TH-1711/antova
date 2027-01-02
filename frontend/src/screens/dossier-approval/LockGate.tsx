@@ -93,8 +93,9 @@ type UnsealedProps = {
 /** Thiếu lượt duyệt thì chưa biết khóa được không, nên không hiện nút. */
 function Unsealed({ bid, review, onSealed, onChanged }: UnsealedProps) {
   if (!review?.approvals) return null;
-  const { drafts, approvals } = review;
-  return <SealControls bid={bid} drafts={drafts} approvals={approvals} onSealed={onSealed} onChanged={onChanged} />;
+  const { drafts, approvals, items } = review;
+  const data = { bid, drafts, approvals, items };
+  return <SealControls {...data} onSealed={onSealed} onChanged={onChanged} />;
 }
 
 function LockStatus({ lock, ref }: { lock?: DossierLock; ref: RefObject<HTMLDivElement | null> }) {

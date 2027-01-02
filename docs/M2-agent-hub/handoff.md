@@ -23,8 +23,8 @@ Người dùng viết tiếng Việt, trả lời bằng tiếng Việt, câu ng
 |---|---|
 | Thư mục làm việc | `C:\Users\Hieu\Desktop\antova\.claude\worktrees\hub-theo-goi` (git worktree) |
 | Nhánh | `feat/hub-theo-goi`, tách từ `main` tại `fcacfb9` |
-| Xong | Đợt 1 (bước 1.1 đến 1.5), đợt 2 (bước 2.1 đến 2.6), đợt 3 (bước 3.1 đến 3.7), đợt 4 (bước 4.1 đến 4.6). Xem `git log` |
-| Tiếp theo | Đợt 5, từ bước 5.1 |
+| Xong | Đợt 1 (bước 1.1 đến 1.5), đợt 2 (bước 2.1 đến 2.6), đợt 3 (bước 3.1 đến 3.7), đợt 4 (bước 4.1 đến 4.6), đợt 5 (bước 5.1 đến 5.7). Xem `git log` |
+| Tiếp theo | Đợt 6, từ bước 6.1 |
 | Chưa push, chưa PR, chưa gộp | |
 
 Thư mục chính `C:\Users\Hieu\Desktop\antova` đang do phiên khác dùng. Không sửa gì ở đó.

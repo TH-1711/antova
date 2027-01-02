@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,7 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import vn.antova.agents.dto.TaskItemRequest;
 import vn.antova.agents.dto.TaskPlanRequest;
+import vn.antova.agents.service.TaskItemService;
 import vn.antova.agents.dto.TaskRunResponse;
 import vn.antova.agents.dto.TaskRequest;
 import vn.antova.agents.dto.TaskResponse;
@@ -33,12 +36,15 @@ public class TaskController {
     private final TaskService taskService;
     private final TaskWorkflowService workflowService;
     private final TaskPlanService planService;
+    private final TaskItemService itemService;
 
     public TaskController(
-            TaskService taskService, TaskWorkflowService workflowService, TaskPlanService planService) {
+            TaskService taskService, TaskWorkflowService workflowService, TaskPlanService planService,
+            TaskItemService itemService) {
         this.taskService = taskService;
         this.workflowService = workflowService;
         this.planService = planService;
+        this.itemService = itemService;
     }
 
     @GetMapping
@@ -92,6 +98,12 @@ public class TaskController {
     @PostMapping("/{id}/runs")
     public DataResponse<TaskResponse> rerun(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return new DataResponse<>(workflowService.rerun(CurrentUser.from(jwt), id));
+    }
+
+    @PatchMapping("/{id}")
+    public DataResponse<TaskResponse> choose(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestBody TaskItemRequest request) {
+        return new DataResponse<>(itemService.choose(CurrentUser.from(jwt), id, request));
     }
 
     @GetMapping("/{id}/runs")

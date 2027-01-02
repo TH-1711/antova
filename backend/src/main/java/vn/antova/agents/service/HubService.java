@@ -3,6 +3,10 @@ package vn.antova.agents.service;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import vn.antova.agents.logic.RequirementRoutingLogic;
+import vn.antova.aihub.service.BidContextService;
+import vn.antova.aihub.service.DossierItemService;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
@@ -50,11 +54,15 @@ public class HubService {
     private final MemberService memberService;
     private final BidService bidService;
     private final DossierLockService lockService;
+    private final DossierItemService itemService;
+    private final BidContextService bidContextService;
+    private final RequirementRoutingLogic routing;
 
     public HubService(HubLogic hubLogic, AgentLogic agentLogic, TaskPolicyLogic policy, TaskLogic taskLogic,
             TaskService taskService,
             DepartmentService departmentService, MemberService memberService, BidService bidService,
-            DossierLockService lockService) {
+            DossierLockService lockService, DossierItemService itemService, BidContextService bidContextService,
+            RequirementRoutingLogic routing) {
         this.hubLogic = hubLogic;
         this.agentLogic = agentLogic;
         this.policy = policy;
@@ -64,6 +72,9 @@ public class HubService {
         this.memberService = memberService;
         this.bidService = bidService;
         this.lockService = lockService;
+        this.itemService = itemService;
+        this.bidContextService = bidContextService;
+        this.routing = routing;
     }
 
     /** Mọi gói đã tham gia, kể cả gói chưa có Hub để bấm tạo. Task chỉ đếm những gì người gọi xem được. */
@@ -122,7 +133,12 @@ public class HubService {
                     : checked(member.config(), member.departmentId(), members);
             hubLogic.add(current.companyId(), request.bidId(), member.departmentId(), profile);
         }
+        itemService.createFrame(current, request.bidId(), departmentsWithRequirements(current, request.bidId()));
         return get(current, request.bidId());
+    }
+
+    private Set<String> departmentsWithRequirements(CurrentUser current, UUID bidId) {
+        return routing.route(bidContextService.get(current, bidId).requirements()).keySet();
     }
 
     /** Bid Manager sửa hoặc thêm phòng. Người đại diện chỉ sửa cấu hình agent của mình trong gói này. */

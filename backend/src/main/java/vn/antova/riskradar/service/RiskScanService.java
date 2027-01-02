@@ -80,7 +80,7 @@ public class RiskScanService {
     private List<DraftText> latestDrafts(CurrentUser user, UUID bidId) {
         var seen = new HashSet<String>();
         return draftService.list(user, bidId).stream()
-                .filter(d -> d.content() != null && seen.add(d.kind()))
+                .filter(d -> d.content() != null && seen.add(d.dossierItemId() == null ? d.kind() : d.dossierItemId().toString()))
                 .map(d -> new DraftText(d.kind(), d.content()))
                 .toList();
     }
