@@ -87,7 +87,9 @@ public class DossierItemService {
     public List<DossierItemResponse> attach(CurrentUser user, UUID bidId, UUID id, String name, byte[] content) {
         lockService.requireUnlocked(user, bidId);
         var item = itemLogic.get(user.companyId(), bidId, id);
-        var file = fileService.upload(user, bidId, name, content);
+        var file = item.getKind() == DossierItemKind.PRICE
+                ? fileService.uploadPrice(user, bidId, name, content)
+                : fileService.upload(user, bidId, name, content);
         fileService.place(user, bidId, file.id(), item.getId());
         return list(user, bidId);
     }

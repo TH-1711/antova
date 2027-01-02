@@ -3,6 +3,7 @@ package vn.antova.forecast.logic;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -37,7 +38,7 @@ public class BidFileLogic {
     }
 
     /** Trùng tên thì thay file cũ. Người gọi phải khóa dòng bid trước, để hai lần tải không chen nhau. */
-    public BidFile put(Bid bid, UUID userId, String originalName, byte[] content) {
+    public BidFile put(Bid bid, UUID userId, String originalName, byte[] content, boolean canSeePrice) {
         requireOpen(bid);
         checkSize(content);
         var name = cleanName(originalName);
@@ -47,6 +48,7 @@ public class BidFileLogic {
         var file = fileRepo
                 .findByCompanyIdAndBidIdAndPurposeAndFileName(bid.getCompanyId(), bid.getId(), "DOSSIER", name)
                 .orElseGet(() -> newFile(bid, name));
+        requirePriceAccess(file, canSeePrice);
         file.store(type.contentType(), content, userId, Instant.now().truncatedTo(ChronoUnit.MICROS));
         return fileRepo.save(file);
     }
@@ -86,9 +88,21 @@ public class BidFileLogic {
 
     /** File cũ chưa lưu mã băm thì tính từ nội dung. */
     public List<BidFileHash> hashes(UUID companyId, UUID bidId) {
+        var prices = fileRepo.listInfo(companyId, bidId).stream()
+                .filter(BidFileResponse::price)
+                .map(BidFileResponse::id)
+                .toList();
         return fileRepo.listHashes(companyId, bidId).stream()
                 .map(f -> f.sha256() != null ? f : hashNow(companyId, bidId, f))
+                .map(f -> prices.contains(f.id())
+                        ? new BidFileHash(f.id(), priceName(prices.indexOf(f.id()), f.fileName()), f.sha256())
+                        : f)
                 .toList();
+    }
+
+    private static String priceName(int index, String fileName) {
+        var dot = fileName.lastIndexOf('.');
+        return "bang-gia-" + (index + 1) + (dot < 0 ? "" : fileName.substring(dot).toLowerCase(Locale.ROOT));
     }
 
     private BidFileHash hashNow(UUID companyId, UUID bidId, BidFileHash file) {
@@ -101,10 +115,17 @@ public class BidFileLogic {
                 .orElseThrow(BidFileLogic::notFound);
     }
 
-    public void delete(Bid bid, UUID id) {
+    public void delete(Bid bid, UUID id, boolean canSeePrice) {
         requireOpen(bid);
+        requirePriceAccess(get(bid.getCompanyId(), bid.getId(), id), canSeePrice);
         if (fileRepo.deleteOwned(id, bid.getCompanyId(), bid.getId()) == 0) {
             throw notFound();
+        }
+    }
+
+    public void requirePriceAccess(BidFile file, boolean canSeePrice) {
+        if (file.isPrice() && !canSeePrice) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "price_hidden", "Bạn không có quyền xem giá của gói này.");
         }
     }
 

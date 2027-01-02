@@ -4,8 +4,10 @@ import { Panel } from '@/components/Panel';
 import { TextField } from '@/components/TextField';
 import type { Draft } from '@/lib/aiHub';
 import { dossierItemApi, type DossierItem } from '@/lib/dossierItems';
+import { useSession } from '@/lib/session';
 import { useSubmit } from '@/lib/useSubmit';
 import { ItemRow } from './ItemRow';
+import { PricePanel } from './PricePanel';
 
 type Props = { bidId: string; items: DossierItem[]; drafts: Draft[]; onChanged: () => void };
 
@@ -27,6 +29,7 @@ function AddItem({ bidId, onChanged }: { bidId: string; onChanged: () => void })
 
 /** Danh mục hồ sơ của gói: mục nào còn thiếu, mục nào đã đủ. */
 export function ItemList({ bidId, items, drafts, onChanged }: Props) {
+  const admin = useSession()?.user.role === 'ADMIN';
   const active = items.filter((i) => i.removedReason === null);
   return (
     <Panel title={`Bộ hồ sơ dự thầu · ${active.length} mục`}>
@@ -35,6 +38,7 @@ export function ItemList({ bidId, items, drafts, onChanged }: Props) {
           <ItemRow key={item.id} bidId={bidId} item={item} drafts={drafts} onChanged={onChanged} />
         ))}
       </ul>
+      {admin && active.some((i) => i.kind === 'PRICE') && <PricePanel bidId={bidId} onSaved={onChanged} />}
       <AddItem bidId={bidId} onChanged={onChanged} />
     </Panel>
   );

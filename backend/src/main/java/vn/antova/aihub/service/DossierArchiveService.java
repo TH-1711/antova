@@ -3,6 +3,11 @@ package vn.antova.aihub.service;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Set;
+import java.util.stream.Collectors;
+import vn.antova.forecast.dto.BidFileResponse;
+import vn.antova.forecast.service.PriceAccessService;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -32,18 +37,21 @@ public class DossierArchiveService {
     private final DossierLockService lockService;
     private final BidFileService fileService;
     private final JsonMapper mapper;
+    private final PriceAccessService accessService;
 
     public DossierArchiveService(
             DraftLogic draftLogic,
             ManifestService manifestService,
             DossierLockService lockService,
             BidFileService fileService,
-            JsonMapper mapper) {
+            JsonMapper mapper,
+            PriceAccessService accessService) {
         this.draftLogic = draftLogic;
         this.manifestService = manifestService;
         this.lockService = lockService;
         this.fileService = fileService;
         this.mapper = mapper;
+        this.accessService = accessService;
     }
 
     /** Kiểm xong mọi thứ nằm trong database trước khi byte đầu tiên được gửi đi. */
@@ -54,10 +62,27 @@ public class DossierArchiveService {
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.CONFLICT, "dossier_not_locked", "Khóa hồ sơ rồi mới tải được bộ hồ sơ."));
         var manifest = mapper.readValue(lock.manifest(), DossierManifest.class);
-        var items = manifest.entries().stream()
+        var hidden = hiddenPrices(user, bidId);
+        var items = new ArrayList<>(manifest.entries().stream()
+                .filter(e -> e.fileId() == null || !hidden.contains(e.fileId()))
                 .map(e -> new DossierArchive.Item(e, e.fileId() == null ? storedContent(user, bidId, e) : null))
-                .toList();
+                .toList());
+        if (manifest.entries().stream().anyMatch(e -> e.fileId() != null && hidden.contains(e.fileId()))) {
+            var note = "Bộ này thiếu bảng giá vì bạn không có quyền xem giá của gói.";
+            var entry = new DossierManifest.Entry("tep-dinh-kem/thieu-bang-gia.txt", "", null, null, null);
+            items.add(new DossierArchive.Item(entry, note.getBytes(StandardCharsets.UTF_8)));
+        }
         return new DossierArchive(bidId, "ho-so-v%d.zip".formatted(lock.version()), lock.manifest(), items);
+    }
+
+    private Set<UUID> hiddenPrices(CurrentUser user, UUID bidId) {
+        if (accessService.canView(user, bidId)) {
+            return Set.of();
+        }
+        return fileService.list(user, bidId).stream()
+                .filter(BidFileResponse::price)
+                .map(BidFileResponse::id)
+                .collect(Collectors.toSet());
     }
 
     /** Không mở transaction quanh việc gửi qua mạng. Mỗi file được đọc trong transaction riêng. */

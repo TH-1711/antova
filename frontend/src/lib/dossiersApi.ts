@@ -12,6 +12,10 @@ export type SavedScore = Score & { scoredAt: string; stale: boolean };
 
 /** Giai đoạn và file của một hồ sơ. Hồ sơ là một gói đang dự thầu. */
 export const dossiersApi = {
+  priceViewers: (bidId: string, signal: AbortSignal) =>
+    requestData<string[]>(`/bids/${encodeURIComponent(bidId)}/price-viewers`, { signal }),
+  choosePriceViewers: (bidId: string, userIds: string[]) =>
+    requestData<string[]>(`/bids/${encodeURIComponent(bidId)}/price-viewers`, { method: 'PUT', body: { userIds } }),
   stage: (bidId: string, signal: AbortSignal) =>
     requestData<{ stage: DossierStage }>(`${bidPath(bidId)}/stage`, { signal }).then((r) => r.stage),
   files: (bidId: string, signal: AbortSignal) => requestData<BidFile[]>(`${bidPath(bidId)}/files`, { signal }),

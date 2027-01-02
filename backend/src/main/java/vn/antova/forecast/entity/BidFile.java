@@ -31,6 +31,7 @@ public class BidFile {
     /** DOSSIER là file của bộ hồ sơ, ANSWER là file kèm câu trả lời của task. */
     private String purpose = "DOSSIER";
     private UUID dossierItemId;
+    private boolean price;
 
     protected BidFile() {}
 
@@ -44,6 +45,15 @@ public class BidFile {
         var file = new BidFile(companyId, bidId, fileName);
         file.purpose = "ANSWER";
         return file;
+    }
+
+    /** Đã là bảng giá thì giữ nguyên, kể cả khi bị thay bằng file khác cùng tên. */
+    public void markPrice() {
+        this.price = true;
+    }
+
+    public boolean isPrice() {
+        return price;
     }
 
     public void place(UUID itemId) {
