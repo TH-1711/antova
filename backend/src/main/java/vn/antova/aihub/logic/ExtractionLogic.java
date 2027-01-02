@@ -155,6 +155,8 @@ public class ExtractionLogic {
     private static Requirement toRequirement(UUID extractionId, RequirementData r) {
         var requirement =
                 new Requirement(extractionId, r.name(), r.condition(), r.page(), r.quote(), r.severity());
+        // Trượt cổng vẫn giữ nhóm: người dùng sửa rồi xác nhận thì yêu cầu này cần tới đúng agent.
+        requirement.assign(r.group());
         if (r.guardPassed()) {
             requirement.measure(r.metric(), r.op(), r.value(), r.unit());
         } else {

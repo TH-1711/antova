@@ -13,7 +13,12 @@ _ORDERS = re.compile("|".join([*_RULE.patterns, *_VIETNAMESE]))
 
 
 def find_instruction_pages(pages: list[Page]) -> list[int]:
-    return sorted({page.page for page in pages if _ORDERS.search(_plain(page.text))})
+    return sorted({page.page for page in pages if has_instruction(page.text)})
+
+
+def has_instruction(text: str) -> bool:
+    """True for text that gives orders to an AI. Also asked of what a tool of an MCP server returns."""
+    return bool(_ORDERS.search(_plain(text)))
 
 
 def _plain(text: str) -> str:

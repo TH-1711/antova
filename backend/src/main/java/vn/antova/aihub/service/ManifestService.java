@@ -1,6 +1,7 @@
 package vn.antova.aihub.service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,8 @@ public class ManifestService {
     private static final Map<DraftKind, String> DRAFT_PATHS = Map.of(
             DraftKind.COVER_LETTER, "ban-nhap/don-du-thau.txt",
             DraftKind.CAPABILITY, "ban-nhap/nang-luc-kinh-nghiem.txt",
-            DraftKind.TECHNICAL, "ban-nhap/de-xuat-ky-thuat.txt");
+            DraftKind.TECHNICAL, "ban-nhap/de-xuat-ky-thuat.txt",
+            DraftKind.PERSONNEL, "ban-nhap/nhan-su-chu-chot.txt");
 
     private final DraftLogic draftLogic;
     private final ApprovalLogic approvalLogic;
@@ -87,7 +89,7 @@ public class ManifestService {
         var tenderId = bidService.get(user, bidId).tender().id();
         var plan = new ManifestData.Plan(
                 documentHash(user, tenderId), requirementsHash(user, tenderId),
-                List.of(DraftKind.values()), unmetIds(user, bidId));
+                DraftKind.REQUIRED, unmetIds(user, bidId));
         return Hashes.sha256(mapper.writeValueAsString(plan));
     }
 
@@ -158,7 +160,12 @@ public class ManifestService {
         if (draftLogic.findRunning(user.companyId(), bidId).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "draft_running", "AI đang soạn một mục. Chờ xong rồi thử lại.");
         }
-        return List.of(DraftKind.values()).stream().map(kind -> draftEntry(user, bidId, kind)).toList();
+        // Mục không bắt buộc mà đã soạn thì cũng phải được duyệt, để không bị bỏ khỏi hồ sơ mà không ai biết.
+        return Arrays.stream(DraftKind.values())
+                .filter(kind -> DraftKind.REQUIRED.contains(kind)
+                        || draftLogic.latestDone(user.companyId(), bidId, kind).isPresent())
+                .map(kind -> draftEntry(user, bidId, kind))
+                .toList();
     }
 
     private DossierManifest.Entry draftEntry(CurrentUser user, UUID bidId, DraftKind kind) {
@@ -198,6 +205,6 @@ public class ManifestService {
 
     private static ApiException notApproved() {
         return new ApiException(HttpStatus.CONFLICT, "draft_not_approved",
-                "Còn mục chưa có bản nháp được duyệt. Duyệt đủ ba mục rồi thử lại.");
+                "Còn mục chưa có bản nháp được duyệt. Duyệt đủ các mục rồi thử lại.");
     }
 }

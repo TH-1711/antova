@@ -33,6 +33,10 @@ class Purpose(StrEnum):
     READ_COMPANY = "READ_COMPANY"
     WORK_PACKAGE = "WORK_PACKAGE"
     CONSULT = "CONSULT"
+    PLAN = "PLAN"
+    ROUTE = "ROUTE"
+    SUMMARIZE = "SUMMARIZE"
+    ASK_COLLEAGUE = "ASK_COLLEAGUE"
 
 
 class Destination(StrEnum):
