@@ -62,5 +62,5 @@ export function DraftBoard({ bid, hub }: { bid: Bid; hub: HubRuns }) {
     : SECTIONS.find((s) => s.kind === doc);
   if (section) return <Review key={doc} bid={bid} hub={hub} section={section} itemId={item?.id} />;
   if (items.data.length === 0) return <DocumentList bid={bid} drafts={hub.runs} />;
-  return <ItemList bidId={bid.id} items={items.data} drafts={hub.runs} onChanged={items.reload} />;
+  return <ItemList bidId={bid.id} locked={Boolean(bid.lockReason)} items={items.data} drafts={hub.runs} onChanged={items.reload} />;
 }

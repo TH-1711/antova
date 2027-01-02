@@ -8,7 +8,7 @@ import { dossierItemApi, type DossierItem } from '@/lib/dossierItems';
 import { hubLink } from '@/lib/hubs';
 import { useAction } from '@/lib/useAction';
 
-type Props = { bidId: string; item: DossierItem; drafts: Draft[]; onChanged: () => void };
+type Props = { bidId: string; locked: boolean; item: DossierItem; drafts: Draft[]; onChanged: () => void };
 
 function stateOf(item: DossierItem, drafts: Draft[]) {
   const mine = drafts.filter((d) => d.dossierItemId === item.id);
@@ -18,7 +18,7 @@ function stateOf(item: DossierItem, drafts: Draft[]) {
     : { label: 'Còn thiếu', tone: 'warning' as const };
 }
 
-function Actions({ bidId, item, onChanged }: Omit<Props, 'drafts'>) {
+function Actions({ bidId, item, onChanged }: Omit<Props, 'drafts' | 'locked'>) {
   const { pending, error, run } = useAction();
   const send = (call: () => Promise<unknown>) =>
     void run(async () => {
@@ -65,7 +65,7 @@ function Actions({ bidId, item, onChanged }: Omit<Props, 'drafts'>) {
   );
 }
 
-export function ItemRow({ bidId, item, drafts, onChanged }: Props) {
+export function ItemRow({ bidId, locked, item, drafts, onChanged }: Props) {
   const removed = item.removedReason !== null;
   const state = stateOf(item, drafts);
   return (
@@ -85,7 +85,7 @@ export function ItemRow({ bidId, item, drafts, onChanged }: Props) {
       </div>
       {removed && <p className="text-muted">Lý do: {item.removedReason}</p>}
       {item.files.length > 0 && <p className="text-muted">File: {item.files.map((f) => f.fileName).join(', ')}</p>}
-      <Actions bidId={bidId} item={item} onChanged={onChanged} />
+      {!locked && <Actions bidId={bidId} item={item} onChanged={onChanged} />}
     </li>
   );
 }

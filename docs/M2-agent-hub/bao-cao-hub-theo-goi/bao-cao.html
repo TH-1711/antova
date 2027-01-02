@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo: AI Hub theo từng gói</title>
+<style>
+body{font:16px/1.55 system-ui,"Segoe UI",sans-serif;max-width:960px;margin:0 auto;padding:24px;color:#14213d}
+h1{font-size:1.5rem}h2{font-size:1.2rem;margin-top:2rem;border-bottom:1px solid #ddd;padding-bottom:4px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}
+img{max-width:100%;border:1px solid #ccc;border-radius:6px}figure{margin:16px 0}figcaption{color:#555;font-size:.9rem}
+code{background:#f1f3f5;padding:1px 4px;border-radius:4px}
+</style></head><body>
+
+<h1>AI Hub theo từng gói: báo cáo 6 đợt</h1>
+<p>Nhánh <code>feat/hub-theo-goi</code>, ngày 02/01/2027. Đã commit trên máy, <strong>chưa push</strong>. Bug nằm ở <a href="bug.html">bug.html</a>.</p>
+
+<h2>Đã làm</h2>
+<table><tr><th>Đợt</th><th>Nội dung</th></tr><tr><td>1</td><td>Đội agent riêng cho từng gói, ở backend</td></tr><tr><td>2</td><td>Danh sách Hub, tạo Hub, tab Đội agent; đếm chỗ kẹt một cách cho cả app</td></tr><tr><td>3</td><td>Chốt số liệu chung, xem lại rồi gửi cả loạt task, yêu cầu chưa phòng nào nhận, Đơn dự thầu do Bid Manager soạn</td></tr><tr><td>4</td><td>Lịch sử lần chạy, dấu "Cần xem lại", chạy lại, trả lời kèm file PDF hoặc TXT</td></tr><tr><td>5</td><td>Danh mục hồ sơ theo gói; kết quả task vào đúng mục; duyệt, khóa và zip theo danh mục</td></tr><tr><td>6</td><td>Bảng giá và quyền xem giá theo gói</td></tr></table>
+
+<h2>Kết quả test</h2>
+<table><tr><th>Lệnh</th><th>Kết quả</th></tr><tr><td><code>npm test</code> sau đợt 6</td><td>Đạt (thoát 0). Backend 517 test, 0 lỗi, 0 bỏ qua</td></tr><tr><td><code>npm run build</code> sau đợt 6</td><td>Đạt (thoát 0)</td></tr><tr><td>Sau khi sửa 3 bug tìm thấy lúc thử app</td><td>Chạy lại phần liên quan: test backend nhóm Approval, Dossier, Architecture; test frontend, script, kiểm kích thước mã và golden; tsc, ESLint. Đạt. Không chạy lại toàn bộ backend, AI và build</td></tr><tr><td>Luồng thật trên app, AI giả</td><td>Tạo Hub, chốt số, đề xuất và gửi task, trả lời kèm file, chạy lại, đổi số liệu (3 task bị đánh dấu), duyệt, khóa, tải zip. 4/4 lượt duyệt cổng 3 còn hiệu lực</td></tr><tr><td>Quyền xem giá trên app</td><td>Nhân viên: tải vào mục giá bị 403, chỉ thấy "Đã có bảng giá", zip có file ghi chú thiếu bảng giá. Zip của Bid Manager có <code>bang-gia-1.txt</code>, không lộ tên file gốc</td></tr></table>
+
+<h2>Ảnh</h2>
+<p>Khung đỏ là chỗ liên quan. Dữ liệu có chữ <code>[Mẫu]</code> đến từ AI giả.</p>
+<figure><a href="01-danh-sach-hub.png"><img src="01-danh-sach-hub.png" alt="Danh sách Hub" loading="lazy"></a><figcaption>Danh sách Hub</figcaption></figure>
+<figure><a href="02-doi-agent.png"><img src="02-doi-agent.png" alt="Đội agent của gói, đường vào "Số liệu chung" và "Kiểm tra và gửi task"" loading="lazy"></a><figcaption>Đội agent của gói, đường vào "Số liệu chung" và "Kiểm tra và gửi task"</figcaption></figure>
+<figure><a href="03-so-lieu-chung.png"><img src="03-so-lieu-chung.png" alt="Chốt số liệu chung" loading="lazy"></a><figcaption>Chốt số liệu chung</figcaption></figure>
+<figure><a href="04-kiem-tra-va-gui.png"><img src="04-kiem-tra-va-gui.png" alt="Kiểm tra và gửi (ảnh chụp sau khi task đã gửi hết nên danh sách trống)" loading="lazy"></a><figcaption>Kiểm tra và gửi (ảnh chụp sau khi task đã gửi hết nên danh sách trống)</figcaption></figure>
+<figure><a href="05-phong-lam-viec.png"><img src="05-phong-lam-viec.png" alt="Phòng làm việc" loading="lazy"></a><figcaption>Phòng làm việc</figcaption></figure>
+<figure><a href="06-chi-tiet-task.png"><img src="06-chi-tiet-task.png" alt="Task: "Cần xem lại", chọn mục hồ sơ, lịch sử lần chạy" loading="lazy"></a><figcaption>Task: "Cần xem lại", chọn mục hồ sơ, lịch sử lần chạy</figcaption></figure>
+<figure><a href="07-danh-muc-ho-so.png"><img src="07-danh-muc-ho-so.png" alt="Danh mục hồ sơ của gói đã khóa, người được xem giá" loading="lazy"></a><figcaption>Danh mục hồ sơ của gói đã khóa, người được xem giá</figcaption></figure>
+<figure><a href="08-nhan-vien-khong-thay-gia.png"><img src="08-nhan-vien-khong-thay-gia.png" alt="Nhân viên không có quyền xem giá" loading="lazy"></a><figcaption>Nhân viên không có quyền xem giá</figcaption></figure>
+<figure><a href="09-duyet-va-khoa.png"><img src="09-duyet-va-khoa.png" alt="Duyệt ba cổng và khóa" loading="lazy"></a><figcaption>Duyệt ba cổng và khóa</figcaption></figure>
+<figure><a href="10-man-hep.png"><img src="10-man-hep.png" alt="Màn hẹp 390 px, không tràn ngang" loading="lazy"></a><figcaption>Màn hẹp 390 px, không tràn ngang</figcaption></figure>
+
+<h2>Chưa test, và lý do</h2>
+<table><tr><th>Phần</th><th>Lý do</th></tr><tr><td>AI thật (<code>ANTOVA_AI_MODE=api</code>)</td><td>Tốn tiền, không được dùng</td></tr><tr><td>Đọc PDF thật, VNPT SmartReader</td><td>AI giả trả chữ mẫu; chỉ thử file TXT trên app</td></tr><tr><td><code>npm run dev:local</code></td><td>Dùng script mở app theo mục 8 của handoff, database PostgreSQL <code>antova_hub</code></td></tr><tr><td>Bấm tay trên giao diện</td><td>Luồng chạy qua API, giao diện chỉ mở và chụp. Chưa bấm: thêm/bỏ mục, tải file vào mục, lưu người xem giá, chạy lại có hỏi xác nhận, đính kèm file</td></tr><tr><td>Nút "Tải file đính kèm" trên màn hình</td><td>Task được mở lúc chụp không có file. Lệnh tải qua API trả 200</td></tr><tr><td>Đăng nhập người đại diện</td><td>Chưa gán người đại diện trong dữ liệu thử</td></tr><tr><td>Test tự động cho bug 1</td><td>Mới kiểm bằng luồng trên app, chưa có test trong <code>backend</code></td></tr></table>
+
+<h2>Cần bạn xem lại</h2>
+<ul>
+<li>Khung 11 mục hồ sơ lấy từ tài liệu tổng hợp và HSMT mẫu, <strong>chưa đối chiếu văn bản luật</strong>. Cần người làm thầu xem.</li>
+<li>Luật "duyệt task phải chọn mục hồ sơ" là đề xuất của Claude, bạn chưa xác nhận.</li>
+<li>Tiến độ ở Quản lý dự thầu và bước "đã soạn" vẫn đếm theo loại tài liệu cũ, chưa theo từng mục của danh mục.</li>
+<li><code>components/agent-form/</code> là component chung mới. Có đưa vào golden ref không?</li>
+</ul>
+
+</body></html>

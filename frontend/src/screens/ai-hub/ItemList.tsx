@@ -9,7 +9,7 @@ import { useSubmit } from '@/lib/useSubmit';
 import { ItemRow } from './ItemRow';
 import { PricePanel } from './PricePanel';
 
-type Props = { bidId: string; items: DossierItem[]; drafts: Draft[]; onChanged: () => void };
+type Props = { bidId: string; locked: boolean; items: DossierItem[]; drafts: Draft[]; onChanged: () => void };
 
 function AddItem({ bidId, onChanged }: { bidId: string; onChanged: () => void }) {
   const { pending, error, fields, onSubmit } = useSubmit(async (form) => {
@@ -28,18 +28,19 @@ function AddItem({ bidId, onChanged }: { bidId: string; onChanged: () => void })
 }
 
 /** Danh mục hồ sơ của gói: mục nào còn thiếu, mục nào đã đủ. */
-export function ItemList({ bidId, items, drafts, onChanged }: Props) {
+export function ItemList({ bidId, locked, items, drafts, onChanged }: Props) {
   const admin = useSession()?.user.role === 'ADMIN';
   const active = items.filter((i) => i.removedReason === null);
   return (
     <Panel title={`Bộ hồ sơ dự thầu · ${active.length} mục`}>
+      {locked && <p className="text-muted">Hồ sơ đã khóa hoặc đã nộp nên danh mục không đổi được.</p>}
       <ul>
         {items.map((item) => (
-          <ItemRow key={item.id} bidId={bidId} item={item} drafts={drafts} onChanged={onChanged} />
+          <ItemRow key={item.id} bidId={bidId} locked={locked} item={item} drafts={drafts} onChanged={onChanged} />
         ))}
       </ul>
       {admin && active.some((i) => i.kind === 'PRICE') && <PricePanel bidId={bidId} onSaved={onChanged} />}
-      <AddItem bidId={bidId} onChanged={onChanged} />
+      {!locked && <AddItem bidId={bidId} onChanged={onChanged} />}
     </Panel>
   );
 }

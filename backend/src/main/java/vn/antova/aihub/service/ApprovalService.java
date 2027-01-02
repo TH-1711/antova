@@ -100,12 +100,16 @@ public class ApprovalService {
         return request.draftId();
     }
 
-    /** Còn hiệu lực khi là lần duyệt mới nhất của bản nháp mới nhất trong mục, và mã băm còn khớp. */
+    /** Còn hiệu lực khi là lần duyệt mới nhất của bản nháp mới nhất trong mục (hoặc loại), và mã băm còn khớp. */
     private boolean isDraftApprovalValid(CurrentUser user, Approval approval) {
         var companyId = user.companyId();
         var draft = draftLogic.get(companyId, approval.getDraftId());
+        // Gói dùng danh mục thì nhiều mục cùng loại, nên so trong đúng mục của bản nháp.
+        var newest = draft.getDossierItemId() == null
+                ? draftLogic.latestDone(companyId, draft.getBidId(), draft.getKind())
+                : draftLogic.latestOfItem(companyId, draft.getBidId(), draft.getDossierItemId());
         return draft.getReview() == DraftReview.APPROVED
-                && draftLogic.latestDone(companyId, draft.getBidId(), draft.getKind())
+                && newest
                         .filter(latest -> latest.getId().equals(draft.getId()))
                         .isPresent()
                 && approvalLogic.latestOfDraft(companyId, draft.getBidId(), draft.getId())

@@ -30,7 +30,8 @@ function itemSections(drafts: readonly Draft[], items: readonly DossierItem[]): 
   return items.flatMap((item) => {
     if (item.removedReason !== null || !item.draftKind) return [];
     const section = { kind: item.draftKind, title: item.name, itemId: item.id };
-    return item.required || readyOf(drafts, section) ? [section] : [];
+    // Mục đã đủ bằng file thì không có bản nháp để duyệt.
+    return readyOf(drafts, section) || (item.required && item.files.length === 0) ? [section] : [];
   });
 }
 
