@@ -62,7 +62,7 @@ public class DraftService {
                     .ifPresent(i -> draft.place(i.getId()));
         }
         // Bài học chỉ là gợi ý cho AI, không thành căn cứ của bản nháp.
-        var lessons = new LossCasesNeeded(user, context.tender().category());
+        var lessons = LossCasesNeeded.toWrite(user, context.tender(), context.requirements());
         events.publishEvent(lessons);
         events.publishEvent(new DraftRequested(draft.getId(), kind, context, lessons.cases()));
         return toResponse(draft);

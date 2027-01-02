@@ -2,6 +2,7 @@ import { Alert } from '@/components/Alert';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { Tag } from '@/components/Tag';
+import { causeLabel } from '@/lib/lossReasons';
 import { riskApi, type LossCase } from '@/lib/risks';
 import { useAction } from '@/lib/useAction';
 import { CaseTemplate } from './CaseTemplate';
@@ -11,21 +12,33 @@ type RowProps = { lossCase: LossCase; pending: boolean; onRemove: () => void };
 /** Mỗi ca một dòng, bấm mở để xem lý do và bài học. */
 function LossRow({ lossCase: c, pending, onRemove }: RowProps) {
   return (
-    <li>
+    <li className="min-w-0">
       <details>
         <summary className="hover:bg-wash flex min-h-11 cursor-pointer items-center gap-3 px-2 py-2">
           <CategoryIcon category={c.category} />
-          <span className="min-w-0 flex-1 font-semibold wrap-break-word">{c.title}</span>
+          <span className="min-w-0 flex-1 font-semibold wrap-anywhere">{c.title}</span>
           <span className="text-muted text-sm">{c.category}</span>
         </summary>
-        <div className="bg-canvas rounded-control m-2 grid gap-3 p-4 md:grid-cols-[1fr_1fr_auto]">
+        <div className="bg-canvas rounded-control m-2 grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <div>
             <p className="text-danger text-sm font-semibold">Vì sao trượt</p>
-            <p>{c.reason}</p>
+            {c.cause && <p className="font-semibold">{causeLabel(c.cause)}</p>}
+            <p className="wrap-anywhere">{c.reason}</p>
+            {c.requirement && (
+              <p className="text-muted text-sm wrap-anywhere">
+                Yêu cầu: {c.requirement.name}
+                {c.requirement.page && `, trang ${c.requirement.page}`}
+              </p>
+            )}
+            {c.source && (
+              <p className="text-muted text-sm wrap-anywhere">
+                {c.source.document}: “{c.source.quote}”
+              </p>
+            )}
           </div>
           <div>
             <p className="text-success text-sm font-semibold">Bài học</p>
-            <p>{c.lesson}</p>
+            <p className="wrap-anywhere">{c.lesson}</p>
           </div>
           <div className="self-center">
             {c.shared ? (

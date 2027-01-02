@@ -6,6 +6,7 @@ import { Tag } from '@/components/Tag';
 import type { Requirement } from '@/lib/api';
 import type { CheckRow } from '@/lib/dossiers';
 import { useScore } from '@/lib/useScore';
+import { LossMatches } from './LossMatches';
 
 const VERDICTS = {
   met: { label: 'Đáp ứng', tone: 'success', color: 'text-success' },
@@ -82,6 +83,7 @@ export function AssessmentReport({ tenderId, requirements }: { tenderId: string;
   return (
     <>
       <Counts rows={grade.rows} />
+      <LossMatches tenderId={tenderId} rows={grade.rows} />
       <Panel title="Kết quả đối chiếu năng lực">
         <DataTable caption="Đối chiếu năng lực" columns={COLUMNS} rows={grade.rows} rowKey={(r) => r.requirement.id} />
       </Panel>

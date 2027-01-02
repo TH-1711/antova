@@ -13,8 +13,16 @@ public record AgentRunView(
         UUID id, UUID bidId, AiMode mode, boolean busy, String interaction, List<Task> tasks, Plan plan,
         Summary summary) {
 
+    private static final String NOTHING = "NONE";
+
     public AgentRunView {
         tasks = tasks == null ? List.of() : tasks;
+    }
+
+    /** Phiên đã đóng không nhận trả lời, nên không được hiện nút nào. */
+    public AgentRunView withoutActions() {
+        return new AgentRunView(
+                id, bidId, mode, busy, NOTHING, tasks.stream().map(Task::withoutActions).toList(), plan, summary);
     }
 
     public record Task(
@@ -32,9 +40,19 @@ public record AgentRunView(
         public boolean isApproved() {
             return "DONE".equals(status) && draft != null;
         }
+
+        /** Như cũ nhưng không mời người dùng làm gì, cho phiên đã đóng. */
+        Task withoutActions() {
+            return new Task(agent, section, status, version, draft, citations, problems, questions, error, errorText,
+                    NOTHING, List.of(), step, consults);
+        }
     }
 
-    public record Problem(String code, String level, Integer page, String detail, String text) {}
+    /** lossCase chỉ có khi bước soi thấy bản nháp lặp lại lý do của một ca trượt cũ. */
+    public record Problem(String code, String level, Integer page, String detail, String text, LossCase lossCase) {}
+
+    /** Ca trượt như lúc mở phiên, nên vẫn đọc được khi ca gốc đã bị xóa. */
+    public record LossCase(String id, String title, String reason, String lesson) {}
 
     public record Question(String capabilityKind, String question, Integer page) {}
 
@@ -64,6 +82,6 @@ public record AgentRunView(
 
     /** Không còn agent nào chạy và không còn gì chờ người dùng. */
     public boolean isFinished() {
-        return !busy && "NONE".equals(interaction);
+        return !busy && NOTHING.equals(interaction);
     }
 }

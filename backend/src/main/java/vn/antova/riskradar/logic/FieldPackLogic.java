@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.riskradar.dto.FieldPackResponse;
-import vn.antova.riskradar.dto.LossCaseResponse;
+import vn.antova.riskradar.dto.RelevantCase;
 import vn.antova.riskradar.dto.PackCheck;
 import vn.antova.riskradar.entity.CheckTemplate;
 import vn.antova.riskradar.entity.FieldPackCheck;
@@ -66,12 +66,12 @@ public class FieldPackLogic {
     }
 
     /** Nối điểm kiểm vào bài học của ca gốc. Ca không có điểm kiểm trong bản mới nhất thì giữ nguyên. */
-    public List<LossCaseResponse> annotate(List<LossCaseResponse> cases, List<FieldPackResponse> latest) {
+    public List<RelevantCase> annotate(List<RelevantCase> cases, List<FieldPackResponse> latest) {
         var packs = latest.stream().collect(Collectors.toMap(FieldPackResponse::category, Function.identity()));
         return cases.stream().map(c -> annotate(c, packs.get(c.category()))).toList();
     }
 
-    private static LossCaseResponse annotate(LossCaseResponse c, FieldPackResponse pack) {
+    private static RelevantCase annotate(RelevantCase c, FieldPackResponse pack) {
         if (pack == null) {
             return c;
         }
@@ -83,6 +83,6 @@ public class FieldPackLogic {
             return c;
         }
         var note = "\nĐiểm kiểm đã duyệt (gói %s bản %d): %s".formatted(pack.category(), pack.version(), titles);
-        return new LossCaseResponse(c.id(), c.title(), c.category(), c.reason(), c.lesson() + note, c.shared());
+        return c.withLesson(c.lesson() + note);
     }
 }

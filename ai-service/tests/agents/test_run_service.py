@@ -1,8 +1,12 @@
 """Runs of several agents, in memory and on Postgres."""
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import UTC, datetime
 from threading import Barrier, Event
+from typing import Any
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -208,6 +212,62 @@ def test_a_run_opened_twice_under_the_id_the_backend_chose_is_one_run(open_servi
     # The second call found the run and started nothing: same draft, same version, no new call to the model.
     assert again.tasks[0].draft == first.tasks[0].draft and again.tasks[0].version == first.tasks[0].version
     assert not again.busy and len(model.calls_for(chosen)) == asked
+
+
+def test_two_requests_at_once_for_the_same_run_open_it_once(open_service) -> None:
+    """A double click: the backend sends the id again while the orchestrator still plans the first request."""
+    planning, go_on = Event(), Event()
+
+    def hold(kind: str, _: Any) -> None:
+        if kind == "plan":
+            planning.set()
+            assert go_on.wait(5)
+
+    orchestrator = RecordingLlm(hold)
+    service = open_service(RecordingLlm(), orchestrator=orchestrator)
+    wanted = request("finance", "technical").model_copy(update={"run_id": uuid4()})
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(service.start_run, wanted)
+        assert planning.wait(5)
+        second = pool.submit(service.start_run, wanted)
+        time.sleep(0.2)  # enough for the second request to start planning too, if nothing holds it back
+        go_on.set()
+        opened = first.result(), second.result()
+
+    assert {run.id for run in opened} == {wanted.run_id}
+    run = wait_idle(service, wanted.run_id, wanted.company_id)
+    assert [(task.status, task.error) for task in run.tasks] == [(TaskStatus.WAITING_USER, None)] * 2
+    assert orchestrator.calls.count("plan") == 1
+
+
+def test_a_database_that_blinks_after_the_run_is_saved_does_not_leave_it_without_workers(
+    open_service, storage, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The run is there, so the backend gets it back when it asks again. Its agents must be at work by then."""
+    service = open_service(RecordingLlm())
+    wanted = request("finance").model_copy(update={"run_id": uuid4()})
+    with monkeypatch.context() as broken:
+        broken.setattr(storage[0], "find_tasks", Mock(side_effect=ConnectionError))
+        with pytest.raises(ConnectionError):
+            service.start_run(wanted)
+
+    service.start_run(wanted)
+    assert wait_idle(service, wanted.run_id, wanted.company_id).tasks[0].status == TaskStatus.WAITING_USER
+
+
+def test_a_mistake_in_writing_the_log_does_not_leave_an_agent_working(open_service) -> None:
+    service, wanted = open_service(RecordingLlm()), request("finance")
+    service._events.add = Mock(side_effect=TypeError("not a JSON value"))
+    assert begin(service, wanted).tasks[0].status == TaskStatus.WAITING_USER
+
+
+def test_a_refused_request_does_not_hold_back_the_next_one_for_the_same_run(open_service) -> None:
+    service = open_service(RecordingLlm())
+    wanted = request("finance").model_copy(update={"run_id": uuid4()})
+    closed = wanted.model_copy(update={"closing_at": datetime.now(UTC)})
+    with pytest.raises(RunError, match="BID_CLOSED"):
+        service.start_run(closed)
+    assert service.start_run(wanted).id == wanted.run_id
 
 
 def test_an_id_that_another_company_uses_is_refused_and_their_run_is_untouched(open_service) -> None:

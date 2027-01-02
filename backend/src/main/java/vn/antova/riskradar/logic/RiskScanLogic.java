@@ -45,7 +45,7 @@ public class RiskScanLogic extends BidRunLogic<RiskScan> {
         }
         if (!hasLossCases) {
             throw new ApiException(HttpStatus.CONFLICT, "no_loss_cases",
-                    "Chưa có ca trượt nào để so. Thêm một ca trượt rồi quét lại.");
+                    "Chưa có ca trượt nào liên quan tới gói này. Thêm một ca trượt rồi quét lại.");
         }
         return insert(new RiskScan(companyId, bidId, Instant.now()));
     }

@@ -1,6 +1,9 @@
 package vn.antova.riskradar.entity;
 
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -24,6 +27,20 @@ public class LossCase {
     private String lesson;
     private Instant createdAt;
 
+    /** Gói đã trượt. Trống với ca dùng chung, ca nhập tay, và khi gói đã bị xóa. */
+    private UUID bidId;
+
+    @Embedded
+    private LostRequirement requirement;
+
+    @Enumerated(EnumType.STRING)
+    private LossCause cause;
+
+    private boolean missedClarification;
+
+    @Embedded
+    private LossSource source;
+
     protected LossCase() {}
 
     public LossCase(UUID companyId, String title, String category, String reason, String lesson, Instant createdAt) {
@@ -33,6 +50,16 @@ public class LossCase {
         this.reason = reason;
         this.lesson = lesson;
         this.createdAt = createdAt;
+    }
+
+    /** Gắn ca với gói đã trượt. requirement trống khi thua vì lý do chung cho cả gói, như giá. */
+    public void explain(
+            UUID bidId, LostRequirement requirement, LossCause cause, boolean missedClarification, LossSource source) {
+        this.bidId = bidId;
+        this.requirement = requirement;
+        this.cause = cause;
+        this.missedClarification = missedClarification;
+        this.source = source;
     }
 
     public boolean isShared() {
@@ -57,5 +84,29 @@ public class LossCase {
 
     public String getLesson() {
         return lesson;
+    }
+
+    public UUID getCompanyId() {
+        return companyId;
+    }
+
+    public UUID getBidId() {
+        return bidId;
+    }
+
+    public LostRequirement getRequirement() {
+        return requirement;
+    }
+
+    public LossCause getCause() {
+        return cause;
+    }
+
+    public boolean isMissedClarification() {
+        return missedClarification;
+    }
+
+    public LossSource getSource() {
+        return source;
     }
 }

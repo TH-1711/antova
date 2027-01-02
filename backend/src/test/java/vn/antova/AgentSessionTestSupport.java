@@ -22,6 +22,10 @@ import vn.antova.common.persistence.AiMode;
 /** Dùng chung cho các test của phiên agent: chuẩn bị yêu cầu đã xếp nhóm, mở phiên, dựng ảnh chụp của ai-service. */
 abstract class AgentSessionTestSupport extends DossierTestSupport {
 
+    static final AgentRunView.Problem NOTE = new AgentRunView.Problem(
+            "REVIEWER_NOTE", "SUGGESTION", 20, "Nêu rõ hợp đồng", "Nêu rõ hợp đồng",
+            new AgentRunView.LossCase("c1", "Ca của mình", "Thiếu hợp đồng", "Đối chiếu trước"));
+
     static final String GROUP = "tai_chinh";
     static final String DRAFT_KIND = "{\"kind\":\"DRAFT\"}";
     static final List<String> DECIDE = List.of("APPROVE", "RETURN");
@@ -80,7 +84,7 @@ abstract class AgentSessionTestSupport extends DossierTestSupport {
             String agent, String section, String status, String draft, String interaction, List<String> actions,
             String step) {
         return new AgentRunView.Task(
-                agent, section, status, 1, draft, List.of(new CitationData(20, "Doanh thu tối thiểu")), List.of(),
+                agent, section, status, 1, draft, List.of(new CitationData(20, "Doanh thu tối thiểu")), List.of(NOTE),
                 List.of(), null, null, interaction, actions, step,
                 List.of(new AgentRunView.Consult(
                         "finance", "CONTRACT", "Hợp đồng lớn nhất?", "ANSWERED", "1,2 tỷ", "Tài chính có dữ liệu")));

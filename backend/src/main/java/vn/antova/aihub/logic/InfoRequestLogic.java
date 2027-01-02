@@ -65,6 +65,13 @@ public class InfoRequestLogic {
                 .forEach(task -> record(session, task, known));
     }
 
+    /** Phiên đóng mà không còn ảnh chụp để đối chiếu, nên không biết ai đã trả lời: việc đang mở đều bị bỏ. */
+    public void cancelAll(AgentSession session) {
+        repo.findByCompanyIdAndAgentSessionId(session.getCompanyId(), session.getId()).stream()
+                .filter(InfoRequest::isOpen)
+                .forEach(InfoRequest::cancel);
+    }
+
     /** Người dùng vừa trả lời agent này, trong phiên hoặc từ danh sách việc. */
     public void answered(UUID companyId, UUID sessionId, String agent, UUID userId) {
         repo.findByCompanyIdAndAgentSessionId(companyId, sessionId).stream()
