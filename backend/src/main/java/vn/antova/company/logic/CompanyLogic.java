@@ -33,6 +33,11 @@ public class CompanyLogic {
                         "Mã mời không đúng. Kiểm tra lại với quản trị viên của công ty."));
     }
 
+    /** Khóa dòng công ty tới khi transaction kết thúc. */
+    public void lock(UUID id) {
+        companyRepo.lockById(id);
+    }
+
     public Company get(UUID id) {
         return companyRepo.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy công ty."));
     }

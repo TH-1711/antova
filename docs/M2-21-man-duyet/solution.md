@@ -4,58 +4,59 @@ Hồ sơ chính là lượt dự thầu (`bid`). Luồng chi tiết: [sequence.m
 
 ## Bài toán
 
-Người dùng duyệt được từng bản nháp ở AI Hub, nhưng chưa có chỗ duyệt theo cổng, chưa khóa được bộ hồ sơ và chưa tải được trọn bộ. API cổng duyệt (M2-20) chưa có.
+Người dùng cần một chỗ duyệt theo cổng, khóa bộ hồ sơ và tải trọn bộ. Bản đầu giả lập cổng 2 và 4 trên trình duyệt
+vì API M2-20 chưa có. Bản này nối cả màn vào API thật.
 
 ## Màn `/dossiers/{bidId}/approval`
 
-Vào từ liên kết "Duyệt và tải bộ hồ sơ" ở Bảng hồ sơ.
+Vào từ liên kết "Duyệt và tải bộ hồ sơ" ở Bảng hồ sơ, hoặc "Duyệt hồ sơ" ở không gian làm việc của gói.
 
-| Khối | Làm gì | Dữ liệu |
+| Khối | Làm gì | API |
 |---|---|---|
-| Cổng 2 | Duyệt 3 mục AI sẽ soạn, kèm số yêu cầu chưa đạt | Điểm đã lưu là thật, **lượt duyệt chạy thử** |
-| Cổng 3 | Xem bản nháp, căn cứ, duyệt hoặc trả lại | Thật, `PATCH /api/v1/drafts/{id}` |
-| File đính kèm | Xem và tải từng file | Thật |
-| Cổng 4 | Duyệt cả bộ, khóa, mở khóa | **Chạy thử** |
-| Tải bộ hồ sơ | Zip gồm `ban-nhap/`, `tep-dinh-kem/`, `muc-luc.txt` | Tạo trong trình duyệt |
+| Cổng 2 | Duyệt kế hoạch soạn, kèm số yêu cầu chưa đạt | `POST /api/v1/approvals` (gate 2) |
+| Cổng 3 | Xem bản nháp, căn cứ, duyệt hoặc trả lại | `PATCH /api/v1/drafts/{id}` |
+| File đính kèm | Xem và tải từng file | `GET /bids/{id}/files`, `.../content` |
+| Cổng 4 | Duyệt cả bộ, khóa, mở khóa kèm lý do, lịch sử khóa | `POST /approvals` (gate 4), `GET/POST/PATCH /bids/{id}/locks` |
+| Tải bộ hồ sơ | Zip do máy chủ dựng, có `muc-luc.json` | `GET /bids/{id}/archive` |
+
+Trạng thái còn hiệu lực hay không lấy từ trường `valid` của `GET /api/v1/approvals?bidId=`. Frontend không tự tính lại.
+
+## Phân quyền
+
+- Duyệt, khóa, mở khóa: chỉ `ADMIN` (chặn ở `SecurityConfig`, giao diện ẩn nút). `LEAD` và `STAFF` xem và tải.
+- Dữ liệu lọc theo `company_id` lấy từ token. Công ty khác nhận 404.
 
 ## Cách làm và lý do
 
 | Quyết định | Vì sao |
 |---|---|
-| Đường dẫn `/dossiers/{bidId}/approval` thay cho `/ho-so/{id}/duyet` | Cùng kiểu đường dẫn tiếng Anh với app và `/dossiers` của M2-25 |
-| Cổng 2 và 4 lưu ở `localStorage`, gom trong `lib/approvals.ts` | Chưa có API M2-20. Có API thì thay một file |
-| Lượt duyệt kèm "dấu phiên bản" của tài liệu | Soạn lại, đổi duyệt, thêm hay thay file thì lượt cũ hết hiệu lực |
-| Duyệt lại cổng 2, hoặc duyệt, trả lại một bản nháp, thì bỏ khóa cổng 4 | Để khóa cũ không sống lại. Áp dụng cả ở AI Hub (`lib/reviewDraft.ts`) |
-| Đọc lại dữ liệu ngay trước khi tạo zip | Tài liệu có thể đã đổi ở tab khác |
-| Tự viết zip không nén (`lib/zip.ts`) | Không thêm thư viện. File PDF, ảnh vốn đã nén |
-| Một file tải lỗi thì không tạo zip | Bộ hồ sơ thiếu file nguy hiểm hơn không có bộ hồ sơ |
-| Chuyển `DraftReview`, `DownloadButton` vào `components/` | Hai màn cùng dùng |
+| Luật trạng thái nằm trong `lib/dossierGates.ts`, chỉ `import type` | Test bằng `node --test` không cần dựng giao diện |
+| Bản nháp và lượt duyệt đọc chung một lượt (`useApprovalData`) | Không nháy "Cần duyệt lại" giữa hai lần tải. Lượt duyệt lỗi thì bản nháp vẫn hiện |
+| Phần "đang khóa" chỉ phụ thuộc `GET /locks` | Nguồn khác lỗi vẫn thấy khóa và mở khóa được |
+| Một nút "Duyệt cả bộ và khóa", đã duyệt mà khóa lỗi thì còn "Khóa hồ sơ" | Hai lệnh riêng ở máy chủ, không để kẹt giữa chừng |
+| Gói đã nộp chưa từng khóa vẫn duyệt và khóa được | Máy chủ cho phép, và không khóa thì không tải được trọn bộ |
+| Xóa zip tự tạo trong trình duyệt | Máy chủ dựng theo danh sách đã khóa và kiểm mã băm |
+| Mục "Nhân sự chủ chốt" chỉ hiện khi có bản nháp | Máy chủ chỉ bắt buộc mục này khi đã soạn |
 
-Phương án đã bỏ: chờ M2-20 rồi mới làm (đã trễ hạn); thêm thư viện nén.
-
-## API dùng tới (không thêm endpoint, bảng hay changeset)
-
-`GET /api/v1/bids/{id}`, `GET /bids/{id}/score`, `GET /bids/{id}/drafts`, `PATCH /drafts/{id}`, `GET /bids/{id}/files`, `GET /bids/{id}/files/{fileId}/content`.
-
-Phân quyền theo `company_id` do backend làm từ token. `ADMIN` và `STAFF` đều vào được màn này.
-
-## Đề xuất cho M2-20
-
-- Lượt duyệt cổng 2 và 4 gắn với phiên bản tài liệu; tài liệu đổi thì máy chủ tự làm hết hiệu lực.
-- Duyệt lại cổng 2 hoặc đổi duyệt một bản nháp thì bỏ khóa cổng 4.
-- Khóa hồ sơ phải chặn soạn lại và đổi file ở máy chủ, rồi tạo mã băm.
+Phương án đã bỏ: tự tính hiệu lực ở frontend (lệch với máy chủ); giữ zip trong trình duyệt làm đường dự phòng.
 
 ## Kiểm thử
 
-- `node --test "frontend/tests/*.test.mjs"`: 65 testcase cho luật duyệt, lưu thử, zip, mục lục. `npm test` **chưa** chạy các test này.
-- `npm run test:arch` và `npm run build` đạt.
-- `npm test`: backend, ESLint, kiểu dữ liệu đạt. FastAPI lỗi ở `test_crash_whole_team.py` vì Windows không có `signal.SIGKILL` (lỗi có sẵn trên `main`); bỏ file đó thì 681 đạt, 228 bỏ qua.
-- Giao diện thử với **máy chủ giả**: duyệt 3 cổng, khóa, đọc lại nội dung zip, màn 390px và 1440px.
+- `node --test "frontend/tests/*.test.mjs"`: 87 đạt. `npm test` **chưa** chạy các test này.
+- `npm test` đạt (backend, FastAPI, ESLint, kiểu, kích thước mã). `ApprovalTest` thêm 5 ca: gói đã nộp, `LEAD`,
+  mở khóa thiếu lý do, khóa lại ra phiên bản 2.
+- Chạy thật trên máy (backend H2, AI chế độ mẫu): nạp dữ liệu mẫu, xác nhận, chấm, duyệt task ở AI Hub, duyệt ba
+  cổng, khóa, tải zip (9 file), mở khóa, đổi HSMT thấy "Cần duyệt lại", khóa lại phiên bản 2. `STAFF` chỉ thấy nút
+  tải. Màn 375px không tràn ngang.
+- Bản nháp Đơn dự thầu và Đề xuất kỹ thuật trong lượt thử này soạn bằng `POST /bids/{id}/drafts`, vì dữ liệu mẫu
+  chỉ sinh task cho mục Năng lực và kinh nghiệm.
 
 ## Chưa làm hoặc chưa kiểm
 
-- Chưa chạy với backend và database thật.
-- Chưa kiểm trình duyệt lưu file zip xuống máy (chỉ đọc nội dung zip trong trang).
-- Khóa cổng 4 chỉ là nhắc trên một trình duyệt: người khác, máy khác không thấy, AI Hub vẫn soạn lại được.
-- Không có mã băm hồ sơ, không tách người sửa và người duyệt.
-- Cổng 2 chưa có kế hoạch việc thật (M2-33).
+- Chưa chạy với PostgreSQL (Neon) và AI thật.
+- Cổng 2 còn là kế hoạch cố định 3 mục, chưa duyệt đội agent thật (M2-33).
+- Bản duyệt trong phiên agent không có lượt duyệt cổng 3 ở máy chủ, nên hiện "Cần duyệt lại".
+- `GET /bids/{id}/drafts` chỉ trả 20 bản mới nhất. Mục có bản xong cũ hơn bị báo "chưa có bản nháp".
+- Bản đang soạn quá 5 phút máy chủ bỏ qua, giao diện vẫn chặn khóa. Chỉ xảy ra khi gọi API soạn trực tiếp.
+- Cảnh báo lúc khóa chỉ trả về một lần, tải lại trang là mất.
+- Tab Tài liệu ở AI Hub vẫn hiện "Đã phê duyệt" cho bản đã hết hiệu lực.

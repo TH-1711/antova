@@ -1,7 +1,7 @@
 import { requestData, type AiRun } from '@/lib/api';
 
 export type Citation = { page: number; quote: string };
-export type DraftKind = 'COVER_LETTER' | 'CAPABILITY' | 'TECHNICAL';
+export type DraftKind = 'COVER_LETTER' | 'CAPABILITY' | 'TECHNICAL' | 'PERSONNEL';
 
 export type Draft = AiRun & {
   bidId: string;
@@ -36,8 +36,6 @@ export const aiHubApi = {
   documentPage: (tenderId: string, page: number, signal: AbortSignal) =>
     requestData<DocumentPage>(`${documentPath(tenderId)}/pages/${page}`, { signal }),
   drafts: (bidId: string, signal: AbortSignal) => requestData<Draft[]>(`/bids/${bidId}/drafts`, { signal }),
-  requestDraft: (bidId: string, kind: DraftKind) =>
-    requestData<Draft>(`/bids/${bidId}/drafts`, { method: 'POST', body: { kind } }),
   reviewDraft: (id: string, body: { approved: boolean; note: string }) =>
     requestData<Draft>(`/drafts/${id}`, { method: 'PATCH', body }),
   questions: (bidId: string, signal: AbortSignal) =>

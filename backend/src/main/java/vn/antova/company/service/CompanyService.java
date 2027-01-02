@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.antova.company.dto.CompanyResponse;
 import vn.antova.company.entity.Company;
 import vn.antova.company.logic.CompanyLogic;
+import vn.antova.company.logic.DepartmentLogic;
 
 @Service
 @Transactional
@@ -13,12 +14,25 @@ public class CompanyService {
 
     private final CompanyLogic companyLogic;
 
-    public CompanyService(CompanyLogic companyLogic) {
+    private final DepartmentLogic departmentLogic;
+
+    public CompanyService(CompanyLogic companyLogic, DepartmentLogic departmentLogic) {
         this.companyLogic = companyLogic;
+        this.departmentLogic = departmentLogic;
     }
 
     public CompanyResponse create(String name) {
-        return toResponse(companyLogic.create(name));
+        var company = companyLogic.create(name);
+        departmentLogic.createDefaults(company.getId());
+        return toResponse(company);
+    }
+
+    /**
+     * Cho các transaction của một công ty chạy lần lượt: bên gọi khóa trước khi đọc thứ mình sắp ghi tiếp,
+     * lượt sau đọc được thứ lượt trước vừa commit.
+     */
+    public void lock(UUID id) {
+        companyLogic.lock(id);
     }
 
     @Transactional(readOnly = true)

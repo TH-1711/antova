@@ -38,15 +38,17 @@ public class LossCaseService {
     private final TenderService tenderService;
     private final ExtractionService extractionService;
     private final DossierService dossierService;
+    private final FieldPackService fieldPackService;
 
     public LossCaseService(
             LossCaseLogic lossCaseLogic, BidService bidService, TenderService tenderService,
-            ExtractionService extractionService, DossierService dossierService) {
+            ExtractionService extractionService, DossierService dossierService, FieldPackService fieldPackService) {
         this.lossCaseLogic = lossCaseLogic;
         this.bidService = bidService;
         this.tenderService = tenderService;
         this.extractionService = extractionService;
         this.dossierService = dossierService;
+        this.fieldPackService = fieldPackService;
     }
 
     @Transactional(readOnly = true)
@@ -81,13 +83,17 @@ public class LossCaseService {
         return lossCaseLogic.countByCategory(user.companyId());
     }
 
-    /** TovaBot và đội agent học từ cùng những ca mà lần quét rủi ro nhìn thấy. */
+    /**
+     * TovaBot và đội agent học từ cùng những ca mà lần quét rủi ro nhìn thấy, kèm điểm kiểm đã duyệt của bản gói mới
+     * nhất.
+     */
     @EventListener
     @Transactional(readOnly = true)
     public void supply(LossCasesNeeded request) {
-        var cases = request.everyCase()
+        var found = request.everyCase()
                 ? everyCase(request.user(), request.tender())
                 : related(request.user(), request.tender(), request.requirements());
+        var cases = fieldPackService.annotate(request.user().companyId(), found);
         request.provide(cases, cases.stream().map(c -> c.id().toString()).toList());
     }
 

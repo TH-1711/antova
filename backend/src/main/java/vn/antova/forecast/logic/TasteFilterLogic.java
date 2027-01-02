@@ -80,7 +80,7 @@ public class TasteFilterLogic {
     }
 
     /** Giống Intl vi-VN ở frontend, ví dụ 1.800.000.000 ₫. NumberFormat không dùng chung giữa các luồng. */
-    private static String money(BigDecimal amount) {
+    static String money(BigDecimal amount) {
         return NumberFormat.getCurrencyInstance(Locale.of("vi", "VN")).format(amount);
     }
 }

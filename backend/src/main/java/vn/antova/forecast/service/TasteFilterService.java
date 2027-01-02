@@ -9,6 +9,7 @@ import vn.antova.company.service.TasteProfileService;
 import vn.antova.forecast.dto.RejectedTenderResponse;
 import vn.antova.forecast.dto.TenderMatchResponse;
 import vn.antova.forecast.entity.Tender;
+import vn.antova.forecast.logic.PreferenceLogic;
 import vn.antova.forecast.logic.TasteFilterLogic;
 import vn.antova.forecast.logic.TenderLogic;
 
@@ -19,12 +20,15 @@ public class TasteFilterService {
     private final TasteProfileService tasteProfileService;
     private final TasteFilterLogic tasteFilterLogic;
     private final TenderLogic tenderLogic;
+    private final PreferenceLogic preferenceLogic;
 
     public TasteFilterService(
-            TasteProfileService tasteProfileService, TasteFilterLogic tasteFilterLogic, TenderLogic tenderLogic) {
+            TasteProfileService tasteProfileService, TasteFilterLogic tasteFilterLogic, TenderLogic tenderLogic,
+            PreferenceLogic preferenceLogic) {
         this.tasteProfileService = tasteProfileService;
         this.tasteFilterLogic = tasteFilterLogic;
         this.tenderLogic = tenderLogic;
+        this.preferenceLogic = preferenceLogic;
     }
 
     public TasteProfileData profile(UUID companyId) {
@@ -51,7 +55,9 @@ public class TasteFilterService {
 
     public TenderMatchResponse match(UUID companyId, UUID tenderId) {
         var tender = tenderLogic.get(tenderId);
-        return new TenderMatchResponse(tasteFilterLogic.reasons(profile(companyId), tender));
+        return new TenderMatchResponse(
+                tasteFilterLogic.reasons(profile(companyId), tender),
+                preferenceLogic.adjust(preferenceLogic.votes(companyId), tender));
     }
 
     private RejectedTenderResponse toResponse(Tender t, TasteProfileData profile) {

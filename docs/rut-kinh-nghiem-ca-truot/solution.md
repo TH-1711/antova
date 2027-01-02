@@ -84,7 +84,7 @@ Một gói rớt vì ba yêu cầu thì ghi ba ca.
 
 ## 6. So khớp
 
-Backend so, vì nó giữ quyền xem theo công ty và cả ba nơi dùng (Radar, TovaBot, đội agent) lấy ca từ cùng một chỗ là `LossCaseLogic`.
+Backend so, vì nó giữ quyền xem theo công ty và cả bốn nơi dùng (Radar, TovaBot, đội agent, agent phòng ban) lấy ca từ cùng một chỗ là `LossCaseLogic`.
 
 Với từng yêu cầu đã xác nhận của gói mới, lấy ca theo thứ tự:
 
@@ -100,6 +100,8 @@ Trong cùng một bậc: ca của công ty trước ca dùng chung, cùng lĩnh 
 - Gói được ghi nhầm là trượt rồi lùi lại thì ca của nó thôi nhắc, nhưng không bị xóa.
 - HSMT trích từ trước khi có nhóm yêu cầu thì ca đã gắn yêu cầu được so bằng chữ như ca cũ.
 - TovaBot vẫn thấy mọi ca, kể cả thua giá và ca không liên quan, vì người dùng có thể hỏi về mọi lần trượt.
+- Agent phòng ban nhận ca giống đội agent, nhưng chỉ khi phòng đó bật phạm vi đọc `LOSS_CASES`. Cài đặt mặc định đang tắt.
+- Ca có [mẫu kiểm](../M3-03-mau-kiem/solution.md) đã duyệt thì cách né gửi cho AI có thêm tên các điểm kiểm đó.
 
 Sau đó ghép với kết quả chấm của chính yêu cầu đó ở gói mới:
 
@@ -192,7 +194,7 @@ Trạng thái cần có: gói chưa trích yêu cầu, gói chưa chấm, danh s
 
 | Việc | Ai | Trạng thái |
 |---|---|---|
-| Cột mới, API, chép dữ liệu từ yêu cầu (`028-loss-case-requirement.sql`) | Thịnh, cần Hiếu xem lại | Đã có mã và test |
+| Cột mới, API, chép dữ liệu từ yêu cầu (`033-loss-case-requirement.sql`) | Thịnh, cần Hiếu xem lại | Đã có mã và test |
 | Nút ghi kết quả, form lý do trượt, khối "Bài học từ ca trượt cũ" ở màn đánh giá | Thịnh, cần Minh xem lại | Đã có mã |
 | So khớp theo bậc, gửi kèm `matchedBy` | Thịnh, cần Hiếu xem lại | Đã có mã và test |
 | Agent viết nhận cách né, agent soi dùng ca khớp | Thịnh | Đã có mã và test, đã thử với SmartBot trên dữ liệu bịa |

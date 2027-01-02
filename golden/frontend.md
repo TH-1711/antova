@@ -12,7 +12,7 @@ Chỉ dùng token trong [tokens.css](../frontend/src/styles/tokens.css).
 |---|---|---|
 | `navy` | `#005bac` | Nền nút chính, mảng tô thương hiệu, vòng tròn người dùng |
 | `primary` | `#004a8c` | Liên kết, mục đang chọn, nút chính khi rê chuột, viền focus |
-| `sky` | `#3f8fd6` | Chỉ hình minh họa ở bìa đăng nhập |
+| `sky` | `#3f8fd6` | Chỉ hình minh họa, như thanh "Đang làm" ở AI Hub |
 | `canvas` | `#f6f8fb` | Nền trang |
 | `surface` | `#ffffff` | Nền khối, ô nhập, nút phụ |
 | `wash` | `#eaf3fc` | Nền mục menu, tab, dòng đang chọn; khối tóm tắt |
@@ -25,6 +25,8 @@ Chỉ dùng token trong [tokens.css](../frontend/src/styles/tokens.css).
 ### Nền
 
 Trang `canvas`, khối `surface` viền `line`. Không gradient, không bóng đổ, không ảnh nền. Chỉ có nền sáng.
+
+Ngoại lệ duy nhất: khung đăng nhập và đăng ký dùng ảnh [login-bg.jpg](../frontend/src/assets/login-bg.jpg) từ `lg` trở lên, xem [AuthCard](../frontend/src/components/AuthCard.tsx). Chữ nằm trên ảnh đặt ở vùng sáng bên trái; form vẫn nằm trong khối `surface`.
 
 ### Chữ
 
@@ -91,6 +93,7 @@ Ngoại lệ đang có: dấu mộc "Gây loại" (`rounded-md`), chỗ tô câu
 | Nhãn trạng thái | [Tag](../frontend/src/components/Tag.tsx) |
 | Giai đoạn hồ sơ 7 bước trong một dòng danh sách | [StageMeter](../frontend/src/components/StageMeter.tsx) |
 | Gói đã chọn NO GO và nút bỏ chọn | [NoGoState](../frontend/src/components/NoGoState.tsx) |
+| Nút GO, NO GO trên dòng danh sách, và ô lý do khi NO GO | [GoNoGoButtons](../frontend/src/components/GoNoGoButtons.tsx), [DeclineForm](../frontend/src/components/DeclineForm.tsx), [DeclineDialog](../frontend/src/components/DeclineDialog.tsx) |
 | Đánh dấu yêu cầu trượt cổng chống bịa | [GuardTag](../frontend/src/components/GuardTag.tsx) |
 | Duyệt hoặc trả lại một bản nháp AI | [DraftReview](../frontend/src/components/DraftReview.tsx) |
 | Nút tải file cần đăng nhập | [DownloadButton](../frontend/src/components/DownloadButton.tsx) |
@@ -134,7 +137,7 @@ Component có nhiều kiểu thì theo cách khai báo `variant` của [Button](
 | Danh sách | Tiêu đề và mô tả → thẻ số liệu → tab → một khối gồm bộ lọc và bảng |
 | Chi tiết | Nút quay lại → mã và tên, trạng thái và hành động bên phải → khối thông tin → các khối |
 | Không gian làm việc | Quay lại → tiêu đề → số liệu → bước quy trình → tab → cột chính và cột "Hoạt động" |
-| Đăng nhập | Bìa 60% bên trái, form bên phải; màn hẹp chỉ còn logo và form |
+| Đăng nhập | Ảnh nền cả trang; nửa trái là logo, lời giới thiệu rồi form; màn hẹp chỉ còn logo và form |
 
 **Điện thoại (390px):** một cột; thẻ số liệu xếp dọc hoặc 2 cột; bảng thành thẻ nhãn và giá trị; không cuộn ngang.
 

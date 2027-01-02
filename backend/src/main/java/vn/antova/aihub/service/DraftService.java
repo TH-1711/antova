@@ -75,6 +75,17 @@ public class DraftService {
         return toResponse(draft);
     }
 
+    /** Kết quả task đã được Bid Manager duyệt trở thành bản đã duyệt của mục, tính luôn vào cổng duyệt. */
+    public void accept(
+            CurrentUser user, UUID bidId, String kind, AiMode mode, String content, List<CitationData> citations) {
+        lockService.requireUnlocked(user, bidId);
+        var context = bidContextService.get(user, bidId);
+        var draft = draftLogic.start(user.companyId(), bidId, kind, context);
+        draftLogic.complete(draft.getId(), mode, content, citations);
+        draftLogic.review(user.companyId(), draft.getId(), true, "");
+        approvalService.recordDraft(user, draft);
+    }
+
     /** Job gọi khi AI trả kết quả. */
     public void complete(UUID id, AiMode mode, String content, List<CitationData> citations) {
         draftLogic.complete(id, mode, content, citations);

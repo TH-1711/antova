@@ -11,4 +11,5 @@ public record MeResponse(
         UUID companyId,
         String companyName,
         Role role,
-        String inviteCode) {}
+        String inviteCode,
+        UUID departmentId) {}

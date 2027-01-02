@@ -5,6 +5,7 @@ import { Tag } from '@/components/Tag';
 import { causeLabel } from '@/lib/lossReasons';
 import { riskApi, type LossCase } from '@/lib/risks';
 import { useAction } from '@/lib/useAction';
+import { CaseTemplate } from './CaseTemplate';
 
 type RowProps = { lossCase: LossCase; pending: boolean; onRemove: () => void };
 
@@ -53,6 +54,9 @@ function LossRow({ lossCase: c, pending, onRemove }: RowProps) {
               </ConfirmButton>
             )}
           </div>
+        </div>
+        <div className="mx-2 mb-2">
+          <CaseTemplate lossCase={c} />
         </div>
       </details>
     </li>

@@ -106,6 +106,12 @@ public class LossCaseLogic {
         return lossCaseRepo.countByCategory(companyId);
     }
 
+    /** Ca riêng của công ty khác cũng báo không tìm thấy. */
+    public LossCase visible(UUID companyId, UUID id) {
+        return lossCaseRepo.findVisibleByIds(companyId, List.of(id)).stream().findFirst()
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy ca trượt."));
+    }
+
     /** bid trống với ca nhập tay không theo gói nào. */
     public LossCase create(UUID companyId, LossCaseRequest r, LostBid bid) {
         var lossCase = new LossCase(

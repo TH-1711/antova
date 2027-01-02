@@ -14,6 +14,7 @@ import vn.antova.forecast.dto.TenderResponse;
 import vn.antova.forecast.entity.Bid;
 import vn.antova.forecast.logic.BidLogic;
 import vn.antova.forecast.logic.DossierLockLogic;
+import vn.antova.forecast.logic.TenderDecisionLogic;
 
 @Service
 @Transactional
@@ -22,11 +23,15 @@ public class BidService {
     private final BidLogic bidLogic;
     private final TenderService tenderService;
     private final DossierLockLogic lockLogic;
+    private final TenderDecisionLogic decisionLogic;
 
-    public BidService(BidLogic bidLogic, TenderService tenderService, DossierLockLogic lockLogic) {
+    public BidService(
+            BidLogic bidLogic, TenderService tenderService, DossierLockLogic lockLogic,
+            TenderDecisionLogic decisionLogic) {
         this.bidLogic = bidLogic;
         this.tenderService = tenderService;
         this.lockLogic = lockLogic;
+        this.decisionLogic = decisionLogic;
     }
 
     @Transactional(readOnly = true)
@@ -62,15 +67,20 @@ public class BidService {
 
     public BidResponse create(CurrentUser user, UUID tenderId) {
         var tender = tenderService.get(tenderId);
-        return toResponse(bidLogic.create(user.companyId(), tenderId), tender, false);
+        var bid = bidLogic.create(user.companyId(), tenderId);
+        decisionLogic.follow(user, bid);
+        return toResponse(bid, tender, false);
     }
 
     public BidResponse move(CurrentUser user, UUID id, String status) {
-        return toResponse(bidLogic.move(user.companyId(), id, status));
+        var bid = bidLogic.move(user.companyId(), id, status);
+        decisionLogic.follow(user, bid);
+        return toResponse(bid);
     }
 
     public void delete(CurrentUser user, UUID id) {
-        bidLogic.delete(user.companyId(), id);
+        var bid = bidLogic.delete(user.companyId(), id);
+        decisionLogic.clear(user, bid.getTenderId());
     }
 
     private BidResponse toResponse(Bid bid) {

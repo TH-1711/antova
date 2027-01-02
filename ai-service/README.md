@@ -191,17 +191,27 @@ Chỉ lưu ngày hiệu lực, không lưu và không diễn giải nội dung. 
 | `sameCategory` | Ca cũ có cùng lĩnh vực với gói thầu này không |
 | `checks` | Phần code đã kiểm: `LOSS_CASE_EXISTS`, `QUOTE_IN_REQUIREMENT`. Phần còn lại của cảnh báo là nhận định của mô hình |
 
+### Tin về chủ đầu tư cho Radar
+
+`POST /v1/investor-news` nhận `investor` và `province`, trả tối đa 10 bài của Báo Đấu thầu. Mã nằm ở `app/news/` và `app/clients/press.py`.
+
+- **Ai làm gì:** mã đọc hai RSS công khai, chọn bài có tên chủ đầu tư rồi tới bài cùng tỉnh, và gắn đường dẫn. Mô hình chỉ gắn nhãn kèm câu trích. SmartBot không tự vào được mạng (thử ngày 02/01/2027).
+- **Cổng kiểm:** câu trích phải có trong đúng bài, chỉ bỏ qua dấu ngoặc tròn. Không đạt thì bài vẫn hiện nhưng không có nhãn.
+- **Gửi cho mô hình:** chỉ tiêu đề và tóm tắt các bài báo. Tên chủ đầu tư, tên công ty và hồ sơ không được gửi.
+- **Bật:** theo mô hình của TovaBot (`ANTOVA_LLM_TOVABOT=smartbot`). Chưa bật thì trả tin mẫu và không đọc RSS.
+- **Giới hạn:** RSS chỉ có 100 bài gần nhất, ngày 02/01/2027 là từ 07/12 tới 31/12, riêng chuyên mục Đấu thầu chỉ khoảng 3 ngày. Khớp theo tên đầy đủ nên có thể sót khi báo viết tắt, và có thể nhầm đơn vị trùng tên ở tỉnh khác. Kết quả không lưu lại.
+
 ### Trả lời bằng VNPT SmartBot
 
 Chọn riêng cho từng phần, kèm đủ bốn biến `ANTOVA_VNPT_SMARTBOT_*`. Thiếu biến nào thì dịch vụ không khởi động. Mã nằm ở `app/llm/smartbot.py`.
 
 | Biến | Phần chạy bằng SmartBot |
 |---|---|
-| `ANTOVA_LLM_TOVABOT=smartbot` | TovaBot, gồm cả bước viết lại câu hỏi |
+| `ANTOVA_LLM_TOVABOT=smartbot` | TovaBot, gồm cả bước viết lại câu hỏi, và nhãn của tin về chủ đầu tư |
 | Mặc định khi có khóa | Đội agent soạn hồ sơ: agent viết, agent soi, agent trả lời đồng nghiệp và agent điều phối. Cần database: `ANTOVA_AI_DATABASE_URL`, hoặc ba biến `ANTOVA_NEON_DB_*` của backend. Không có thì API lượt soạn báo `DATABASE_REQUIRED` |
 
 - **Đội agent không tự dùng Claude:** không có khóa thì ở `mock` chạy dữ liệu mẫu, ở `api` dịch vụ không khởi động. Khi phát triển, đặt `ANTOVA_LLM_AGENTS=claude` để đội agent theo `ANTOVA_AI_MODE`.
-- **Phạm vi:** chỉ hai phần trên, chạy được cả khi `ANTOVA_AI_MODE=mock`. Tính năng khác vẫn theo `ANTOVA_AI_MODE`.
+- **Phạm vi:** chỉ các phần trên, chạy được cả khi `ANTOVA_AI_MODE=mock`. Tính năng khác, gồm gói việc và hỏi phòng ban, vẫn theo `ANTOVA_AI_MODE`.
 - **Khi lỗi:** quá tải, lỗi máy chủ, mất kết nối hoặc im lặng quá 20 giây thì gọi lại, tối đa 3 lần, nghỉ khoảng 1 rồi 2 giây. Tất cả nằm trong 50 giây. Sai khóa hoặc nội dung quá dài thì báo lỗi ngay.
 - **Không có dự phòng:** hết lượt gọi lại thì báo lỗi, không chuyển sang Claude hay dữ liệu mẫu. Claude chỉ dùng khi phát triển, bằng cách đặt biến là `claude`.
 - **Cài đặt trên trang SmartBot:** tạo bot bằng mẫu Trợ lý GenAI, rồi bật **Cài đặt > Tri thức nâng cao > Tính năng truyền Prompt trong API**. Chưa bật thì bot bỏ qua lời dặn. Không cần tải tài liệu lên bot.

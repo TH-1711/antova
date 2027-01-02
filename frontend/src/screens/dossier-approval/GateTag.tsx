@@ -1,20 +1,17 @@
 import { Tag } from '@/components/Tag';
-import type { GateState } from '@/lib/approvalRules';
+import type { GateState } from '@/lib/dossierGates';
 
-const TONES = { WAITING: 'warning', APPROVED: 'success', STALE: 'danger' } as const;
+const STATES = {
+  WAITING: { label: 'Chờ duyệt', tone: 'warning' },
+  APPROVED: { label: 'Đã duyệt', tone: 'success' },
+  STALE: { label: 'Cần duyệt lại', tone: 'danger' },
+} as const;
 
-type Props = { state: GateState; labels?: Record<GateState, string> };
-
-const APPROVAL_LABELS: Record<GateState, string> = {
-  WAITING: 'Chờ bạn duyệt',
-  APPROVED: 'Đã duyệt thử',
-  STALE: 'Hết hiệu lực',
-};
-
-export function GateTag({ state, labels = APPROVAL_LABELS }: Props) {
+export function GateTag({ state }: { state: GateState }) {
+  const { label, tone } = STATES[state];
   return (
     <div role="status">
-      <Tag tone={TONES[state]}>{labels[state]}</Tag>
+      <Tag tone={tone}>{label}</Tag>
     </div>
   );
 }

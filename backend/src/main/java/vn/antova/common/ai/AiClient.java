@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -92,6 +93,20 @@ public class AiClient {
 
     public record DraftResult(AiMode mode, String content, List<Source> citations) {}
 
+    public record WorkItem(String text, boolean done, Integer page) {}
+
+    public record WorkQuestion(String question, Integer page) {}
+
+    public record WorkProposal(String departmentCode, String title, String detail) {}
+
+    public record WorkResult(
+            AiMode mode, String content, List<WorkItem> checklist, List<Source> citations,
+            List<WorkQuestion> missing, List<WorkProposal> proposals, List<String> notes) {}
+
+    public record ConsultQuote(String documentId, String quote) {}
+
+    public record ConsultResult(AiMode mode, boolean found, String answer, List<ConsultQuote> citations) {}
+
     /** caseIds là các ca trượt câu trả lời dựa vào; dịch vụ AI bản cũ không trả trường này. */
     public record AnswerResult(
             AiMode mode, boolean found, String answer, List<Source> citations, List<String> caseIds,
@@ -118,6 +133,11 @@ public class AiClient {
     /** keptPages theo thứ tự quotes đã gửi: số trang mới, hoặc null khi phần đó đã đổi. */
     public record DiffResult(List<ChangedPart> changes, List<ChangedPage> changedPages, List<Integer> keptPages) {}
 
+    /** topic là một giá trị của SignalTopic bên module forecast. */
+    public record ReasonSignal(String topic, String quote) {}
+
+    public record ReasonResult(AiMode mode, List<ReasonSignal> signals) {}
+
     private record ErrorBody(Object detail) {}
 
     /** Chữ của một trang PDF. scanned là trang đọc bằng nhận dạng chữ. */
@@ -131,6 +151,13 @@ public class AiClient {
             String field, String name, BigDecimal value, String unit, int page, String quote, boolean scanned) {}
 
     public record FactsResult(AiMode mode, List<ProposedFact> facts, int dropped) {}
+
+    /** label và quote trống khi câu trích AI đưa ra không có trong bài. */
+    public record NewsItem(
+            String title, String url, Instant publishedAt, String mention, String label, String quote) {}
+
+    /** since và until là khoảng ngày của các bài đã đọc, trống khi không có bài nào. */
+    public record NewsResult(AiMode mode, List<NewsItem> items, int scanned, Instant since, Instant until) {}
 
     private final RestClient http;
 
@@ -162,6 +189,14 @@ public class AiClient {
 
     public DraftResult writeDraft(String kind, Object context, List<?> lossCases) {
         return post("/v1/drafts", Map.of("kind", kind, "context", context, "lossCases", lossCases), DraftResult.class);
+    }
+
+    public WorkResult workPackage(Object input) {
+        return send(http.post().uri("/v1/work-packages").body(input), WorkResult.class);
+    }
+
+    public ConsultResult consult(Object input) {
+        return send(http.post().uri("/v1/consultations").body(input), ConsultResult.class);
     }
 
     public AnswerResult answer(
@@ -233,6 +268,15 @@ public class AiClient {
     /** Chỉ số đề xuất từ một giấy tờ công ty. Người dùng duyệt rồi mới lưu. */
     public FactsResult extractFacts(List<PdfText> pages) {
         return post("/v1/company-facts", Map.of("pages", pages), FactsResult.class);
+    }
+
+    /** Tin báo chí nhắc tới chủ đầu tư hoặc cùng tỉnh. Chỉ gửi hai thông tin công khai của gói. */
+    public NewsResult findNews(String investor, String province) {
+        return post("/v1/investor-news", Map.of("investor", investor, "province", province), NewsResult.class);
+    }
+
+    public ReasonResult readReason(String reason, Object tender) {
+        return post("/v1/reason-readings", Map.of("reason", reason, "tender", tender), ReasonResult.class);
     }
 
     private <T> T post(String path, Map<String, Object> body, Class<T> type) {

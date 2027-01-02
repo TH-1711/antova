@@ -27,19 +27,6 @@ export const CAUSES: readonly { value: LossCause; label: string; hint: string }[
 
 export const causeLabel = (cause: LossCause) => CAUSES.find((c) => c.value === cause)?.label ?? 'Chưa rõ';
 
-/** Nhóm yêu cầu, đúng mã của bước trích. Chỉ dùng khi yêu cầu bị trượt không có trong danh sách đã trích. */
-export const REQUIREMENT_GROUPS: readonly { value: string; label: string }[] = [
-  { value: 'hop_le', label: 'Tư cách hợp lệ' },
-  { value: 'bao_dam_du_thau', label: 'Bảo đảm dự thầu' },
-  { value: 'giay_to', label: 'Giấy tờ' },
-  { value: 'tai_chinh', label: 'Tài chính' },
-  { value: 'kinh_nghiem', label: 'Kinh nghiệm' },
-  { value: 'nhan_su', label: 'Nhân sự' },
-  { value: 'ky_thuat', label: 'Kỹ thuật' },
-  { value: 'tien_do', label: 'Tiến độ' },
-  { value: 'bao_hanh', label: 'Bảo hành' },
-];
-
 const STATUS_LABELS: Record<CheckStatus, string> = { khong_dat: 'chấm chưa đạt', chua_ro: 'chấm chưa rõ', dat: 'chấm đạt' };
 const STATUS_RANKS: Record<CheckStatus, number> = { khong_dat: 0, chua_ro: 1, dat: 2 };
 

@@ -9,4 +9,9 @@ import java.util.UUID;
  */
 public record RelevantCase(
         UUID id, String title, String category, String reason, String lesson,
-        String cause, String matchedBy, List<UUID> requirementIds, boolean hasSource) {}
+        String cause, String matchedBy, List<UUID> requirementIds, boolean hasSource) {
+
+    public RelevantCase withLesson(String text) {
+        return new RelevantCase(id, title, category, reason, text, cause, matchedBy, requirementIds, hasSource);
+    }
+}

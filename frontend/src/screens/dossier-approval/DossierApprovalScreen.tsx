@@ -36,22 +36,27 @@ function Approval({ bidId }: { bidId: string }) {
           Đang tải hồ sơ…
         </p>
       )}
-      {bid && <Gates bid={bid} />}
+      {bid && <Gates bid={bid} onBidChanged={reload} />}
     </>
   );
 }
 
-function Gates({ bid }: { bid: Bid }) {
+function Gates({ bid, onBidChanged }: { bid: Bid; onBidChanged: () => void }) {
   const data = useApprovalData(bid.id);
+
+  // Khóa hay mở khóa đổi cả trạng thái của gói lẫn dữ liệu các cổng.
+  function reloadAll() {
+    onBidChanged();
+    data.reload();
+  }
+
+  const shared = { ...data, reload: reloadAll };
   return (
     <>
-      <p className="text-warning font-semibold">
-        Cổng 2 và 4 đang chạy thử: lượt duyệt chỉ lưu trên trình duyệt này, máy chủ chưa ghi nhận.
-      </p>
-      <PlanGate bid={bid} data={data} />
-      <DocumentsGate bid={bid} data={data} />
-      <AttachmentsPanel bid={bid} data={data} />
-      <LockGate bid={bid} data={data} />
+      <PlanGate bid={bid} data={shared} />
+      <DocumentsGate bid={bid} data={shared} />
+      <AttachmentsPanel bid={bid} data={shared} />
+      <LockGate bid={bid} data={shared} onChanged={reloadAll} />
     </>
   );
 }

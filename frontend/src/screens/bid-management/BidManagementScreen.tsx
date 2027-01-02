@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
@@ -6,12 +7,14 @@ import { LinkButton } from '@/components/LinkButton';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { SelectField } from '@/components/SelectField';
+import { TabLinks } from '@/components/TabLinks';
 import { aiHubApi } from '@/lib/aiHub';
 import { BID_STATUS } from '@/lib/bids';
-import { companyBids } from '@/lib/opportunities';
+import { awaitingDecision, companyBids } from '@/lib/opportunities';
 import { useQuery } from '@/lib/useQuery';
 import { riskApi } from '@/lib/risks';
 import { DeadlineReminders } from './DeadlineReminders';
+import { InterestList } from './InterestList';
 import { PortfolioTable } from './PortfolioTable';
 import { blockersOf, type Execution } from '@/lib/bidStage';
 
@@ -67,8 +70,8 @@ function Portfolio({ rows }: { rows: Execution[] }) {
   );
 }
 
-function Content() {
-  const { data, error, reload } = useQuery('portfolio', loadPortfolio);
+function Content({ version }: { version: number }) {
+  const { data, error, reload } = useQuery(`portfolio|${version}`, loadPortfolio);
   if (error) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
   if (!data) {
     return (
@@ -82,7 +85,7 @@ function Content() {
       <Panel>
         <EmptyState
           title="Chưa có gói nào được quyết định tham gia"
-          action={<LinkButton to="/tenders?view=decide">Xem gói đang chờ quyết định</LinkButton>}
+          action={<LinkButton to="/bids?view=interest">Xem gói đang quan tâm</LinkButton>}
         />
       </Panel>
     );
@@ -90,12 +93,42 @@ function Content() {
   return <Portfolio rows={data} />;
 }
 
+function Tabs({ interested, count }: { interested: boolean; count?: number }) {
+  return (
+    <TabLinks
+      label="Nhóm gói dự thầu"
+      tabs={[
+        { to: '/bids', label: 'Đã tham gia', active: !interested },
+        {
+          to: '/bids?view=interest',
+          label: count === undefined ? 'Quan tâm' : `Quan tâm (${count})`,
+          active: interested,
+        },
+      ]}
+    />
+  );
+}
+
 export function BidManagementScreen() {
+  const [params] = useSearchParams();
+  const interested = params.get('view') === 'interest';
+  // Tăng sau mỗi lần GO để tab Đã tham gia tải lại.
+  const [version, setVersion] = useState(0);
+  const saved = useQuery('interest', async (signal) => awaitingDecision(await companyBids(signal)));
+  const changed = () => {
+    setVersion((n) => n + 1);
+    saved.reload();
+  };
   return (
     <>
-      <PageHeader title="Quản lý dự thầu" description="Tiến độ hồ sơ và kết quả của các gói đã tham gia." />
+      <PageHeader title="Quản lý dự thầu" description="Gói đang quan tâm, tiến độ hồ sơ và kết quả dự thầu." />
       <DeadlineReminders />
-      <Content />
+      <Tabs interested={interested} count={saved.data?.length} />
+      {interested ? (
+        <InterestList bids={saved.data} error={saved.error} onChanged={changed} />
+      ) : (
+        <Content version={version} />
+      )}
     </>
   );
 }

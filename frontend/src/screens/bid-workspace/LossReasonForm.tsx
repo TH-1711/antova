@@ -4,8 +4,9 @@ import { SelectField } from '@/components/SelectField';
 import { TextAreaField } from '@/components/TextAreaField';
 import { TextField } from '@/components/TextField';
 import type { Bid } from '@/lib/bids';
-import { CAUSES, choiceLabel, REQUIREMENT_GROUPS, type LostChoice } from '@/lib/lossReasons';
+import { CAUSES, choiceLabel, type LostChoice } from '@/lib/lossReasons';
 import type { LossCause } from '@/lib/risks';
+import { REQUIREMENT_GROUPS } from '@/lib/templates';
 import { OTHER, useLossForm } from './useLossForm';
 
 /** Nguyên nhân và nhóm quyết định gói sau được nhắc thế nào, nên phải chọn, không để sẵn một giá trị. */
