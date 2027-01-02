@@ -31,10 +31,12 @@ class Purpose(StrEnum):
     REVIEW = "REVIEW"
     SCAN_RISKS = "SCAN_RISKS"
     READ_COMPANY = "READ_COMPANY"
+    WORK_PACKAGE = "WORK_PACKAGE"
+    CONSULT = "CONSULT"
     PLAN = "PLAN"
     ROUTE = "ROUTE"
     SUMMARIZE = "SUMMARIZE"
-    CONSULT = "CONSULT"
+    ASK_COLLEAGUE = "ASK_COLLEAGUE"
 
 
 class Destination(StrEnum):

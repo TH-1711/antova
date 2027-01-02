@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bản đồ nghiệp vụ đấu thầu – ANTOVA</title>
+<style>
+:root{--bg:#f6f7fb;--paper:#fff;--ink:#17203a;--mute:#66708a;--line:#e3e7f1;--brand:#4456d6;--ok:#0f8a5f;--warn:#b86e00;--bad:#c2384a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",system-ui,sans-serif}
+header{padding:48px 20px 26px;text-align:center;background:radial-gradient(900px 300px at 50% -60px,#dfe3ff,transparent)}
+h1{margin:0;font-size:clamp(26px,4vw,40px);letter-spacing:-.02em}
+h2{margin:0 0 4px;font-size:24px;letter-spacing:-.01em}
+h3{margin:22px 0 6px;font-size:16px}
+p.sub{color:var(--mute);margin:4px auto 0;max-width:780px}
+nav{position:sticky;top:0;z-index:9;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:9px;background:rgba(246,247,251,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav a{color:var(--ink);text-decoration:none;padding:5px 12px;border-radius:99px;font-size:13.5px}
+nav a:hover{background:#e6e9fb}
+section{max-width:1180px;margin:26px auto;padding:26px;background:var(--paper);border-radius:22px;box-shadow:0 2px 18px rgba(30,40,90,.06)}
+.scroll{overflow-x:auto}
+svg.d{display:block;width:100%;height:auto;font-family:inherit}
+svg.d.wide{min-width:900px}
+.node{cursor:pointer;transition:opacity .25s}
+.node:focus{outline:none}
+.node:focus-visible .halo{stroke-width:14;stroke-opacity:.35}
+.node .halo{transition:stroke-width .2s}
+.node:hover .halo{stroke-width:12}
+.lbl{font-size:12.5px;font-weight:600;fill:var(--ink);text-anchor:middle}
+.sm{font-size:11px;fill:var(--mute);text-anchor:middle}
+.edge{fill:none;stroke:#b9c0d8;stroke-width:1.6;transition:opacity .25s,stroke .25s}
+.flow{stroke-dasharray:3 7;animation:run 1.4s linear infinite}
+@keyframes run{to{stroke-dashoffset:-20}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+.dim{opacity:.13}
+.hide{opacity:0}
+.hot{stroke:var(--brand)!important;stroke-width:2.6;opacity:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chips button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.info{border-top:1px solid var(--line);margin-top:10px;padding-top:12px;min-height:90px}
+.info ul{margin:6px 0;padding-left:20px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 34px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+td,th{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:0 7px;background:#eef0fd;color:var(--brand)}
+.stuck{color:var(--warn)}
+.note{color:var(--mute);font-size:13px}
+.stat{display:inline-block;margin:10px 22px;font-size:13px;color:var(--mute)}
+.stat b{display:block;font-size:28px;color:var(--ink);line-height:1.2}
+footer{text-align:center;color:var(--mute);font-size:12.5px;padding:10px 20px 40px}
+@media print{nav,.chips{display:none}section{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Bản đồ nghiệp vụ đấu thầu</h1>
+<p class="sub">Tổng hợp từ thư mục <b>kb-r2</b>: phòng ban, nghiệp vụ, tương tác giữa các phòng ban và với Bid Manager, kịch bản đấu thầu từ đầu đến cuối. Bấm vào biểu tượng để xem chi tiết.</p>
+<div><span class="stat"><b>222</b>tệp · khoảng 389 MB</span><span class="stat"><b>20</b>HSMT Việt Nam</span><span class="stat"><b>26</b>HSDT thật (bang Nebraska, Mỹ)</span><span class="stat"><b>5</b>công ty mô phỏng</span><span class="stat"><b>12</b>action dùng chung</span></div>
+</header>
+<nav><a href="#folder">Thư mục</a><a href="#org">Phòng ban</a><a href="#work">Nghiệp vụ</a><a href="#bm">Với Bid Manager</a><a href="#dd">Giữa phòng ban</a><a href="#flow">Kịch bản</a><a href="#state">Trạng thái &amp; quyền</a><a href="#check">Cần chốt</a></nav>
+
+<section id="folder">
+<h2>Thư mục có gì</h2>
+<p class="sub" style="margin:0">Ba khối dữ liệu: đề bài thật (HSMT), bài làm thật (HSDT) để đối chiếu, và bộ thiết kế sản phẩm ANTOVA kèm dữ liệu thử.</p>
+<svg class="d wide" id="sFolder" viewBox="0 0 1100 300"></svg>
+<div class="cols">
+<div><h3>hsmt-real – 20 hồ sơ mời thầu</h3><table><tr><th>Nhóm</th><th>Số gói</th><th>Năm</th></tr><tr><td>Máy chủ, thiết bị</td><td>3</td><td>2021–2024</td></tr><tr><td>Bản quyền, an toàn thông tin</td><td>4</td><td>2021–2024</td></tr><tr><td>Phần mềm (gồm EZProxy)</td><td>4</td><td>2021–2024</td></tr><tr><td>Thuê máy chủ, vận hành</td><td>4</td><td>2022–2024</td></tr><tr><td>Đường truyền</td><td>2</td><td>2022–2023</td></tr><tr><td>Số hóa dữ liệu</td><td>3</td><td>2022–2023</td></tr></table><p class="note">Cả 20 cùng một chủ đầu tư: Cục Thông tin KH&amp;CN quốc gia.</p></div>
+<div><h3>hsdt-real – 5 gói, 26 hồ sơ dự thầu</h3><table><tr><th>Gói</th><th>HSDT</th><th>Đơn vị được đề xuất</th></tr><tr><td>G1 Máy chủ, cluster (2022)</td><td>5</td><td>ConvergeOne</td></tr><tr><td>G2 Cổng thông tin (2025)</td><td>4</td><td>Nebraska Interactive</td></tr><tr><td>G3 Hệ thống cấp phép (2021)</td><td>6</td><td>Terra Technology</td></tr><tr><td>G4 Chuyển tin cảnh sát (2023)</td><td>3</td><td>Datamaxx</td></tr><tr><td>G5 Đường truyền (2023)</td><td>8</td><td>Nhiều đơn vị, trao theo tuyến</td></tr></table><p class="note">Bài học từ G1: hai hãng chào giá thấp hơn đơn vị trúng nhưng vẫn trượt vì không đạt thông số kỹ thuật mục VI.C.2.</p></div>
+</div>
+</section>
+
+<section id="org">
+<h2>Các phòng ban và vai trò</h2>
+<p class="sub" style="margin:0">Bid Manager ở giữa. Vòng trong là phòng cung cấp dữ liệu, hai bên là người quyết định, hỗ trợ và AI.</p>
+<div class="scroll"><svg class="d wide" id="sOrg" viewBox="0 0 1100 640"></svg></div>
+<div class="info" id="iOrg"></div>
+<p class="note">Đặc tả v1.1 gọi vai trò này là <b>BIZ_MANAGER</b> (Người quản lý thầu); báo cáo gọi là Bid Manager. Chuyên viên thầu (BID_SPECIALIST) là người soạn, không được duyệt. Không công ty mẫu nào có đủ mọi phòng; mỗi công ty gộp theo quy mô.</p>
+</section>
+
+<section id="work">
+<h2>Nghiệp vụ của từng phòng ban</h2>
+<div class="chips" id="cWork"></div>
+<div class="scroll"><svg class="d wide" id="sWork" viewBox="0 0 1100 420"></svg></div>
+<div class="info" id="iWork"></div>
+</section>
+
+<section id="bm">
+<h2>Tương tác giữa phòng ban và Bid Manager</h2>
+<p class="sub" style="margin:0">Đường <span style="color:#4456d6;font-weight:700">xanh</span>: Bid Manager giao việc. Đường <span style="color:#0f8a5f;font-weight:700">lục</span>: phòng ban gửi kết quả. Kết quả chỉ được dùng sau khi Bid Manager bấm <b>Phù hợp</b>.</p>
+<div class="scroll"><svg class="d wide" id="sHub" viewBox="0 0 1100 620"></svg></div>
+<div class="info" id="iHub"></div>
+<h3>Vòng xác nhận một tài liệu</h3>
+<div class="scroll"><svg class="d wide" id="sLoop" viewBox="0 0 1100 260"></svg></div>
+<h3>Khi phòng ban không trả lời đúng hạn</h3>
+<div class="scroll"><svg class="d wide" id="sEsc" viewBox="0 0 1100 150"></svg></div>
+<p class="note">Thời hạn đề xuất trong đặc tả: nhắc tại hạn trả lời, sau 24 giờ chuyển người dự phòng nếu còn thời gian, quá mốc cắt nội bộ (trước đóng thầu 2 ngày) thì chuyển Đang kẹt để quản lý quyết định. Hệ thống không tự bịa câu trả lời, không tự duyệt.</p>
+</section>
+
+<section id="dd">
+<h2>Tương tác giữa các phòng ban</h2>
+<p class="sub" style="margin:0">Đầu ra của phòng này là đầu vào của phòng kia. Theo quy tắc ghép action, dữ liệu đi qua bước Bid Manager xác nhận rồi mới tới phòng nhận, không chuyển tay trực tiếp. Bấm một phòng để lọc.</p>
+<div class="scroll"><svg class="d wide" id="sDD" viewBox="0 0 1100 600"></svg></div>
+<div class="info" id="iDD"></div>
+</section>
+
+<section id="flow">
+<h2>Kịch bản đấu thầu hoàn chỉnh</h2>
+<p class="sub" style="margin:0">Mỗi hàng là một phòng, đi từ trái sang phải. Chọn kịch bản chuẩn (đủ 12 action) hoặc một trong 5 công ty mẫu, rồi bấm <b>Chạy kịch bản</b>. Dấu <span class="stuck">!</span> là chỗ bị kẹt trong dữ liệu mẫu.</p>
+<div class="chips" id="cFlow"></div>
+<div class="chips"><button id="play">▶ Chạy kịch bản</button><button id="prev">‹ Lùi</button><button id="next">Tiến ›</button><button id="all">Xem toàn cảnh</button></div>
+<div id="fHead"></div>
+<div class="scroll" id="fWrap"><svg class="d" id="sFlow"></svg></div>
+<div class="info" id="iFlow" aria-live="polite"></div>
+<h3>Bản chạy thử có ngày giờ: GUC-01, công ty mô phỏng Alpha ICT</h3>
+<p class="note">Gói gia hạn bản quyền, giá kế hoạch 1,35 tỷ, HSMT 171 trang. Ngày đóng thầu 15/08/2025 là giả định vì bản PDF không ghi.</p>
+<div class="scroll"><svg class="d wide" id="sTime" viewBox="0 0 1100 230"></svg></div>
+<table><tr><th>Kịch bản thử</th><th>Tình huống</th><th>Kết quả phải thấy</th></tr>
+<tr><td>SC01 Alpha</td><td>Đủ dữ liệu</td><td>R01–R04 đạt; đủ để rà phạm vi, chưa đủ toàn bộ HSDT</td></tr>
+<tr><td>SC02 Beta</td><td>Biên bản ghi nhầm hợp đồng 041 thay vì 089</td><td>R01 chưa rõ → hỏi đúng một lần → Bid Manager xác nhận → đạt</td></tr>
+<tr><td>SC03 Gamma</td><td>NV03 trùng lịch, NV04 sai ngành</td><td>Đủ tư cách nhưng chỉ còn 2 người khả dụng, thiếu 1</td></tr>
+<tr><td>SC04 Delta</td><td>Doanh thu bình quân 1,8 tỷ, yêu cầu 1,9 tỷ</td><td>R04 không đạt; giấy hãng chưa rõ</td></tr>
+<tr><td>SC05 Epsilon</td><td>HSMT sửa đổi sang v2</td><td>R01–R04 hết hiệu lực, phê duyệt cũ bị hủy</td></tr></table>
+</section>
+
+<section id="state">
+<h2>Trạng thái công việc, tác tử AI và quyền</h2>
+<h3>Vòng đời một task</h3>
+<div class="scroll"><svg class="d wide" id="sState" viewBox="0 0 1100 340"></svg></div>
+<h3>AI Hub theo phòng</h3>
+<div class="scroll"><svg class="d wide" id="sAI" viewBox="0 0 1100 300"></svg></div>
+<p class="note">Cấu hình rút gọn 3 tác tử: Manager + Business (pháp chế, nhân sự) + Solution (kỹ thuật, tài chính). Bản thử vòng 2 chỉ chạy thật Pháp chế và Nhân sự; Kỹ thuật và Tài chính là giả lập.</p>
+<h3>Ai được làm gì</h3>
+<div class="scroll"><table id="perm"></table></div>
+<p class="note">● toàn doanh nghiệp hoặc gói được phân công · ◐ chỉ trong phòng mình, theo task hoặc bản cuối · ◆ phải được chỉ định đích danh · trống là bị từ chối. Server kiểm 5 lớp: danh tính, doanh nghiệp, phạm vi, thao tác, trạng thái và loại dữ liệu.</p>
+</section>
+
+<section id="check">
+<h2>Chỗ tài liệu chưa khớp, cần chốt</h2>
+<table><tr><th style="width:26%">Vấn đề</th><th>Các nguồn nói gì</th><th style="width:28%">Đề xuất</th></tr>
+<tr><td><b>Ai duyệt cả bộ HSDT?</b></td><td>Thư viện action: Giám đốc / Tổng giám đốc xác nhận bước ghép và duyệt. Đặc tả v1.1: Bid Manager duyệt nội bộ; người ký chỉ xác nhận bản cuối.</td><td>Theo v1.1 (mới hơn, có ghi là quyết định người dùng 31/12/2026). Nếu Giám đốc kiêm Bid Manager thì ghi rõ hai vai.</td></tr>
+<tr><td><b>Trưởng phòng có được xác nhận?</b></td><td>Thư viện: Trưởng phòng kỹ thuật/giải pháp cùng xác nhận. v1.1: Owner phòng chỉ đọc và yêu cầu cập nhật, không duyệt.</td><td>Xem xác nhận của trưởng phòng là ý kiến chuyên môn, không phải phê duyệt.</td></tr>
+<tr><td><b>Ba hệ mã action</b></td><td>Đặc tả: A01–A05. Thư viện: A01–A12. 47 ca kiểm thử: BA-01 đến BA-05. Cùng mã A01–A05 nhưng nghĩa khác nhau.</td><td>Đổi tiền tố, ví dụ BA-xx cho action nghiệp vụ lõi và LA-xx cho thư viện.</td></tr>
+<tr><td><b>Bộ kiểm thử lệch phiên bản</b></td><td>File CSV có 47 ca, R01–R28, kịch bản KB-01..05, số bước 9/5/11/7/8. Đặc tả v1.1 có 45 ca, R01–R09, SC01–05. Thư viện ghi số bước 3/5/7/4/6.</td><td>Xác định bộ nào là chuẩn nghiệm thu trước khi phát triển.</td></tr>
+<tr><td><b>Dữ liệu chưa kiểm chứng</b></td><td>Công ty, nhân sự, hợp đồng, giá đều giả định. Quy trình chưa được người từng nộp thầu kiểm tra.</td><td>Nhờ một doanh nghiệp rà lại; thử thêm HSMT của chủ đầu tư khác.</td></tr>
+</table>
+<h3>Phạm vi đã đọc</h3>
+<p class="note" id="scope"></p>
+</section>
+<footer>Sơ đồ là bản tổng hợp từ tài liệu thiết kế, chưa phải quy trình đã vận hành thật. Không dùng dữ liệu mô phỏng để nộp thầu.</footer>
+
+<script>
+const I={
+manager:'M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8zM5 21h14',
+spec:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3M12 20h8',
+legal:'M12 3v18M7 21h10M4 7h16M6 7l-3 7a3 3 0 006 0zM18 7l-3 7a3 3 0 006 0z',
+fin:'M4 20V10M9 20V4M15 20v-7M20 20V8M2 20h20',
+sales:'M3 12l4-4 4 2 3-3 7 6-5 5-3-2-2 2zM7 8v8',
+hr:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 000-6M18 15c3 0 4 2 4 5',
+tech:'M4 5h16v11H4zM2 20h20M10 8l-3 2.5 3 2.5M14 8l3 2.5-3 2.5',
+buy:'M3 4h3l2 11h10l3-8H7M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z',
+store:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',
+pm:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 15l2.5 2.5L16 13',
+boss:'M3 18l1-11 5 5 3-8 3 8 5-5 1 11zM4 21h16',
+sign:'M3 17c3-6 5-9 6-7s-2 8 0 8 3-5 5-5 0 4 2 4 3-2 5-3M3 21h18',
+admin:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+ai:'M6 8h12v11H6zM12 8V4M10 3h4M9 12h.1M15 12h.1M9 16h6M3 12v4M21 12v4',
+doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
+folder:'M3 6h6l2 3h10v10H3z',
+send:'M3 11l18-8-7 18-3-7zM11 14l10-11',
+check:'M4 13l5 5L20 6',
+x:'M6 6l12 12M18 6L6 18',
+warn:'M12 4l10 17H2zM12 10v5M12 18v.1',
+clock:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v6l4 2',
+search:'M10 17a7 7 0 100-14 7 7 0 000 14zM15 15l6 6',
+bell:'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4',
+userx:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 8h6M19 5v6',
+play:'M7 4l13 8-13 8z',
+lock:'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4M12 15v3',
+refresh:'M20 11a8 8 0 00-14-4L3 10M3 4v6h6M4 13a8 8 0 0014 4l3-3M21 20v-6h-6'};
+const C={manager:'#4456d6',spec:'#6d7ae0',legal:'#8a4fc4',fin:'#0f8a5f',sales:'#d9662b',hr:'#c93d7a',tech:'#1577b8',buy:'#a8790c',store:'#7a6248',pm:'#118a91',boss:'#b03a48',admin:'#5d687c',ai:'#6a42d9'};
+const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
+function el(p,t,a={},txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+function icon(p,x,y,s,name,color){const g=el(p,'path',{d:I[name],fill:'none',stroke:color,'stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round',transform:`translate(${x-s/2},${y-s/2}) scale(${s/24})`});return g}
+function node(svg,{x,y,r=30,ic,color,label,sub,on,badge,above}){
+ const g=el(svg,'g',{class:'node'});
+ el(g,'circle',{class:'halo',cx:x,cy:y,r,fill:color,'fill-opacity':.11,stroke:color,'stroke-opacity':.16,'stroke-width':6});
+ icon(g,x,y,r*1.05,ic,color);
+ (label||'').split('\n').forEach((t,i,a)=>el(g,'text',{class:'lbl',x,y:above?y-r-12-(a.length-1-i)*15:y+r+18+i*15},t));
+ if(sub)el(g,'text',{class:'sm',x,y:y+r+18+(label||'').split('\n').length*15},sub);
+ if(badge){el(g,'circle',{cx:x+r*.75,cy:y-r*.75,r:10,fill:'#fff3dc',stroke:'#b86e00'});el(g,'text',{x:x+r*.75,y:y-r*.75+4,'text-anchor':'middle','font-size':12,'font-weight':800,fill:'#b86e00'},'!')}
+ if(on){g.setAttribute('tabindex',0);g.setAttribute('role','button');g.setAttribute('aria-label',label.replace('\n',' '));g.onclick=on;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();on()}}}else g.style.cursor='default';
+ return g}
+const mk={};
+function arrow(svg,color){const id=svg.id+color.slice(1);if(!mk[id]){mk[id]=1;const m=el(el(svg,'defs'),'marker',{id,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'});el(m,'path',{d:'M0 0L10 5L0 10z',fill:color})}return`url(#${id})`}
+/* edge from a to b, trimmed to node radius, bent by k */
+function edge(svg,a,b,{k=0,color='#aab2cc',r=40,flow=false,label,t=.5}={}){
+ const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,cx=(a.x+b.x)/2-dy/L*k,cy=(a.y+b.y)/2+dx/L*k;
+ const cut=(p,q)=>{const d=Math.hypot(q.x-p.x,q.y-p.y)||1;return{x:p.x+(q.x-p.x)/d*r,y:p.y+(q.y-p.y)/d*r}};
+ const s=cut(a,{x:cx,y:cy}),e=cut(b,{x:cx,y:cy});
+ const p=el(svg,'path',{class:'edge'+(flow?' flow':''),d:`M${s.x} ${s.y}Q${cx} ${cy} ${e.x} ${e.y}`,'marker-end':arrow(svg,color)});
+ p.style.stroke=color;
+ if(label){const u=1-t;el(svg,'text',{class:'sm',x:u*u*s.x+2*u*t*cx+t*t*e.x,y:u*u*s.y+2*u*t*cy+t*t*e.y-4,style:'paint-order:stroke;stroke:#fff;stroke-width:4px'},label)}
+ return p}
+const list=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+
+/* ---------- thư mục ---------- */
+{const s=$('#sFolder'),P={hm:{x:150,y:80},lib:{x:400,y:80},t:{x:660,y:80},out:{x:920,y:80},hd:{x:400,y:215},eval:{x:660,y:215}};
+edge(s,P.hm,P.lib,{color:'#4456d6',flow:true,label:'rút yêu cầu'});edge(s,P.lib,P.t,{color:'#4456d6',flow:true,label:'dữ liệu 5 công ty'});edge(s,P.t,P.out,{color:'#4456d6',flow:true,label:'so đáp án'});edge(s,P.hd,P.eval,{color:'#8a4fc4',label:'tham chiếu kết quả chấm'});
+node(s,{...P.hm,ic:'doc',color:'#d9662b',label:'20 HSMT thật',sub:'hsmt-real'});
+node(s,{...P.lib,ic:'folder',color:'#4456d6',label:'12 action + khung HSDT',sub:'input-output-hsdt'});
+node(s,{...P.t,ic:'ai',color:'#6a42d9',label:'Đặc tả Agent v1.1',sub:'+ gói test, 47 ca (CSV)'});
+node(s,{...P.out,ic:'check',color:'#0f8a5f',label:'5 HSDT mẫu',sub:'output cần đạt'});
+node(s,{...P.hd,ic:'folder',color:'#8a4fc4',label:'26 HSDT thật',sub:'hsdt-real'});
+node(s,{...P.eval,ic:'search',color:'#8a4fc4',label:'Điểm, trao thầu,\nđơn kiến nghị'})}
+
+/* ---------- phòng ban ---------- */
+const D={
+manager:{n:'Bid Manager',ic:'manager',role:'Chủ trì toàn bộ gói thầu',do:['Lưu và phân công gói, quyết định tham dự hay dừng','Lập Hub và Agent, giao việc, đặt hạn','Xác nhận kết quả phòng ban: Phù hợp / Không phù hợp / Yêu cầu chỉnh sửa','Duyệt nội bộ đúng phiên bản (không duyệt bản mình soạn hoặc sửa)','Chỉ định người được nhập và xem giá'],a:['A01 Đọc HSMT','A11 Đơn dự thầu & cam kết','A12 Đối chiếu & ghép bộ'],inp:'File HSMT, E-BDL; mọi kết quả đã duyệt',out:'Bảng yêu cầu, đơn dự thầu, bộ HSDT kèm bảng đối chiếu'},
+spec:{n:'Chuyên viên thầu',ic:'spec',role:'Người soạn',do:['Tìm, lưu gói','Soạn và sửa bản nháp của gói được phân công','Xử lý yêu cầu cập nhật do Bid Manager giao','Không được duyệt'],a:['Tìm gói','Soạn / sửa nháp'],inp:'Nguồn gói thầu, yêu cầu cập nhật',out:'Bản nháp có trích dẫn nguồn'},
+legal:{n:'Pháp chế /\nHành chính',ic:'legal',role:'Tư cách hợp lệ',do:['Đăng ký doanh nghiệp, giấy phép, ISO, ủy quyền ký','Kiểm còn hiệu lực và khớp ngành nghề','Cam kết không có hợp đồng không hoàn thành (Mẫu 07)'],a:['A02 Hồ sơ pháp lý & chứng nhận'],inp:'Bảng yêu cầu, kho pháp lý',out:'Danh sách giấy tờ: số, ngày cấp, ngày hết hạn'},
+fin:{n:'Kế toán /\nTài chính',ic:'fin',role:'Năng lực tài chính và giá',do:['Doanh thu, tài sản ròng, doanh thu bình quân (Mẫu 08)','Nghĩa vụ thuế, bảo đảm dự thầu','Dự toán nội bộ và bảng giá (chỉ người được chỉ định xem)','Giá không đi qua mô hình ngôn ngữ'],a:['A03 Năng lực tài chính','A10 Dự toán & bảng giá'],inp:'Báo cáo tài chính, thuế, báo giá đầu vào, ngày công',out:'Bảng năng lực tài chính; bảng giá dự thầu'},
+sales:{n:'Kinh doanh',ic:'sales',role:'Hợp đồng tương tự, tìm gói',do:['Chọn hợp đồng đúng tính chất, đủ giá trị, đúng thời gian','Kèm biên bản nghiệm thu, hóa đơn','Ở công ty nhỏ: kiêm xin giấy ủy quyền của nhà phân phối'],a:['A04 Hợp đồng tương tự'],inp:'Kho hợp đồng, nghiệm thu, hóa đơn',out:'Danh sách hợp đồng đạt kèm chứng từ (Mẫu 05A/05)'},
+buy:{n:'Mua hàng',ic:'buy',role:'Quan hệ hãng, nhà phân phối',do:['Xin thư hỗ trợ, giấy ủy quyền bán hàng','Thu catalogue và báo giá đầu vào','Đúng tên sản phẩm, gói thầu, chủ đầu tư; còn hiệu lực'],a:['A07 Tài liệu của hãng'],inp:'Danh mục hàng hóa, liên hệ nhà cung cấp',out:'Thư ủy quyền, catalogue, báo giá'},
+hr:{n:'Nhân sự',ic:'hr',role:'Con người cho gói thầu',do:['Đề xuất người cho từng vị trí','Kiểm bằng cấp, chứng chỉ, số năm, hợp đồng lao động','Kiểm trùng lịch; lý lịch gốc chỉ người liên quan được xem'],a:['A05 Năng lực nhân sự'],inp:'Lý lịch, bằng, chứng chỉ, lịch bận',out:'Danh sách đề xuất (Mẫu 06A/B/C)'},
+store:{n:'Kho thiết bị',ic:'store',role:'Máy móc huy động',do:['Lập danh sách thiết bị, thông số','Chứng minh sở hữu hoặc thuê','Thiếu thì thuê thêm và gửi hợp đồng thuê'],a:['A06 Danh sách thiết bị'],inp:'Sổ tài sản, hóa đơn, hợp đồng thuê, catalogue',out:'Danh sách thiết bị (Mẫu 06D)'},
+tech:{n:'Kỹ thuật /\nGiải pháp',ic:'tech',role:'Đề xuất kỹ thuật',do:['Giải pháp, bảng đáp ứng từng dòng (Mẫu 10B)','An toàn, sao lưu, đào tạo, bảo hành, SLA','Kiểm tương thích; công ty số hóa: đội Thi công tính năng suất'],a:['A08 Đề xuất kỹ thuật','A09 Tiến độ (khi không có PM)'],inp:'Yêu cầu; kết quả đã xác nhận của A04–A07; kho giải pháp',out:'Đề xuất kỹ thuật, bảng đáp ứng'},
+pm:{n:'Quản lý dự án',ic:'pm',role:'Kế hoạch thực hiện',do:['Lập mốc, người phụ trách, kết quả bàn giao','Không vượt thời hạn gói; đủ năng suất cho khối lượng'],a:['A09 Tiến độ thực hiện'],inp:'Khối lượng trong A08, nhân sự, thiết bị đã xác nhận',out:'Bảng tiến độ (Mẫu 10A/10)'},
+boss:{n:'Giám đốc /\nNgười ký',ic:'boss',role:'Xác nhận bản cuối, ký và nộp',do:['Xem, tải bản cuối đã duyệt của gói được phân công','Xác nhận đúng phiên bản dùng để ký','Ký số và nộp ở ngoài hệ thống; AI không tham gia'],a:['Xác nhận bản ký','Ký & nộp (ngoài AI)'],inp:'Bản HSDT đã duyệt đầy đủ',out:'HSDT đã ký, đã nộp'},
+admin:{n:'Admin',ic:'admin',role:'Tài khoản và cấu hình',do:['Mời, khóa, gán vai trò','Cấu hình đăng nhập, kết nối','Không được đọc hồ sơ thầu'],a:['Quản trị tài khoản'],inp:'Yêu cầu cấp quyền',out:'Tài khoản, vai trò, nhật ký'},
+ai:{n:'AI Agent /\nAI Manager',ic:'ai',role:'Trợ lý, không quyết định',do:['Trích yêu cầu, tìm bằng chứng, giải thích đánh giá','Hỏi người phụ trách, nhắc hạn, soạn và so chéo','Không duyệt, không ký, không nộp, không xem giá'],a:['Chạy trong A01–A12 theo quyền từng task'],inp:'Task được cấp quyền, nguồn đúng phòng',out:'Bản nháp, trạng thái Đang kẹt / Chờ duyệt'}};
+const col=k=>C[k]||'#4456d6';
+function showOrg(k){const d=D[k];$('#iOrg').innerHTML=`<b style="color:${col(k)}">${d.n.replace('\n',' ')}</b> — ${d.role}<div class="cols"><div>${list(d.do)}</div><div><p><b>Action:</b> ${d.a.join(' · ')}<br><b>Đầu vào:</b> ${d.inp}<br><b>Đầu ra:</b> ${d.out}</p></div></div>`}
+{const s=$('#sOrg'),c={x:550,y:300},ring=['legal','fin','sales','buy','hr','store','tech','pm'];
+const pos={};ring.forEach((k,i)=>{const a=-Math.PI/2+i*Math.PI/4+Math.PI/8;pos[k]={x:550+300*Math.cos(a),y:300+240*Math.sin(a)}});
+Object.assign(pos,{boss:{x:980,y:170},spec:{x:120,y:170},ai:{x:120,y:450},admin:{x:980,y:450}});
+ring.forEach(k=>edge(s,c,pos[k],{r:52,color:col(k),flow:true}));
+edge(s,c,pos.boss,{r:52,color:col('boss'),k:-150,label:'trình bản cuối'});edge(s,pos.spec,c,{r:52,color:col('spec'),k:-150,label:'gửi bản nháp'});edge(s,pos.ai,c,{r:52,color:col('ai'),k:150,label:'hỗ trợ'});
+for(const k in pos)node(s,{...pos[k],r:34,ic:D[k].ic,color:col(k),label:D[k].n,above:pos[k].y<100,on:()=>showOrg(k)});
+node(s,{...c,r:50,ic:'manager',color:col('manager'),label:'Bid Manager',on:()=>showOrg('manager')});showOrg('manager')}
+
+/* ---------- nghiệp vụ ---------- */
+const A={
+A01:['Đọc HSMT, lập bảng yêu cầu','doc','manager','File HSMT, E-BDL','Bảng yêu cầu: mã, nội dung, mục, tài liệu, action','Mỗi tiêu chí đúng một dòng, dẫn được về mục HSMT','Mọi gói'],
+A02:['Hồ sơ pháp lý & chứng nhận','legal','legal','Bảng yêu cầu; kho pháp lý','Giấy tờ còn hiệu lực','Hiệu lực đến hết thời gian yêu cầu; ngành nghề khớp','Mọi gói'],
+A03:['Năng lực tài chính','fin','fin','Báo cáo tài chính, thuế','Doanh thu, tài sản ròng, bình quân','Đủ số năm; đạt ngưỡng; tài sản ròng dương','Mọi gói'],
+A04:['Hợp đồng tương tự','folder','sales','Kho hợp đồng, nghiệm thu','Hợp đồng đạt kèm chứng từ','Đúng tính chất, giá trị, thời gian; có nghiệm thu','Mọi gói'],
+A05:['Năng lực nhân sự','hr','hr','Lý lịch, bằng, chứng chỉ, lịch','Người đề xuất theo vị trí','Đủ số người, đúng ngành, đủ năm, không trùng lịch','Khi HSMT đòi nhân sự'],
+A06:['Danh sách thiết bị','store','store','Sổ tài sản, hợp đồng thuê','Thiết bị, thông số, chứng từ','Đủ số lượng, đạt thông số, chứng minh nguồn','Khi HSMT đòi thiết bị'],
+A07:['Tài liệu của hãng','buy','buy','Danh mục hàng; nhà cung cấp','Thư ủy quyền, catalogue, báo giá','Đúng sản phẩm, gói, chủ đầu tư; còn hiệu lực','Gói có hàng hóa, bản quyền'],
+A08:['Đề xuất kỹ thuật','tech','tech','Kết quả A04–A07; kho giải pháp','Đề xuất, bảng đáp ứng','Mỗi tiêu chí trả lời ở mục cụ thể; số liệu khớp','Mọi gói'],
+A09:['Tiến độ thực hiện','pm','pm','Khối lượng A08, nhân sự, thiết bị','Bảng tiến độ theo mốc','Không vượt thời hạn; đủ năng suất','Mọi gói'],
+A10:['Dự toán & bảng giá','fin','fin','Báo giá A07, khối lượng A08, A09','Chi phí nội bộ, bảng giá','Không vượt giá gói; đủ dòng; tổng khớp đơn','Mọi gói'],
+A11:['Đơn dự thầu & cam kết','sign','manager','Kết quả A02, A03, A10; E-BDL','Đơn, cam kết, bảo đảm dự thầu','Giá, hiệu lực, tên gói trùng khớp','Mọi gói'],
+A12:['Đối chiếu & ghép bộ','check','manager','Mọi kết quả đã duyệt','HSDT hoàn chỉnh + bảng đối chiếu','Không thiếu mục, không còn Đang kẹt','Mọi gói']};
+const DA={manager:['A01','A11','A12'],legal:['A02'],fin:['A03','A10'],sales:['A04'],buy:['A07'],hr:['A05'],store:['A06'],tech:['A08','A09'],pm:['A09']};
+function showWork(k){
+ document.querySelectorAll('#cWork button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+ const s=$('#sWork');s.innerHTML='';for(const i in mk)if(i.startsWith('sWork'))delete mk[i];
+ const acts=DA[k],n=acts.length,H=140;s.setAttribute('viewBox',`0 0 1100 ${n*H+10}`);
+ const me={x:90,y:n*H/2-5};
+ const act=a=>{const v=A[a];$('#iWork').innerHTML=`<span class="tag">${a}</span> <b>${v[0]}</b><br><b>Đầu vào:</b> ${v[3]}<br><b>Đầu ra:</b> ${v[4]}<br><b>Tiêu chí đạt:</b> ${v[5]}<br><b>Khi nào cần:</b> ${v[6]}`};
+ acts.forEach((a,i)=>{const y=i*H+55,v=A[a],i1={x:360,y},m={x:630,y},o={x:900,y};
+  edge(s,me,i1,{color:col(k),r:44,k:0});edge(s,i1,m,{color:col(k),flow:true});edge(s,m,o,{color:col(k),flow:true});
+  node(s,{...i1,r:26,ic:'folder',color:'#66708a',label:'Đầu vào',sub:v[3]});
+  node(s,{...m,r:32,ic:v[1],color:col(k),label:a+' · '+v[0],on:()=>act(a)});
+  node(s,{...o,r:26,ic:'doc',color:'#0f8a5f',label:'Đầu ra',sub:v[4]})});
+ node(s,{...me,r:42,ic:D[k].ic,color:col(k),label:D[k].n});act(acts[0])}
+for(const k in DA){const b=document.createElement('button');b.textContent=D[k].n.replace('\n',' ');b.dataset.k=k;b.onclick=()=>showWork(k);$('#cWork').appendChild(b)}
+showWork('manager');
+
+/* ---------- hub Bid Manager ---------- */
+const HUB={
+legal:[['Yêu cầu giấy tờ còn hiệu lực (A02)','Bấm Không phù hợp khi giấy hết hạn','Yêu cầu soạn cam kết Mẫu 07'],['Gửi giấy phép, đăng ký, ISO','Gửi bản cấp lại','Yêu cầu cập nhật tài liệu của phòng']],
+fin:[['Yêu cầu doanh thu, thuế (A03)','Chỉ định người nhập giá','Giao lập bảng giá (A10)'],['Gửi bảng tài chính','Gửi bảng giá (người được chỉ định)','Báo lệch tổng giá']],
+sales:[['Yêu cầu hợp đồng tương tự (A04)','Bấm Không phù hợp và nêu lý do'],['Gửi hợp đồng + biên bản nghiệm thu','Gửi hợp đồng thay thế']],
+buy:[['Yêu cầu xin thư hãng (A07)','Đặt hạn, nhắc hạn'],['Gửi thư ủy quyền, catalogue, báo giá','Báo nhà phân phối chưa trả lời']],
+hr:[['Yêu cầu nhân sự theo vị trí (A05)','Bấm Không phù hợp khi thiếu năm, thiếu chứng chỉ'],['Gửi danh sách và lý lịch','Gửi người thay thế']],
+store:[['Yêu cầu thiết bị theo HSMT (A06)'],['Gửi danh sách, chứng từ sở hữu','Gửi hợp đồng thuê bổ sung']],
+tech:[['Giao soạn đề xuất (A08)','Bấm Yêu cầu chỉnh sửa'],['Gửi đề xuất, bảng đáp ứng','Gửi bản bổ sung bảng nhiệm vụ']],
+pm:[['Giao lập tiến độ (A09)'],['Gửi tiến độ, bổ sung nguồn lực hỗ trợ']]};
+{const s=$('#sHub'),c={x:550,y:295},ks=Object.keys(HUB),all=[];
+const pos=ks.map((k,i)=>({x:i<4?150:950,y:80+(i%4)*145}));
+function pick(k){all.forEach(g=>g.el.forEach(e=>e.classList.toggle('dim',!!k&&g.k!==k)));
+ $('#iHub').innerHTML=k?`<div class="cols"><div><b style="color:#4456d6">Bid Manager → ${D[k].n.replace('\n',' ')}</b>${list(HUB[k][0])}</div><div><b style="color:#0f8a5f">${D[k].n.replace('\n',' ')} → Bid Manager</b>${list(HUB[k][1])}</div></div>`:'Bấm vào một phòng ban để xem danh sách action hai chiều.'}
+ks.forEach((k,i)=>{const p=pos[i],side=i<4?1:-1;
+ const e1=edge(s,c,p,{r:50,k:22*side,color:'#4456d6',flow:true,label:'giao '+DA[k].join(', '),t:.64});
+ const e2=edge(s,p,c,{r:50,k:22*side,color:'#0f8a5f',flow:true});
+ const g=node(s,{...p,r:32,ic:D[k].ic,color:col(k),label:D[k].n.replace('\n',' '),on:()=>pick(k)});all.push({k,el:[e1,e2,g]})});
+node(s,{...c,r:58,ic:'manager',color:col('manager'),label:'Bid Manager',on:()=>pick(null)});pick(null)}
+
+function chain(s,items,y,color){const n=items.length,step=1100/n;items.forEach((it,i)=>{const p={x:step*(i+.5),y};if(i)edge(s,{x:p.x-step,y},p,{color,flow:true});node(s,{...p,r:30,ic:it[0],color:it[3]||color,label:it[1],sub:it[2]})})}
+{const s=$('#sLoop'),P=[{x:80,y:70},{x:300,y:70},{x:520,y:70},{x:760,y:70},{x:1010,y:70}],X={x:520,y:190};
+const it=[['send','Giao việc','Bid Manager','#4456d6'],['folder','Phòng ban gửi','tài liệu','#d9662b'],['clock','Chưa sẵn sàng','chờ xác nhận','#b86e00'],['check','Phù hợp','Bid Manager bấm','#0f8a5f'],['doc','Đưa vào HSDT','action kế tiếp','#0f8a5f']];
+for(let i=0;i<4;i++)edge(s,P[i],P[i+1],{flow:true,color:'#4456d6'});
+edge(s,P[2],X,{color:'#c2384a'});edge(s,X,P[1],{color:'#c2384a',k:40,label:'Đang kẹt → gửi lại'});
+it.forEach((v,i)=>node(s,{...P[i],ic:v[0],label:v[1],sub:v[2],color:v[3]}));
+node(s,{...X,r:26,ic:'x',color:'#c2384a',label:'Không phù hợp / thiếu'})}
+chain($('#sEsc'),[['send','Hỏi người phụ trách','một câu hỏi, có hạn'],['bell','Nhắc hạn','đến due_at'],['userx','Người dự phòng','sau 24 giờ'],['manager','Bid Manager','quyết định'],['lock','Đang kẹt','quá mốc cắt','#c2384a']],46,'#b86e00');
+
+/* ---------- phòng ↔ phòng ---------- */
+{const s=$('#sDD'),P={sales:{x:110,y:70},buy:{x:110,y:200},hr:{x:110,y:340},store:{x:110,y:480},tech:{x:420,y:250},pm:{x:620,y:440},fin:{x:820,y:230},legal:{x:620,y:60},manager:{x:1010,y:90}};
+const E=[['sales','tech','hợp đồng đạt','A04→A08',0],['buy','tech','catalogue','A07→A08',0],['buy','fin','báo giá đầu vào','A07→A10',-150,.7],['hr','tech','nhân sự','A05→A08',0],['hr','pm','nhân sự','A05→A09',60,.4],['store','tech','thiết bị','A06→A08',0],['store','pm','thiết bị','A06→A09',30],['store','fin','chi phí thuê','A06→A10',190],['tech','pm','khối lượng','A08→A09',0],['tech','fin','khối lượng công','A08→A10',0],['pm','fin','ngày công','A09→A10',0],['legal','manager','giấy tờ','A02→A11',0],['fin','manager','tài chính, giá','A03, A10→A11',0]];
+const es=E.map(e=>{const before=s.childElementCount,p=edge(s,P[e[0]],P[e[1]],{k:e[4],t:e[5]||.5,r:46,color:col(e[0]),flow:true,label:e[2]});return{e,els:[p,p.nextSibling]}});
+const ns={};let cur=null;
+function pick(k){cur=cur===k?null:k;es.forEach(o=>{const on=!cur||o.e[0]===cur||o.e[1]===cur;o.els.forEach(x=>x&&x.classList.toggle('dim',!on))});
+ for(const j in ns)ns[j].classList.toggle('dim',!!cur&&j!==cur&&!E.some(e=>(e[0]===cur&&e[1]===j)||(e[1]===cur&&e[0]===j)));
+ const r=E.filter(e=>!cur||e[0]===cur||e[1]===cur),n=x=>D[x].n.replace('\n',' ');
+ $('#iDD').innerHTML=`<table><tr><th>Từ</th><th>Đến</th><th>Nội dung bàn giao</th><th>Action</th></tr>${r.map(e=>`<tr><td>${n(e[0])}</td><td>${n(e[1])}</td><td>${e[2]}</td><td><span class="tag">${e[3]}</span></td></tr>`).join('')}</table>`}
+for(const k in P)ns[k]=node(s,{...P[k],r:36,ic:D[k].ic,color:col(k),label:D[k].n.replace('\n',' '),on:()=>pick(k)});pick(undefined);cur=null}
+
+/* ---------- kịch bản ---------- */
+const LN={manager:['Bid Manager','manager'],legal:['Pháp chế','legal'],fin:['Kế toán','fin'],sales:['Kinh doanh','sales'],buy:['Mua hàng','buy'],hr:['Nhân sự','hr'],store:['Kho thiết bị','store'],tech:['Kỹ thuật','tech'],pm:['Quản lý dự án','pm'],boss:['Giám đốc','boss']};
+const std={A01:'manager',A02:'legal',A03:'fin',A04:'sales',A05:'hr',A06:'store',A07:'buy',A08:'tech',A09:'pm',A10:'fin',A11:'manager',A12:'manager'};
+const SC={
+'Chuẩn (12 action)':{info:'Quy trình tham chiếu đầy đủ, ghép từ thư viện 12 action và đặc tả v1.1.',map:std,stuck:{}},
+'Công ty A · 3 bước':{info:'Thiết bị Công nghệ Mẫu A · 12 người · thay thiết bị máy chủ, lưu trữ · giá gói 331 triệu · người ký Trần Hải Long.',steps:['Thu thập: A01–A04, A07','Soạn hồ sơ: A08–A11','Ghép và duyệt: A12'],map:{A01:'manager',A02:'fin',A03:'fin',A04:'sales',A07:'sales',A08:'tech',A09:'tech',A10:'fin',A11:'manager',A12:'manager'},stuck:{A07:'Giấy ủy quyền KD-02 ghi sai tên chủ đầu tư → bấm Không phù hợp, xin nhà phân phối cấp lại.',A04:'Kho có 3 hợp đồng, chỉ HĐ-A-07/2022 đạt cả giá trị và thời gian.'}},
+'Công ty B · 5 bước':{info:'An toàn thông tin Mẫu B · 35 người · gia hạn bản quyền · giá gói 1,378 tỷ · người ký Đỗ Thu Hà.',steps:['Đọc HSMT: A01','Xin thư hãng: A07','Thu thập: A02–A04','Soạn kỹ thuật và giá: A08–A10','Ghép và duyệt: A11, A12'],map:{A01:'manager',A07:'buy',A02:'legal',A03:'fin',A04:'sales',A08:'tech',A09:'tech',A10:'fin',A11:'manager',A12:'manager'},stuck:{A07:'Nhà phân phối nhóm 3 chưa gửi thư MH-02 → Đang kẹt, nhắc hạn, nhận sau 2 ngày.',A04:'HĐ-B-21/2022 lớn nhất nhưng là hợp đồng thiết bị → dùng HĐ-B-15/2023.'}},
+'Công ty C · 7 bước':{info:'Phần mềm Mẫu C · 80 người · phần mềm điều tra thống kê · giá gói 500 triệu · người ký Phan Minh Khôi.',steps:['Đọc HSMT: A01','Pháp lý, tài chính, hợp đồng: A02–A04','Nhân sự: A05','Giải pháp: A08','Tiến độ: A09','Dự toán: A10','Ghép và duyệt: A11, A12'],map:{A01:'manager',A02:'legal',A03:'fin',A04:'sales',A05:'hr',A08:'tech',A09:'pm',A10:'fin',A11:'manager',A12:'manager'},stuck:{A05:'NS-05 mới 2 năm kinh nghiệm → thay bằng NS-03.',A04:'HĐ-C-22/2020 là bảo trì website → Agent loại, ghi lý do.',A09:'310 ngày công nhưng chỉ 4 người chủ chốt → thêm lập trình viên hỗ trợ, giữ mốc 120 ngày.'}},
+'Công ty D · 4 bước':{info:'Hạ tầng số Mẫu D · 20 người · vận hành máy chủ, website · giá gói 251,181 triệu · người ký Hồ Ngọc Sơn.',steps:['Đọc HSMT: A01','Thu thập: A02–A05','Soạn kỹ thuật, tiến độ, giá: A08–A10','Ghép và duyệt: A11, A12'],map:{A01:'manager',A02:'legal',A03:'fin',A04:'fin',A05:'tech',A08:'tech',A09:'tech',A10:'fin',A11:'manager',A12:'manager'},stuck:{A02:'Thiếu giấy phép dịch vụ CNTT (bắt buộc) → hành chính gửi bản quét PL-02.',A08:'Bản đầu chỉ ghi tên nhân sự → bấm Yêu cầu chỉnh sửa, bổ sung bảng nhiệm vụ.'}},
+'Công ty E · 6 bước':{info:'Số hóa Tài liệu Mẫu E · 60 người · số hóa bộ sưu tập · giá gói 785 triệu · người ký Lương Bích Thủy.',steps:['Đọc HSMT: A01','Pháp lý, tài chính, hợp đồng: A02–A04','Nhân sự và thiết bị: A05, A06','Giải pháp và tiến độ: A08, A09','Dự toán: A10','Ghép và duyệt: A11, A12'],map:{A01:'manager',A02:'legal',A03:'fin',A04:'fin',A05:'hr',A06:'store',A08:'tech',A09:'tech',A10:'fin',A11:'manager',A12:'manager'},names:{tech:'Thi công số hóa'},stuck:{A02:'ISO 27001:2013 hết hạn → pháp chế gửi bản cấp lại PL-03.',A05:'Chỉ 1/3 cán bộ có chứng chỉ máy quét, cần 2 → thay NS-07 bằng NS-03.',A06:'Chỉ có 7 máy TB-02, cần 10 → thuê thêm 3, cộng chi phí vào A10.'}}};
+const NX={A02:['A11'],A03:['A11'],A04:['A08'],A05:['A08','A09','A10'],A06:['A08','A09','A10'],A07:['A08','A10'],A08:['A09','A10'],A09:['A10'],A10:['A11'],A11:['A12']};
+const STAGE=[['Cơ hội & quyết định','Bid Manager tìm, lưu gói, hỏi nhanh các phòng rồi quyết định tham dự hay dừng. Không tham dự thì kết thúc.'],['Đọc HSMT','Tách yêu cầu thành bảng, mỗi dòng có trang nguồn và action phụ trách.'],['Thu thập bằng chứng','Các phòng gửi tài liệu song song. Mỗi kết quả chờ Bid Manager xác nhận; thiếu hoặc sai thì Đang kẹt.'],['Đề xuất kỹ thuật','Soạn giải pháp từ kết quả đã xác nhận.'],['Tiến độ','Lập mốc thực hiện từ khối lượng và nguồn lực.'],['Dự toán & giá','Người được chỉ định lập giá; AI không xem giá.'],['Đơn dự thầu','Đơn, cam kết, bảo đảm dự thầu; khớp giá và hiệu lực.'],['Ghép bộ','Đối chiếu từng tiêu chí với mục trả lời; còn Đang kẹt thì không đóng bộ.'],['Duyệt nội bộ','Bid Manager (không phải người soạn/sửa) duyệt đúng phiên bản. Trả lại thì quay về soạn; HSMT sửa đổi thì phê duyệt cũ hết hiệu lực.'],['Xác nhận bản ký','Người ký xác nhận đúng phiên bản cuối.'],['Ký, nộp, hậu kiểm','Ký số và nộp bên ngoài hệ thống. Sau đó ghi lại lỗi trượt để Radar cảnh báo lần sau.']];
+let key='Chuẩn (12 action)',step=-1,timer=null,FN=[],FE=[];
+function buildFlow(){
+ const sc=SC[key],s=$('#sFlow');s.innerHTML='';for(const i in mk)if(i.startsWith('sFlow'))delete mk[i];FN=[];FE=[];
+ const used=Object.keys(LN).filter(k=>k==='manager'||k==='boss'||Object.values(sc.map).includes(k));
+ const stageOf=a=>a==='A01'?1:+a.slice(1)<=7?2:{A08:3,A09:4,A10:5,A11:6,A12:7}[a];
+ const items=[{id:'GO',lane:'manager',st:0,ic:'search',label:'Go / No-go'},...Object.keys(A).filter(a=>sc.map[a]).map(a=>({id:a,lane:sc.map[a],st:stageOf(a),ic:A[a][1],label:a,sub:A[a][0]})),{id:'AP',lane:'manager',st:8,ic:'check',label:'Duyệt nội bộ'},{id:'CF',lane:'boss',st:9,ic:'sign',label:'Xác nhận bản ký'},{id:'SB',lane:'boss',st:10,ic:'send',label:'Ký & nộp'}];
+ const slots={};items.forEach(i=>{if(i.st===2){const l=slots[i.lane]=slots[i.lane]||[];i.sub_i=l.push(i)-1}});
+ const multi=Math.max(1,...Object.values(slots).map(v=>v.length));
+ const widths=STAGE.map((_,i)=>i===2?multi*135:102),xs=[];let x=108;widths.forEach(w=>{xs.push(x+w/2);x+=w});
+ const W=x+10,H=50+used.length*118;s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.style.minWidth=Math.min(W,1100)+'px';
+ const yOf=l=>50+used.indexOf(l)*118+42;
+ const band=el(s,'rect',{y:4,height:H-8,rx:18,fill:'#4456d6','fill-opacity':0});
+ STAGE.forEach((t,i)=>{el(s,'text',{class:'sm',x:xs[i],y:18,'font-weight':700},String(i+1));el(s,'text',{class:'sm',x:xs[i],y:32},['Cơ hội','Đọc HSMT','Thu thập','Kỹ thuật','Tiến độ','Giá','Đơn thầu','Ghép bộ','Duyệt','Xác nhận','Nộp'][i])});
+ used.forEach((l,i)=>{const y=yOf(l);if(i)el(s,'line',{x1:10,x2:W-10,y1:y-52,y2:y-52,stroke:'#eceff6'});node(s,{x:55,y:y-6,r:23,ic:LN[l][1],color:col(l),label:(sc.names||{})[l]||LN[l][0]}).classList.add('lane')});
+ const pos={};items.forEach(i=>{let px=xs[i.st];if(i.st===2){const n=slots[i.lane].length;px+=(i.sub_i-(n-1)/2)*130}pos[i.id]={x:px,y:yOf(i.lane)}});
+ const E=[['GO','A01'],...items.filter(i=>i.st===2).map(i=>['A01',i.id])];
+ for(const a in NX)if(sc.map[a])NX[a].forEach(b=>sc.map[b]&&E.push([a,b]));
+ items.filter(i=>sc.map[i.id]&&!['A01','A11','A12'].includes(i.id)).forEach(i=>E.push([i.id,'A12',1]));
+ E.push(['A12','AP'],['AP','CF'],['CF','SB']);
+ E.forEach(([a,b,h])=>{const e=edge(s,pos[a],pos[b],{r:30,k:Math.abs(pos[a].x-pos[b].x)<5?30:0,color:'#aab2cc'});e.style.strokeOpacity=.7;if(h)e.classList.add('hide');FE.push({a,b,h,e,to:items.find(i=>i.id===b).st})});
+ items.forEach(i=>{const g=node(s,{...pos[i.id],r:23,ic:i.ic,color:col(i.lane),label:i.label,badge:sc.stuck[i.id],on:()=>detail(i)});if(i.sub){el(g,'title',{},i.sub)}FN.push({...i,g})});
+ buildFlow.band=(i)=>{band.setAttribute('fill-opacity',i<0?0:.07);if(i>=0){band.setAttribute('x',xs[i]-widths[i]/2+3);band.setAttribute('width',widths[i]-6);
+  const w=$('#fWrap'),r=s.getBoundingClientRect().width/W;w.scrollTo({left:xs[i]*r-w.clientWidth/2,behavior:'smooth'})}};
+ $('#fHead').innerHTML=`<p><b>${key}</b> — ${sc.info}${sc.steps?'<br><span class="note">'+sc.steps.map((t,i)=>`Bước ${i+1}. ${t}`).join(' → ')+' → Ký và nộp</span>':''}</p>${key.startsWith('Công ty')?'<p class="note">Vị trí “Duyệt nội bộ” theo đặc tả v1.1; thư viện action ghi Giám đốc xác nhận bước này (xem mục Cần chốt).'+(key.includes(' A ')?' Phòng giữ A02 là suy đoán, dữ liệu chỉ ghi “kinh doanh, kế toán”.':'')+'</p>':''}`}
+function detail(i){const sc=SC[key];FE.forEach(f=>{const on=f.a===i.id||f.b===i.id;f.e.classList.toggle('hot',on);if(f.h)f.e.classList.toggle('hide',!on)});
+ const v=A[i.id];$('#iFlow').innerHTML=`<span class="tag">${i.label}</span> <b>${v?v[0]:STAGE[i.st][0]}</b> · ${(sc.names||{})[i.lane]||LN[i.lane][0]}<br>${v?`Vào: ${v[3]} → Ra: ${v[4]}<br>Đạt khi: ${v[5]}`:STAGE[i.st][1]}${sc.stuck[i.id]?`<br><span class="stuck">⚠ Tình huống kẹt: ${sc.stuck[i.id]}</span>`:''}`}
+function show(n){step=Math.max(-1,Math.min(STAGE.length-1,n));const sc=SC[key];
+ FN.forEach(i=>i.g.classList.toggle('dim',step>=0&&i.st>step));
+ FE.forEach(f=>{f.e.classList.remove('hot','flow');f.e.classList.toggle('hide',!!f.h);f.e.classList.toggle('dim',step>=0&&f.to>step);if(step>=0&&f.to===step&&!f.h){f.e.classList.add('hot','flow')}});
+ buildFlow.band(step);
+ if(step<0){$('#iFlow').innerHTML='Bấm “Chạy kịch bản” để đi từng chặng, hoặc bấm vào một biểu tượng để xem đầu vào, đầu ra.';return}
+ const st=FN.filter(i=>i.st===step&&sc.stuck[i.id]);
+ $('#iFlow').innerHTML=`<b>Chặng ${step+1}/11 · ${STAGE[step][0]}</b><br>${STAGE[step][1]}${list(FN.filter(i=>i.st===step).map(i=>`<b>${i.label}</b> ${i.sub||''} — ${(sc.names||{})[i.lane]||LN[i.lane][0]}`))}${st.map(i=>`<div class="stuck">⚠ ${i.id}: ${sc.stuck[i.id]}</div>`).join('')}`}
+function stop(){clearInterval(timer);timer=null;$('#play').textContent='▶ Chạy kịch bản'}
+$('#play').onclick=()=>{if(timer)return stop();show(step>=10?0:step+1);$('#play').textContent='⏸ Tạm dừng';timer=setInterval(()=>{if(step>=10)return stop();show(step+1)},3200)};
+$('#next').onclick=()=>{stop();show(step+1)};$('#prev').onclick=()=>{stop();show(step-1)};$('#all').onclick=()=>{stop();show(-1)};
+for(const k in SC){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{stop();key=k;document.querySelectorAll('#cFlow button').forEach(x=>x.setAttribute('aria-pressed',x===b));buildFlow();show(-1)};b.setAttribute('aria-pressed',k===key);$('#cFlow').appendChild(b)}
+buildFlow();show(-1);
+
+/* ---------- timeline ---------- */
+{const s=$('#sTime'),it=[['play','31/07','Chạy hệ thống','#4456d6'],['send','04/08','Nhận BB-089','#d9662b'],['legal','06/08','Muộn nhất bắt đầu R03','#8a4fc4'],['hr','08/08','Muộn nhất bắt đầu R02','#c93d7a'],['folder','10/08','Muộn nhất bắt đầu R01','#d9662b'],['lock','13/08','Mốc cắt nội bộ','#b86e00'],['clock','15/08 09:00','Đóng thầu (giả định)','#c2384a']];
+el(s,'path',{class:'edge flow',d:'M70 90H1030',style:'stroke:#4456d6'});
+it.forEach((v,i)=>{const x=80+i*157;node(s,{x,y:90,r:28,ic:v[0],color:v[3],label:v[1],sub:v[2]})})}
+
+/* ---------- trạng thái ---------- */
+{const s=$('#sState'),P={q:{x:80,y:110},r:{x:300,y:110},w:{x:300,y:260},b:{x:520,y:260},rv:{x:620,y:110},ap:{x:860,y:110},st:{x:1020,y:260},f:{x:80,y:260}};
+[['q','r',0],['r','rv',0],['rv','ap',0,'Bid Manager duyệt'],['r','w',18,'hỏi'],['w','q',0,'có trả lời'],['r','b',0],['r','f',-30],['f','q',0,'thử lại ≤2'],['rv','q',90,'trả lại'],['ap','st',0,'nguồn đổi'],['rv','st',40],['st','q',0]].forEach(([a,b,k,l])=>{
+ if(a==='st'){const p=el(s,'path',{class:'edge flow',d:'M1055 245C1130 10 500 -20 100 78','marker-end':arrow(s,'#b86e00'),style:'stroke:#b86e00'});return}
+ edge(s,P[a],P[b],{k,label:l,r:38,color:'#8a93b2',flow:true})});
+[['q','clock','Chờ chạy','QUEUED','#5d687c'],['r','play','Đang chạy','RUNNING','#4456d6'],['w','bell','Chờ người','WAITING_OWNER','#b86e00'],['b','lock','Đang kẹt','BLOCKED','#c2384a'],['rv','search','Chờ duyệt','READY_REVIEW','#1577b8'],['ap','check','Đã duyệt','APPROVED','#0f8a5f'],['st','refresh','Hết hiệu lực','STALE','#b86e00'],['f','x','Lỗi','FAILED','#c2384a']].forEach(([k,ic,l,sub,c])=>node(s,{...P[k],ic,color:c,label:l,sub}))}
+{const s=$('#sAI'),m={x:550,y:60},ag=[['legal','Agent Pháp chế',150],['hr','Agent Nhân sự',390],['tech','Agent Kỹ thuật',710],['fin','Agent Tài chính',950]];
+ag.forEach(a=>{const p={x:a[2],y:210};edge(s,m,p,{color:col(a[0]),flow:true,r:44});node(s,{...p,r:32,ic:'ai',color:col(a[0]),label:a[1],sub:'chỉ đọc kho '+D[a[0]].n.split(' /')[0].replace('\n',' ').toLowerCase()})});
+node(s,{...m,r:38,ic:'ai',color:col('ai'),label:'AI Manager điều phối'})}
+
+/* ---------- quyền ---------- */
+{const H=['Thao tác','Admin','Bid Manager','CV thầu','Owner phòng','Người ký','Agent'],R=[['Mời, khóa, gán vai trò','●','','','','',''],['Tìm, lưu gói','','●','●','','',''],['Quyết định tham dự','','●','','','',''],['Tạo Hub, Agent','','●','','','',''],['Cập nhật Agent','','','','◐','',''],['Xem tài liệu','','●','●','◐','◐','◐'],['Yêu cầu cập nhật tài liệu','','●','●','◐','',''],['Soạn, sửa nháp','','●','●','','','◐'],['Duyệt, trả lại','','●','','','',''],['Xác nhận bản ký','','','','','●',''],['Nhập, xem giá','','◆','◆','◆','◆',''],['Tải bộ hồ sơ','','●','','','◐','']];
+$('#perm').innerHTML='<tr>'+H.map(h=>`<th>${h}</th>`).join('')+'</tr>'+R.map(r=>'<tr>'+r.map((c,i)=>`<td${i?' style="text-align:center;color:#4456d6"':''}>${c}</td>`).join('')+'</tr>').join('')}
+$('#scope').textContent='Đọc kỹ: đặc tả v1.1 bản tiếng Việt, thư viện 12 action, khung HSDT chung, 47 ca kiểm thử, dữ liệu 5 công ty mẫu, phần workflow và quyền trong gói test, hai tệp danh mục. Các HSMT và HSDT thật chỉ được tổng hợp ở mức danh mục, chưa phân tích nội dung từng hồ sơ. Chưa đọc được: 4 tệp .doc (HSMT 14-2024, 15-2024 và bản sao của nó, 19-2022), 1 tệp .xls của Unisys, đơn phản hồi kiến nghị của Aspira, một biểu mẫu Datamaxx và bộ scan OpenFox (PDF ảnh, cần OCR). Bản đặc tả tiếng Anh v1.0 không dùng vì đã có v1.1.';
+</script>
+</body>
+</html>

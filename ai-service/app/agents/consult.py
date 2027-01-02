@@ -25,7 +25,7 @@ _DIGITS = re.compile(r"\d+(?:[.,\s]\d+)*")
 class ConsultTask(ApiModel):
     """What the asked agent gets: the question of a colleague and its own data of that kind."""
 
-    sent_for: ClassVar[Purpose | None] = Purpose.CONSULT
+    sent_for: ClassVar[Purpose | None] = Purpose.ASK_COLLEAGUE
 
     kind: Annotated[str, Label.COMPANY]
     question: Annotated[str, Label.COMPANY]

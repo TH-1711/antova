@@ -9,7 +9,7 @@ function reasonOf({ state, runs }: Task) {
   if (state === 'REJECTED') return runs.find((d) => d.status === 'DONE')?.reviewNote ?? 'Bạn đã đánh dấu cần sửa.';
   if (state === 'WAITING') return 'Bản nháp đang chờ bạn duyệt.';
   if (state === 'PENDING') return 'Agent đang soạn.';
-  return 'Chưa có bản nháp.';
+  return 'Chưa có kết quả nào được duyệt vào mục này.';
 }
 
 export function TaskTodo({ bidId, tasks }: { bidId: string; tasks: Task[] }) {

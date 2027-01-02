@@ -9,6 +9,7 @@ const NAV = [
   { group: 'AI Workspace', to: '/ai-hub', label: 'AI Hub', icon: 'network' },
   { group: 'AI Workspace', to: '/tovabot', label: 'TovaBot', icon: 'bot' },
   { group: 'Doanh nghiệp', to: '/company', label: 'Năng lực công ty', icon: 'building', adminOnly: true },
+  { group: 'Doanh nghiệp', to: '/departments', label: 'Phòng ban', icon: 'users', adminOnly: true },
 ] as const;
 
 export function GuestOnly() {

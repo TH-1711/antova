@@ -25,6 +25,9 @@ public class AppUser {
     @Enumerated(EnumType.STRING)
     private Role role;
 
+    /** Trống nghĩa là chưa được xếp phòng. */
+    private UUID departmentId;
+
     protected AppUser() {}
 
     public AppUser(UUID companyId, Role role, String fullName, String email, String passwordHash) {
@@ -57,5 +60,14 @@ public class AppUser {
 
     public Role getRole() {
         return role;
+    }
+
+    public UUID getDepartmentId() {
+        return departmentId;
+    }
+
+    public void assign(Role role, UUID departmentId) {
+        this.role = role;
+        this.departmentId = departmentId;
     }
 }

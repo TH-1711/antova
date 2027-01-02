@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { BackLink } from '@/components/BackLink';
-import { aiHubApi } from '@/lib/aiHub';
 import type { Bid } from '@/lib/bids';
 import { DocumentList } from './DocumentList';
 import { DraftSection } from './DraftSection';
-import type { HubRuns } from './HubWorkspace';
+import type { Draft } from '@/lib/aiHub';
+import type { useRuns } from '@/lib/useRuns';
 import { SECTIONS, agentState, type Section } from '@/lib/agents';
+
+export type HubRuns = ReturnType<typeof useRuns<Draft>>;
 
 type ReviewProps = { bid: Bid; hub: HubRuns; section: Section };
 
@@ -21,12 +23,7 @@ function Review({ bid, hub, section }: ReviewProps) {
         state={agentState(hub.runs, section.kind)}
         drafts={hub.runs.filter((d) => d.kind === section.kind)}
         shownId={versionId}
-        locked={hub.running}
         onShow={setVersionId}
-        onWrite={() => {
-          setVersionId(undefined);
-          void hub.start(() => aiHubApi.requestDraft(bid.id, section.kind));
-        }}
         onReviewed={hub.reload}
       />
     </>
