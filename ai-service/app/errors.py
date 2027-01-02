@@ -37,3 +37,7 @@ class StoreUnavailable(AiError):
     """The index could not be stored. The tender itself is safe with the backend, and can be indexed again."""
 
     status = 503
+
+
+class SourceUnavailable(AiError):
+    """A public source outside, such as the press, could not be read."""

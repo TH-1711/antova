@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.agents.teams.bid_team import AGENTS
 from app.answers.router import router as answers_router
+from app.clients.press import PressClient
 from app.clients.smart_reader import SmartReaderClient
 from app.config import database_url, load_settings, load_smart_reader_keys
 from app.consultations.router import router as consultations_router
@@ -25,6 +26,7 @@ from app.mcp.law_server import LAWS_SERVER, law_server
 from app.mcp.router import router as mcp_router
 from app.mcp.server import local_client
 from app.mcp.team_server import TEAM_SERVER, team_server
+from app.news.router import router as news_router
 from app.repositories.llm_log_repository import open_llm_log
 from app.reasons.router import router as reasons_router
 from app.requirements.router import router as requirements_router
@@ -47,6 +49,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     reader = SmartReaderClient(keys) if keys else None
     app.state.llm, app.state.answerer, app.state.rewriter, app.state.smart_reader = llm, answerer, rewriter, reader
     app.state.clause_search = settings.clause_search
+    app.state.press = press = PressClient()
     embedder = HttpEmbedder(settings.embedder_url, settings.embedder_model) if settings.embedder_url else None
     url = database_url()
     with ExitStack() as stack:
@@ -67,7 +70,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.runs, app.state.index, app.state.knowledge = runs, index, ClauseSearch(index, embedder)
         app.state.tool_servers = servers
         yield
-    for client in (llm, answerer, rewriter, moderator, reader, embedder):
+    for client in (llm, answerer, rewriter, moderator, reader, embedder, press):
         if client:
             client.close()
 
@@ -75,7 +78,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
 ROUTERS = (
     requirements_router, drafts_router, reviews_router, answers_router, risks_router, run_router, document_router,
-    score_router, indexes_router, knowledge_router, diffs_router, reasons_router, facts_router,
+    score_router, indexes_router, knowledge_router, diffs_router, reasons_router, facts_router, news_router,
     work_packages_router, consultations_router, mcp_router,
 )
 for router in ROUTERS:

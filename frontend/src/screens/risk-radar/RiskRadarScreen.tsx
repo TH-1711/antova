@@ -6,6 +6,7 @@ import { RouteSteps, type RouteStep } from '@/components/RouteSteps';
 import { TabLinks } from '@/components/TabLinks';
 import { useBidChoice } from '@/lib/useBidChoice';
 import { LossCasesPanel } from './LossCasesPanel';
+import { NewsPanel } from './NewsPanel';
 import { ScanPanel } from './ScanPanel';
 import { TemplateAlerts } from './TemplateAlerts';
 import { TemplatesPanel } from './TemplatesPanel';
@@ -27,6 +28,7 @@ function ScanTab() {
           </div>
           <ScanPanel key={bid.id} bidId={bid.id} tenderId={bid.tender.id} />
           <TemplateAlerts key={`templates-${bid.id}`} bidId={bid.id} tenderId={bid.tender.id} />
+          <NewsPanel key={`news-${bid.id}`} bidId={bid.id} />
         </>
       )}
     </BidPicker>
