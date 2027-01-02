@@ -1,6 +1,6 @@
 # M1-06, M1-08: Khẩu vị, gói bị loại, GO / NO GO
 
-Phần này mới có ở frontend. Luồng chi tiết: [sequence.md](sequence.md).
+Ghi lại lúc mới có frontend. Khẩu vị đã chuyển lên máy chủ ở [M1-03](../M1-03-loc-cung/solution.md), NO GO ở [M1-06](../M1-06-nhat-ky-go-no-go/solution.md). Luồng chi tiết lúc đó: [sequence.md](sequence.md).
 
 ## Bài toán
 

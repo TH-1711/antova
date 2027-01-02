@@ -26,6 +26,7 @@ from app.mcp.router import router as mcp_router
 from app.mcp.server import local_client
 from app.mcp.team_server import TEAM_SERVER, team_server
 from app.repositories.llm_log_repository import open_llm_log
+from app.reasons.router import router as reasons_router
 from app.requirements.router import router as requirements_router
 from app.reviews.router import router as reviews_router
 from app.risks.router import router as risks_router
@@ -74,7 +75,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="ANTOVA AI Service", lifespan=lifespan)
 ROUTERS = (
     requirements_router, drafts_router, reviews_router, answers_router, risks_router, run_router, document_router,
-    score_router, indexes_router, knowledge_router, diffs_router, facts_router,
+    score_router, indexes_router, knowledge_router, diffs_router, reasons_router, facts_router,
     work_packages_router, consultations_router, mcp_router,
 )
 for router in ROUTERS:

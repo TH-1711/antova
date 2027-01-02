@@ -31,8 +31,7 @@ public class BidLogic {
     /** status để trống là lấy mọi trạng thái. */
     public Page<Bid> list(UUID companyId, String status, int page, int perPage) {
         var statuses = status.isEmpty() ? List.of(BidStatus.values()) : List.of(parse(status));
-        return bidRepo.findByCompanyIdAndStatusInOrderByUpdatedAtDescIdDesc(
-                companyId, statuses, PageRequest.of(page - 1, perPage));
+        return bidRepo.search(companyId, statuses, PageRequest.of(page - 1, perPage));
     }
 
     public Optional<Bid> findByTender(UUID companyId, UUID tenderId) {
@@ -60,7 +59,7 @@ public class BidLogic {
     }
 
     public Bid move(UUID companyId, UUID id, String status) {
-        var bid = get(companyId, id);
+        var bid = lock(companyId, id);
         var next = parse(status);
         if (!bid.getStatus().next().contains(next)) {
             throw new ApiException(HttpStatus.CONFLICT, "bad_transition",
@@ -71,7 +70,7 @@ public class BidLogic {
     }
 
     /** Khóa dòng bid trước, để việc xóa không chen giữa lúc hồ sơ đang được nộp hay khóa. */
-    public void delete(UUID companyId, UUID id) {
+    public Bid delete(UUID companyId, UUID id) {
         var bid = lock(companyId, id);
         lockLogic.requireUnlocked(bid);
         if (bid.getStatus().locksDossier()) {
@@ -79,6 +78,17 @@ public class BidLogic {
                     "Gói đã nộp hồ sơ nên không xóa được. Chuyển gói về đang soạn rồi mới xóa.");
         }
         bidRepo.delete(bid);
+        return bid;
+    }
+
+    /** Chỉ gói chưa tham gia mới chọn NO GO được. Khóa dòng để việc tham gia không chen vào giữa. */
+    public void requireNotJoined(UUID companyId, UUID tenderId) {
+        var joined = bidRepo.lockByCompanyIdAndTenderId(companyId, tenderId)
+                .filter(bid -> bid.getStatus() != BidStatus.SAVED);
+        if (joined.isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "bid_joined",
+                    "Gói này đang dự thầu. Chuyển gói về Đã lưu rồi mới chọn NO GO.");
+        }
     }
 
     private static BidStatus parse(String status) {

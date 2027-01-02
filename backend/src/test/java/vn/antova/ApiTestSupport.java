@@ -2,6 +2,7 @@ package vn.antova;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiClient.IndexResult;
+import vn.antova.common.ai.AiClient.ReasonResult;
+import vn.antova.common.persistence.AiMode;
 
 /**
  * Cấu hình chung của mọi test cần Spring. Các lớp con không khai thêm bean giả hay cấu hình riêng,
@@ -48,6 +52,12 @@ abstract class ApiTestSupport {
     @BeforeEach
     void indexingSucceeds() {
         when(aiClient.indexDocument(any(), any(), anyList())).thenReturn(new IndexResult(0, 0));
+    }
+
+    /** NO GO có lý do ở test nào cũng chạy job đọc lý do. Mặc định AI không hiểu được điều gì. */
+    @BeforeEach
+    void readingFindsNothing() {
+        when(aiClient.readReason(anyString(), any())).thenReturn(new ReasonResult(AiMode.MOCK, List.of()));
     }
 
     String waitForStatus(String location, String token) throws Exception {

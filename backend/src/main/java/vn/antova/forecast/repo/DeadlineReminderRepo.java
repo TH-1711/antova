@@ -27,13 +27,14 @@ public interface DeadlineReminderRepo extends BaseRepo<DeadlineReminder, UUID> {
 
     List<DeadlineReminder> findByBidIdIn(Collection<UUID> bidIds);
 
-    /** Mốc gần hạn nhất của mỗi gói còn chưa nộp và chưa đóng. */
+    /** Mốc gần hạn nhất của mỗi gói còn chưa nộp và chưa đóng. Gói đã NO GO thì không nhắc. */
     @Query("""
             select new vn.antova.forecast.dto.DeadlineReminderResponse(
                 b.id, t.id, t.name, t.closingAt, min(r.daysMark))
             from DeadlineReminder r, Bid b, Tender t
             where r.companyId = :companyId and b.id = r.bidId and t.id = b.tenderId
-              and b.status in :open and t.closingAt > :now
+              and b.status in :open and t.closingAt > :now and not
+            """ + TenderDecisionRepo.BID_DECLINED + """
             group by b.id, t.id, t.name, t.closingAt
             order by t.closingAt, b.id
             """)

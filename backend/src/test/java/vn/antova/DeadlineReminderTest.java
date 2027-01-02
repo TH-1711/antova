@@ -1,5 +1,6 @@
 package vn.antova;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -25,6 +26,7 @@ class DeadlineReminderTest extends ApiTestSupport {
     @AfterEach
     void removeImported() {
         jdbc.update("delete from bid where tender_id in (select id from tender where code = 'IB2600999101')");
+        jdbc.update("delete from tender_decision where tender_id in (select id from tender where code = 'IB2600999101')");
         jdbc.update("delete from tender where code = 'IB2600999101'");
     }
 
@@ -41,6 +43,22 @@ class DeadlineReminderTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.data[0].daysMark").value(3));
         mvc.perform(get(REMINDERS).header("Authorization", register(newEmail())))
                 .andExpect(jsonPath("$.data.length()").value(0));
+    }
+
+    @Test
+    void goiDaNoGoThiKhongNhacVaBoNoGoThiNhacLai() throws Exception {
+        var token = register(newEmail());
+        follow(token, "IB2600999101", Duration.ofDays(2));
+        run(KEY);
+        var found = mvc.perform(get(REMINDERS).header("Authorization", token)).andReturn();
+        String id = JsonPath.read(found.getResponse().getContentAsString(), "$.data[0].tenderId");
+        var noGo = "/api/v1/tenders/" + id + "/no-go";
+
+        mvc.perform(json(noGo, "{}").header("Authorization", token)).andExpect(status().isCreated());
+        mvc.perform(get(REMINDERS).header("Authorization", token)).andExpect(jsonPath("$.data.length()").value(0));
+
+        mvc.perform(delete(noGo).header("Authorization", token)).andExpect(status().isNoContent());
+        mvc.perform(get(REMINDERS).header("Authorization", token)).andExpect(jsonPath("$.data.length()").value(1));
     }
 
     @Test
