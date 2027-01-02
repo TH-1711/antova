@@ -19,9 +19,11 @@ import vn.antova.riskradar.logic.LossCaseLogic;
 public class LossCaseService {
 
     private final LossCaseLogic lossCaseLogic;
+    private final FieldPackService fieldPackService;
 
-    public LossCaseService(LossCaseLogic lossCaseLogic) {
+    public LossCaseService(LossCaseLogic lossCaseLogic, FieldPackService fieldPackService) {
         this.lossCaseLogic = lossCaseLogic;
+        this.fieldPackService = fieldPackService;
     }
 
     @Transactional(readOnly = true)
@@ -39,11 +41,14 @@ public class LossCaseService {
         return lossCaseLogic.countByCategory(user.companyId());
     }
 
-    /** TovaBot học từ cùng những ca mà lần quét rủi ro nhìn thấy. */
+    /**
+     * AI Hub học từ cùng những ca mà lần quét rủi ro nhìn thấy, kèm điểm kiểm đã duyệt của bản gói mới nhất.
+     */
     @EventListener
     @Transactional(readOnly = true)
     public void supply(LossCasesNeeded request) {
-        var cases = relevant(request.user(), request.category());
+        var found = relevant(request.user(), request.category());
+        var cases = fieldPackService.annotate(request.user().companyId(), found);
         request.provide(cases, cases.stream().map(c -> c.id().toString()).toList());
     }
 

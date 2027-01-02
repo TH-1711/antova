@@ -27,6 +27,14 @@ public class CompanyService {
         return toResponse(company);
     }
 
+    /**
+     * Cho các transaction của một công ty chạy lần lượt: bên gọi khóa trước khi đọc thứ mình sắp ghi tiếp,
+     * lượt sau đọc được thứ lượt trước vừa commit.
+     */
+    public void lock(UUID id) {
+        companyLogic.lock(id);
+    }
+
     @Transactional(readOnly = true)
     public CompanyResponse findByInviteCode(String inviteCode) {
         return toResponse(companyLogic.findByInviteCode(inviteCode));
