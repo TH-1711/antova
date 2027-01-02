@@ -10,7 +10,7 @@ code{background:#f1f3f5;padding:1px 4px;border-radius:4px}
 </style></head><body>
 
 <h1>Bug tìm thấy khi thử app</h1>
-<p>Về <a href="bao-cao.html">báo cáo chính</a>. Bug 1 đến 3 đã sửa; ảnh là sau khi sửa, ảnh trước khi sửa đã bị lần chụp lại ghi đè.</p>
+<p>Về <a href="bao-cao.html">báo cáo chính</a>. Cả 4 bug đã sửa; ảnh là sau khi sửa, ảnh trước khi sửa đã bị lần chụp lại ghi đè.</p>
 
 <h2>1. Đã sửa: mục đã duyệt vẫn báo "Cần duyệt lại"</h2>
 <p><strong>Tái hiện:</strong> gói có danh mục, hai mục cùng nhóm năng lực (ví dụ Năng lực tài chính và Hợp đồng tương tự) đều có bản nháp, duyệt cả hai ở cổng 3. Một mục báo "Cần duyệt lại" dù hồ sơ vẫn khóa được.</p>
@@ -26,9 +26,10 @@ code{background:#f1f3f5;padding:1px 4px;border-radius:4px}
 <p><strong>Tái hiện:</strong> tải file vào mục "Hồ sơ pháp lý", mở màn Duyệt hồ sơ. Mục hiện "Chưa có bản nháp".</p>
 <p><strong>Nguyên nhân:</strong> <code>sectionsFor</code> trong <code>dossierGates.ts</code> lấy mọi mục bắt buộc soạn được, không xét file.</p>
 
-<h2>4. Còn mở: tab Đội agent vẫn hiện nút khi hồ sơ đã khóa</h2>
-<p><strong>Tái hiện:</strong> khóa hồ sơ, mở tab Đội agent, vẫn có "Sửa cấu hình" và "Cho ra khỏi đội". Theo mã <code>HubService</code> máy chủ chặn; chưa bấm thử.</p>
+<h2>4. Đã sửa: tab Đội agent vẫn hiện nút khi hồ sơ đã khóa</h2>
+<p><strong>Tái hiện:</strong> khóa hồ sơ, mở tab Đội agent, vẫn có "Sửa cấu hình" và "Cho ra khỏi đội". Theo mã <code>HubService</code> máy chủ chặn.</p>
 <p><strong>Nguyên nhân:</strong> <code>TeamTab</code> không xem trạng thái khóa.</p>
-<figure><a href="02-doi-agent.png"><img src="02-doi-agent.png" alt="Các nút trên tab Đội agent" loading="lazy"></a><figcaption>Các nút trên tab Đội agent</figcaption></figure>
+<p><strong>Đã sửa:</strong> hồ sơ đang khóa thì chỉ còn "Xem cấu hình", không thêm hay bớt phòng được.</p>
+<figure><a href="02-doi-agent.png"><img src="02-doi-agent.png" alt="Sau khi sửa" loading="lazy"></a><figcaption>Sau khi sửa</figcaption></figure>
 
 </body></html>

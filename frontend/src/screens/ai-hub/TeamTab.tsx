@@ -10,9 +10,7 @@ import { departmentApi, type Member } from '@/lib/departments';
 import { hubApi } from '@/lib/hubs';
 import { useSession } from '@/lib/session';
 import { useQuery } from '@/lib/useQuery';
-import { AddMember } from './AddMember';
-import { TeamEditor } from './TeamEditor';
-import { TeamList } from './TeamList';
+import { Team } from './Team';
 
 /** Đội của gói. Bid Manager cần thêm danh sách người và cấu hình mẫu để thêm phòng. */
 function useTeam(bidId: string, admin: boolean) {
@@ -59,33 +57,10 @@ export function TeamTab({ bid }: { bid: Bid }) {
   }
   if (!data.hub.created) return <NotCreated bid={bid} admin={admin} />;
 
-  const { members } = data.hub;
-  const open = members.find((m) => m.agent.departmentId === params.get('dept'));
-  const outside = data.library.filter(
-    (a) => a.departmentActive && !members.some((m) => m.agent.departmentId === a.departmentId),
-  );
   return (
     <div className="grid gap-4">
-      <p className="text-muted">Thay đổi ở đây áp dụng từ lần chạy sau của agent. Task đã chạy giữ nguyên kết quả.</p>
-      {admin && (
-        <div className="flex flex-wrap gap-3">
-          <LinkButton to={`/ai-hub/new?bid=${bid.id}&step=facts`}>Số liệu chung</LinkButton>
-          <LinkButton to={`/ai-hub/new?bid=${bid.id}&step=review`}>Kiểm tra và gửi task</LinkButton>
-        </div>
-      )}
       {error && <Alert>{error}</Alert>}
-      <TeamList bidId={bid.id} members={members} admin={admin} onChanged={reload} />
-      {outside.length > 0 && <AddMember bidId={bid.id} agents={outside} onAdded={reload} />}
-      {open && (
-        <TeamEditor
-          key={open.agent.departmentId}
-          bidId={bid.id}
-          agent={open.agent}
-          people={data.members}
-          admin={admin}
-          onSaved={reload}
-        />
-      )}
+      <Team bid={bid} admin={admin} data={data} openId={params.get('dept')} onChanged={reload} />
     </div>
   );
 }

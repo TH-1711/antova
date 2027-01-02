@@ -24,7 +24,7 @@ Người dùng viết tiếng Việt, trả lời bằng tiếng Việt, câu ng
 | Thư mục làm việc | `C:\Users\Hieu\Desktop\antova\.claude\worktrees\hub-theo-goi` (git worktree) |
 | Nhánh | `feat/hub-theo-goi`, tách từ `main` tại `fcacfb9` |
 | Xong | Đợt 1 (bước 1.1 đến 1.5), đợt 2 (bước 2.1 đến 2.6), đợt 3 (bước 3.1 đến 3.7), đợt 4 (bước 4.1 đến 4.6), đợt 5 (bước 5.1 đến 5.7), đợt 6 (bước 6.1 đến 6.5). Xem `git log` |
-| Tiếp theo | Xong 6 đợt. Báo cáo: `bao-cao-hub-theo-goi/bao-cao.html`, còn mở bug 4 trong `bug.html`, chưa push |
+| Tiếp theo | Xong 6 đợt. Báo cáo: `bao-cao-hub-theo-goi/bao-cao.html`, 4 bug đã sửa, chưa push |
 | Chưa push, chưa PR, chưa gộp | |
 
 Thư mục chính `C:\Users\Hieu\Desktop\antova` đang do phiên khác dùng. Không sửa gì ở đó.
