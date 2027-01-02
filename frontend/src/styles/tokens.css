@@ -101,11 +101,9 @@
     justify-content: center;
     margin-inline: auto;
   }
-  /* Hàng nút hay lưới xếp dọc nằm một lớp sâu hơn cũng phải vào giữa. */
-  & > * > .flex,
-  & > * > .grid {
+  /* Hàng nút nằm một lớp sâu hơn cũng phải vào giữa. Không đụng tới lưới: ép lưới co lại làm hỏng thanh tiến độ. */
+  & > * > .flex {
     justify-content: center;
-    justify-items: center;
   }
 }
 

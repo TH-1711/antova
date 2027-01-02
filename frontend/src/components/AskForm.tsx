@@ -1,6 +1,7 @@
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { TextAreaField } from '@/components/TextAreaField';
+import { sendOnEnter } from '@/lib/sendOnEnter';
 
 type Props = {
   text: string;
@@ -31,6 +32,7 @@ export function AskForm({ text, onTextChange, onAsk, running, loaded, error, rel
         hint="Ví dụ: Bảo lãnh dự thầu cần hiệu lực bao nhiêu ngày?"
         value={text}
         onChange={(e) => onTextChange(e.target.value)}
+        onKeyDown={sendOnEnter(running)}
       />
       <div>
         <Button type="submit" variant="primary" busy={running} busyLabel="TovaBot đang trả lời…">

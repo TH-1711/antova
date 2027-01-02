@@ -2,6 +2,7 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { SelectField } from '@/components/SelectField';
+import { sendOnEnter } from '@/lib/sendOnEnter';
 import type { useQuestions } from '@/lib/useQuestions';
 
 export type BidOption = { id: string; tender: { code: string; name: string } };
@@ -34,6 +35,7 @@ export function Composer({ chat, bids, bidId, onChoose }: Props) {
         rows={2}
         value={chat.text}
         onChange={(e) => chat.onTextChange(e.target.value)}
+        onKeyDown={sendOnEnter(chat.running)}
         className="w-full resize-none bg-transparent px-2 py-1 text-base outline-none"
       />
       <div className="flex items-center justify-between gap-3">
