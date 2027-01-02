@@ -10,14 +10,22 @@ type Props = {
   question: string;
   busy: boolean;
   onConfirm: () => void;
+  /** Khi children là icon thì nút đồng ý cần chữ riêng. */
+  confirmText?: string;
+  busyLabel?: string;
+  /** Dáng của nút mở câu hỏi và nút đồng ý. */
+  variant?: 'secondary' | 'danger' | 'interest';
+  lift?: boolean;
 };
 
 /** Nút cho việc không hoàn tác được: bấm lần đầu thì hỏi lại ngay tại chỗ. */
-export function ConfirmButton({ children, label, question, busy, onConfirm }: Props) {
+export function ConfirmButton(props: Props) {
+  const { children, label, question, busy, onConfirm, confirmText, busyLabel = 'Đang xóa…' } = props;
+  const look = { variant: props.variant, lift: props.lift };
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <Button aria-label={label} onClick={() => setAsking(true)}>
+      <Button {...look} aria-label={label} onClick={() => setAsking(true)}>
         {children}
       </Button>
     );
@@ -29,8 +37,8 @@ export function ConfirmButton({ children, label, question, busy, onConfirm }: Pr
         <Button autoFocus onClick={() => setAsking(false)}>
           Giữ lại
         </Button>
-        <Button busy={busy} busyLabel="Đang xóa…" onClick={onConfirm}>
-          {children}
+        <Button {...look} busy={busy} busyLabel={busyLabel} onClick={onConfirm}>
+          {confirmText ?? children}
         </Button>
       </div>
     </div>

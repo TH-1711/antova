@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
 import { DataTable, type Column } from '@/components/DataTable';
 import { DeadlineTag } from '@/components/DeadlineTag';
+import { GoNoGoButtons } from '@/components/GoNoGoButtons';
+import { InterestToggle } from '@/components/InterestToggle';
 import { Tag } from '@/components/Tag';
 import type { Extraction } from '@/lib/api';
 import { BID_STATUS } from '@/lib/bids';
@@ -33,9 +35,8 @@ function Assessment({ id, run }: { id: string; run?: Extraction }) {
   );
 }
 
-function decisionOf({ bid }: Opportunity) {
-  if (!bid) return <span className="text-muted">—</span>;
-  if (bid.status === 'SAVED') return <Tag tone="warning">Chờ quyết định</Tag>;
+function Decision({ row: { tender, bid }, onChanged }: { row: Opportunity; onChanged: () => void }) {
+  if (!bid || bid.status === 'SAVED') return <GoNoGoButtons tender={tender} bid={bid} onChanged={onChanged} />;
   return (
     <Link to={`/bids/${bid.id}`} className="text-primary font-semibold hover:underline">
       {bid.status === 'PREPARING' ? 'Đang tham gia' : BID_STATUS[bid.status].label}
@@ -70,8 +71,21 @@ const COLUMNS: Column<Opportunity>[] = [
     ),
   },
   { key: 'assessment', header: 'Đánh giá AI', cell: (o) => <Assessment id={o.tender.id} run={o.run} /> },
-  { key: 'decision', header: 'Quyết định', cell: decisionOf },
 ];
+
+const interest = (onChanged: () => void): Column<Opportunity> => ({
+  key: 'interest',
+  header: 'Quan tâm',
+  cell: ({ tender, bid }) => (
+    <InterestToggle tenderId={tender.id} tenderName={tender.name} bid={bid} onChanged={onChanged} />
+  ),
+});
+
+const decision = (onChanged: () => void): Column<Opportunity> => ({
+  key: 'decision',
+  header: 'Quyết định',
+  cell: (o) => <Decision row={o} onChanged={onChanged} />,
+});
 
 const score: Column<Opportunity> = {
   key: 'score',
@@ -92,13 +106,17 @@ const reasons: Column<Opportunity> = {
   ),
 };
 
-/** Gói bị loại thì nói lý do, gói hợp khẩu vị thì kèm điểm. Danh sách chờ quyết định không có hai cột này. */
-function columnsFor(view?: MatchView) {
-  if (view === 'rejected') return [...COLUMNS.filter((c) => c.key !== 'assessment' && c.key !== 'decision'), reasons];
-  if (view === 'matched') return COLUMNS.flatMap((c) => (c.key === 'price' ? [c, score] : [c]));
-  return COLUMNS;
+/** Gói bị loại chỉ nói lý do. Danh sách chờ quyết định không có điểm. */
+function columnsFor(onChanged: () => void, view?: MatchView) {
+  if (view === 'rejected') return [...COLUMNS.filter((c) => c.key !== 'assessment'), reasons];
+  const columns = [...COLUMNS, decision(onChanged), interest(onChanged)];
+  if (view === 'matched') return columns.flatMap((c) => (c.key === 'price' ? [c, score] : [c]));
+  return columns;
 }
 
-export function OpportunityTable({ rows, view }: { rows: readonly Opportunity[]; view?: MatchView }) {
-  return <DataTable caption="Cơ hội đấu thầu" columns={columnsFor(view)} rows={rows} rowKey={(o) => o.tender.id} />;
+type Props = { rows: readonly Opportunity[]; view?: MatchView; onChanged: () => void };
+
+export function OpportunityTable({ rows, view, onChanged }: Props) {
+  const columns = columnsFor(onChanged, view);
+  return <DataTable caption="Cơ hội đấu thầu" columns={columns} rows={rows} rowKey={(o) => o.tender.id} />;
 }

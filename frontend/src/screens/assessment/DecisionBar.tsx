@@ -6,6 +6,7 @@ import { LinkButton } from '@/components/LinkButton';
 import { NoGoState } from '@/components/NoGoState';
 import { Panel } from '@/components/Panel';
 import { bidApi, type Bid } from '@/lib/bids';
+import { decideGo, decideNoGo } from '@/lib/decisions';
 import { noGoApi } from '@/lib/matching';
 import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
@@ -19,9 +20,8 @@ function Choices({ tenderId, bid, onChanged }: ChoicesProps) {
 
   async function join() {
     const done = await run(async () => {
-      const saved = bid ?? (await bidApi.create(tenderId));
-      await bidApi.move(saved.id, 'PREPARING');
-      await navigate(`/bids/${saved.id}`);
+      const id = await decideGo(tenderId, bid);
+      await navigate(`/bids/${id}`);
     });
     if (!done) onChanged();
   }
@@ -31,11 +31,7 @@ function Choices({ tenderId, bid, onChanged }: ChoicesProps) {
   }
 
   // NO GO đưa gói sang nhóm bị loại, và bỏ khỏi danh sách chờ nếu đã lưu.
-  const decline = () =>
-    act(async () => {
-      await noGoApi.set(tenderId, true);
-      if (bid) await bidApi.remove(bid.id);
-    });
+  const decline = () => act(() => decideNoGo(tenderId, bid));
 
   return (
     <div className="grid justify-items-end gap-2">
