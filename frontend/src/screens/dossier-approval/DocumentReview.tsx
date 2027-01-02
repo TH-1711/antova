@@ -1,28 +1,29 @@
 import { AiModeTag } from '@/components/AiModeTag';
 import { Alert } from '@/components/Alert';
-import { DraftReview, REVIEWS } from '@/components/DraftReview';
+import { DraftReview, ReviewState, type ReviewDoubt } from '@/components/DraftReview';
 import { EmptyState } from '@/components/EmptyState';
 import { LinkButton } from '@/components/LinkButton';
 import { SourceList } from '@/components/SourceList';
-import { Tag } from '@/components/Tag';
-import type { Draft } from '@/lib/aiHub';
-import { reviewDraft } from '@/lib/reviewDraft';
+import { aiHubApi, type Draft } from '@/lib/aiHub';
+import type { Approval } from '@/lib/approvalsApi';
+import { draftState } from '@/lib/dossierGates';
 import { useSession } from '@/lib/session';
 
 type Props = {
   title: string;
   /** Các bản nháp của mục này, mới nhất ở trên. */
   drafts: readonly Draft[];
+  /** Bỏ trống khi chưa đọc được lượt duyệt. */
+  approvals?: readonly Approval[];
   bidId: string;
-  /** Gói đã nộp thì chỉ xem. */
+  /** Hồ sơ đang khóa thì chỉ xem. */
   locked: boolean;
   onReviewed: () => void;
 };
 
-export function DocumentReview({ title, drafts, bidId, locked, onReviewed }: Props) {
+export function DocumentReview({ title, drafts, approvals, bidId, locked, onReviewed }: Props) {
   // Lần soạn lại đang chạy hoặc lỗi thì vẫn duyệt được bản xong gần nhất.
   const ready = drafts.find((d) => d.status === 'DONE');
-  const canReview = useSession()?.user.role === 'ADMIN';
 
   return (
     <section aria-label={title} className="border-line grid gap-3 border-t pt-4 first:border-t-0 first:pt-0">
@@ -30,22 +31,48 @@ export function DocumentReview({ title, drafts, bidId, locked, onReviewed }: Pro
       <LatestRun latest={drafts[0]} />
       {!ready && <NoDraft bidId={bidId} locked={locked} />}
       {ready && <DraftContent draft={ready} />}
-      {ready && locked && (
-        <div>
-          <Tag tone={REVIEWS[ready.review].tone}>{REVIEWS[ready.review].label}</Tag>
-        </div>
-      )}
-      {ready && !locked && (
-        <DraftReview
-          key={ready.id}
-          draft={ready}
-          canReview={canReview}
-          title={title}
-          onReview={(approved, note) => reviewDraft(ready, { approved, note })}
-          onReviewed={onReviewed}
-        />
+      {ready && (
+        <Decision draft={ready} title={title} approvals={approvals} locked={locked} onReviewed={onReviewed} />
       )}
     </section>
+  );
+}
+
+type DecisionProps = Pick<Props, 'title' | 'approvals' | 'locked' | 'onReviewed'> & { draft: Draft };
+
+/** Bản đã bấm duyệt chỉ là "Đã phê duyệt" khi máy chủ còn lượt duyệt hiệu lực. */
+function doubtOf(draft: Draft, locked: boolean, approvals?: readonly Approval[]): ReviewDoubt | undefined {
+  if (draft.review !== 'APPROVED') return undefined;
+  if (!approvals) {
+    return { label: 'Chưa kiểm được lượt duyệt', tone: 'warning', note: 'Chưa đọc được lượt duyệt từ máy chủ.' };
+  }
+  if (draftState(draft, approvals) !== 'STALE') return undefined;
+  const next = locked ? 'Mở khóa rồi mới phê duyệt lại được.' : 'Xem lại rồi phê duyệt lại.';
+  const note = `Máy chủ chưa có lượt duyệt còn hiệu lực cho bản này. ${next}`;
+  return { label: 'Cần duyệt lại', tone: 'danger', note };
+}
+
+function Decision({ draft, title, approvals, locked, onReviewed }: DecisionProps) {
+  const canReview = useSession()?.user.role === 'ADMIN';
+  const doubt = doubtOf(draft, locked, approvals);
+
+  if (locked) {
+    return (
+      <div className="grid justify-items-start gap-2">
+        <ReviewState draft={draft} doubt={doubt} />
+      </div>
+    );
+  }
+  return (
+    <DraftReview
+      key={draft.id}
+      draft={draft}
+      doubt={doubt}
+      canReview={canReview}
+      title={title}
+      onReview={(approved, note) => aiHubApi.reviewDraft(draft.id, { approved, note })}
+      onReviewed={onReviewed}
+    />
   );
 }
 
@@ -54,7 +81,7 @@ function NoDraft({ bidId, locked }: { bidId: string; locked: boolean }) {
   return (
     <EmptyState
       title="Chưa có bản nháp"
-      description="Soạn mục này ở AI Hub rồi quay lại duyệt."
+      description="Mục này nhận kết quả khi task ở AI Hub được duyệt."
       action={<LinkButton to={`/ai-hub?bid=${encodeURIComponent(bidId)}`}>Soạn ở AI Hub</LinkButton>}
     />
   );
