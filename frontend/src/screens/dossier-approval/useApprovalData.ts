@@ -1,24 +1,44 @@
 import { aiHubApi } from '@/lib/aiHub';
-import { approvalsApi } from '@/lib/approvals';
+import { approvalsApi } from '@/lib/approvalsApi';
 import { dossiersApi } from '@/lib/dossiersApi';
 import { useQuery } from '@/lib/useQuery';
-import { useRuns } from '@/lib/useRuns';
 
-/** Dữ liệu của ba cổng. Mỗi nguồn tải và báo lỗi riêng, để một chỗ hỏng không che cả màn. */
+/**
+ * Bản nháp và lượt duyệt đọc cùng một lượt, để trạng thái cổng không lệch nhau. Đang soạn thì đọc lại,
+ * nên soạn xong là lượt duyệt cũng mới theo. Hỏng lượt duyệt thì vẫn giữ bản nháp để xem.
+ */
+async function loadReview(bidId: string, signal: AbortSignal) {
+  const [drafts, { approvals, approvalsError }] = await Promise.all([
+    aiHubApi.drafts(bidId, signal),
+    approvalsApi.list(bidId, signal).then(
+      (list) => ({ approvals: list, approvalsError: '' }),
+      (e: Error) => ({ approvals: undefined, approvalsError: e.message }),
+    ),
+  ]);
+  return { drafts, approvals, approvalsError };
+}
+
+/** Dữ liệu của các cổng. Mỗi nguồn tải và báo lỗi riêng, để một chỗ hỏng không che cả màn. */
 export function useApprovalData(bidId: string) {
-  const drafts = useRuns(bidId, (signal) => aiHubApi.drafts(bidId, signal));
+  const review = useQuery(
+    bidId,
+    (signal) => loadReview(bidId, signal),
+    ({ drafts }) => drafts.some((d) => d.status === 'PENDING'),
+  );
   const files = useQuery(bidId, (signal) => dossiersApi.files(bidId, signal));
   const score = useQuery(bidId, (signal) => dossiersApi.savedScore(bidId, signal));
-  const approvals = useQuery(bidId, () => approvalsApi.list(bidId));
+  const locks = useQuery(bidId, (signal) => approvalsApi.locks(bidId, signal));
 
   function reload() {
-    drafts.reload();
+    review.reload();
     files.reload();
     score.reload();
-    approvals.reload();
+    locks.reload();
   }
 
-  return { drafts, files, score, approvals, reload };
+  const reviewError = review.error || review.data?.approvalsError || '';
+
+  return { review, reviewError, files, score, locks, reload };
 }
 
 export type ApprovalData = ReturnType<typeof useApprovalData>;
