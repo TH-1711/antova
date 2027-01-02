@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tin vnSocial và chủ đầu tư: hợp đồng API đề xuất</title>
+<style>
+  :root { color-scheme: light; --ink: #1c2430; --muted: #566173; --line: #d9dee6; --wash: #f4f6f9; --accent: #1f5fae; --accent-wash: #eaf1fa; --warn: #8a5300; --warn-wash: #fdf3e1; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .5rem; }
+  h2 { font-size: 1.35rem; line-height: 1.3; margin: 3rem 0 .75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.08rem; margin: 2rem 0 .5rem; }
+  h3 code { font-size: 1rem; }
+  p, ul, ol { margin: .6rem 0; }
+  li { margin: .25rem 0; }
+  p, li { max-width: 75ch; }
+  a { color: var(--accent); }
+  .meta { color: var(--muted); margin: 0 0 1.25rem; }
+  .lead { font-size: 1.05rem; }
+  nav ol { columns: 2; column-gap: 2rem; padding-left: 1.25rem; margin: .25rem 0 0; }
+  nav { background: var(--wash); border-radius: 8px; padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  nav strong { display: block; }
+  code { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: .9em; background: var(--wash); padding: .1em .3em; border-radius: 4px; overflow-wrap: anywhere; }
+  .scroll { overflow-x: auto; margin: .75rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
+  th { background: var(--wash); font-weight: 600; white-space: nowrap; }
+  td:first-child { min-width: 7.5rem; }
+  #tra-loi + .scroll td:first-child { min-width: 0; }
+  td code { overflow-wrap: normal; }
+  .note { background: var(--warn-wash); color: var(--ink); border-radius: 8px; padding: .8rem 1rem; margin: 1rem 0; }
+  .note strong { color: var(--warn); }
+  figure { margin: .75rem 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  figcaption { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: var(--wash); color: var(--muted); font-size: .88rem; padding: .3rem .5rem .3rem .9rem; border-bottom: 1px solid var(--line); }
+  pre { margin: 0; padding: .9rem; overflow-x: auto; font: .88rem/1.55 Consolas, "Cascadia Mono", Menlo, monospace; }
+  pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  button { font: inherit; font-size: .85rem; color: var(--accent); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .25rem .7rem; min-height: 2rem; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .flow { list-style: none; counter-reset: step; padding: 0; margin: 1rem 0; display: grid; gap: .5rem; }
+  .flow li { counter-increment: step; max-width: none; margin: 0; display: grid; grid-template-columns: 2rem 13rem 1fr; gap: .75rem; align-items: baseline; padding: .6rem .8rem; background: var(--wash); border-radius: 8px; }
+  .flow li::before { content: counter(step); font-weight: 700; color: var(--accent); }
+  .flow b { font-weight: 600; }
+  .mine { background: var(--accent-wash) !important; }
+  @media (max-width: 640px) {
+    main { padding-top: 1.5rem; }
+    h1 { font-size: 1.5rem; }
+    table { min-width: 640px; }
+    nav ol { columns: 1; }
+    .flow li { grid-template-columns: 1.5rem 1fr; }
+    .flow li span { grid-column: 2; }
+  }
+  @media print { button, nav { display: none; } h2 { break-after: avoid; } figure, tr { break-inside: avoid; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Tin vnSocial và chủ đầu tư: hợp đồng API đề xuất</h1>
+<p class="meta">Hiếu gửi Thịnh, 02/01/2027. Trạng thái: đề xuất, chưa viết mã, chờ hai người chốt.</p>
+
+<p class="lead">Mình đã đọc file vnSocial của Thịnh và đối chiếu với mã trên <code>main</code>. Đề xuất chính: <strong>cụm dữ liệu đẩy bài vào Spring Boot, Spring Boot lưu và nối bài với chủ đầu tư, ai-service chỉ gắn nhãn.</strong> Như vậy phần lưu tin chuyển sang Hiếu, và không cần làm D6.</p>
+<p>Giai đoạn 1 chỉ gồm báo chí và màn Radar. Mạng xã hội và ba màn còn lại để giai đoạn 2, hợp đồng đã chừa chỗ.</p>
+
+<nav aria-label="Mục lục">
+  <strong>Mục lục</strong>
+  <ol>
+    <li><a href="#tra-loi">Cần Thịnh trả lời</a></li>
+    <li><a href="#viec">Việc của từng người</a></li>
+    <li><a href="#khac">Khác gì so với file của Thịnh</a></li>
+    <li><a href="#luong">Luồng dữ liệu</a></li>
+    <li><a href="#truong">Tên trường dùng chung</a></li>
+    <li><a href="#vao">API cụm dữ liệu gọi Spring Boot</a></li>
+    <li><a href="#ai">API Spring Boot gọi ai-service</a></li>
+    <li><a href="#ra">API giao diện gọi Spring Boot</a></li>
+    <li><a href="#luuy">Chỗ dễ sai trong mã hiện có</a></li>
+    <li><a href="#xong">Xong khi nào</a></li>
+    <li><a href="#chuabiet">Điều chưa biết</a></li>
+  </ol>
+</nav>
+
+<h2 id="tra-loi">1. Cần Thịnh trả lời</h2>
+<div class="scroll"><table>
+  <thead><tr><th>#</th><th>Câu hỏi</th><th>Đề xuất</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Lưu bài ở bảng của Spring Boot thay vì schema <code>ai</code>, được không?</td><td>Có. Lý do ở mục 3</td></tr>
+    <tr><td>2</td><td>Gửi kèm nội dung bài để Spring Boot dò mã gói và tên, dò xong thì bỏ, được không?</td><td>Có. Chỉ lưu tiêu đề, tóm tắt và đường dẫn</td></tr>
+    <tr><td>3</td><td>Các tên trường ở mục 5 có ổn không?</td><td>Cần đổi thì báo trước khi hai bên viết mã</td></tr>
+    <tr><td>4</td><td>Việc 8 có sửa nhỏ trong <code>ai-service/app/news</code>. Hiếu sửa hay Thịnh sửa?</td><td>Hiếu sửa, Thịnh xem lại</td></tr>
+    <tr><td>5</td><td>Thịnh soạn danh sách tên gọi khác của chủ đầu tư được không, ví dụ "Viettel"?</td><td>Có, trước hết cho các chủ đầu tư dùng trong demo</td></tr>
+    <tr><td>6</td><td>Apify có trả mã định danh đơn vị mời thầu và <code>detailUrl</code> không? vnSocial ghi sắc thái (<code>senti</code>) bằng giá trị gì?</td><td>Cần xem dữ liệu thật</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="viec">2. Việc của từng người</h2>
+<h3>Thịnh</h3>
+<div class="scroll"><table>
+  <thead><tr><th>Bước</th><th>Làm gì</th><th>Cần có trước</th></tr></thead>
+  <tbody>
+    <tr><td>T1</td><td>Thêm <code>POST /v1/article-labels</code> trong ai-service. Gộp bản <code>mock</code> trước để Hiếu có cái mà gọi, sau đó tới bản <code>api</code> với hai nhãn mới</td><td>Chốt hợp đồng</td></tr>
+    <tr><td>T2</td><td>Sửa client vnSocial: gửi <code>province=all</code>, phân trang tới hết, đổi sắc thái về ba giá trị chung, bỏ tên người đăng</td><td>Không</td></tr>
+    <tr><td>T3</td><td>Gửi bài qua <code>POST /api/v1/article-imports</code>, thay cho ghi file và <code>link_tenders</code></td><td>H3</td></tr>
+    <tr><td>T4</td><td>Soạn và gửi danh sách tên gọi khác</td><td>H2</td></tr>
+    <tr><td>T5</td><td>Gửi thêm <code>investorCode</code> và <code>sourceUrl</code> của gói thầu khi nguồn có</td><td>D3, H1</td></tr>
+  </tbody>
+</table></div>
+<h3>Hiếu</h3>
+<div class="scroll"><table>
+  <thead><tr><th>Bước</th><th>Làm gì</th><th>Cần có trước</th></tr></thead>
+  <tbody>
+    <tr><td>D1, D3</td><td>Viết hoa mã gói khi nhập. Thêm link gói gốc trên muasamcong</td><td>Không</td></tr>
+    <tr><td>Việc 8</td><td>Thêm bốn trường vào tin hiện có. Minh làm phần hiện trên thẻ tin</td><td>Câu 3, 4</td></tr>
+    <tr><td>H1</td><td>Bảng chủ đầu tư, chuẩn hóa tên, gắn vào gói khi nhập (D2)</td><td>D1, D3</td></tr>
+    <tr><td>H2</td><td><code>POST /api/v1/investor-aliases</code></td><td>H1</td></tr>
+    <tr><td>H3</td><td>Bảng bài, <code>POST /api/v1/article-imports</code>, bỏ trùng, dò và nối (D5)</td><td>H1, câu 1, 2</td></tr>
+    <tr><td>H4</td><td>Job gọi gắn nhãn, lưu kết quả, chạy lại khi lỗi</td><td>H3, bản <code>mock</code> của T1</td></tr>
+    <tr><td>H5</td><td>API đọc tin cho giao diện</td><td>H3</td></tr>
+  </tbody>
+</table></div>
+<p>Về D1: mình chỉ viết hoa và cắt khoảng trắng, chưa từ chối mã sai dạng. Kiểm ở request thì một mã sai làm hỏng cả lô, và chưa rõ thông báo sửa đổi có thêm đuôi phiên bản không.</p>
+
+<h2 id="khac">3. Khác gì so với file của Thịnh</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Trong file</th><th>Đề xuất</th><th>Vì sao</th></tr></thead>
+  <tbody>
+    <tr><td>D5, việc 9: Thịnh lưu bài ở schema <code>ai</code>, Hiếu làm API đọc</td><td>Hiếu lưu ở bảng của Spring Boot</td><td>Quy ước repo: backend không truy vấn schema <code>ai</code>, và chỉ <code>AiClient</code> của backend được gọi ai-service. Lưu ở <code>ai</code> thì cụm dữ liệu không có đường đưa bài vào, backend không có đường đọc ra</td></tr>
+    <tr><td>D6: API để lấy danh sách gói, tên, tỉnh</td><td>Bỏ</td><td>Việc dò tên chuyển về backend, nơi đã có sẵn dữ liệu này</td></tr>
+    <tr><td>D7, việc 5: cụm dữ liệu dò mã và tên</td><td>Backend dò, cụm dữ liệu gửi kèm nội dung bài</td><td>Một chỗ dò, một bộ luật</td></tr>
+    <tr><td>D2: nhận ra chủ đầu tư bằng tên chuẩn hóa và tỉnh</td><td>Mã định danh, chưa có thì dùng tên</td><td>Tỉnh là nơi thực hiện gói. Trong 60 gói, Viettel có gói ở Hà Nội và Thái Nguyên nên sẽ bị tách đôi</td></tr>
+    <tr><td>Việc 1 tới 8 đủ để tin lên giao diện</td><td>Cần thêm bước lưu (D5)</td><td>Code lấy bài nằm ở cụm dữ liệu, màn tin đọc từ ai-service, và Vercel không giữ file giữa các lượt</td></tr>
+  </tbody>
+</table></div>
+<p>Hai điều file ghi chưa rõ thì repo đã có câu trả lời:</p>
+<ul>
+  <li>60 gói là dữ liệu thật, lấy từ muasamcong ngày 01/01/2027 và đã nạp vào Neon (<code>docs/M1-02-nap-goi-thau/solution.md</code>). Vì vậy đã có 45 tên chủ đầu tư thật để chọn cho demo.</li>
+  <li>Link của cả 60 gói trong <code>data/raw</code> đều có sẵn mã kế hoạch <code>PL</code>, ở tham số <code>planNo</code>.</li>
+</ul>
+
+<h2 id="luong">4. Luồng dữ liệu</h2>
+<p>Các bước nền xanh là phần của Thịnh.</p>
+<ol class="flow">
+  <li class="mine"><b>data-pipeline</b><span>Lấy gói thầu và bài báo mỗi ngày</span></li>
+  <li class="mine"><b>data-pipeline → Spring Boot</b><span><code>POST /api/v1/tender-imports</code>. Phải gửi gói trước bài, nếu không bài về chủ đầu tư mới sẽ không nối được</span></li>
+  <li class="mine"><b>data-pipeline → Spring Boot</b><span><code>POST /api/v1/article-imports</code>, tối đa 50 bài một lần</span></li>
+  <li><b>Spring Boot</b><span>Bỏ trùng, dò mã gói và tên chủ đầu tư, lưu bài ở trạng thái <code>PENDING</code>, trả số đếm</span></li>
+  <li><b>Spring Boot → ai-service</b><span>Job nền gọi <code>POST /v1/article-labels</code>, tối đa 10 bài một lần</span></li>
+  <li class="mine"><b>ai-service</b><span>Gắn nhãn, kiểm câu trích có trong bài, trả kết quả. Không lưu gì</span></li>
+  <li><b>Giao diện → Spring Boot</b><span><code>GET /api/v1/bids/{bidId}/articles</code></span></li>
+</ol>
+
+<h2 id="truong">5. Tên trường dùng chung</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Trường</th><th>Giá trị</th><th>Ý nghĩa</th></tr></thead>
+  <tbody>
+    <tr><td><code>sourceType</code></td><td><code>PRESS</code>, <code>SOCIAL</code></td><td>Báo chí hay mạng xã hội</td></tr>
+    <tr><td><code>sourceName</code></td><td>Chuỗi, tối đa 200</td><td>Tên báo, tên trang hoặc tên nền tảng. Không bao giờ là tên cá nhân</td></tr>
+    <tr><td><code>sentiment</code></td><td><code>POSITIVE</code>, <code>NEUTRAL</code>, <code>NEGATIVE</code>, <code>null</code></td><td>Sắc thái do vnSocial chấm. RSS không có nên là <code>null</code></td></tr>
+    <tr><td><code>verified</code></td><td><code>true</code>, <code>false</code></td><td><code>false</code> thì giao diện ghi "Chưa kiểm chứng". Trong tin đã lưu, backend đặt giá trị này, cụm dữ liệu không gửi</td></tr>
+    <tr><td><code>label</code></td><td><code>LATE_PAYMENT</code>, <code>CANCELLED</code>, <code>SCHEDULE_CHANGE</code>, <code>COMPLAINT</code>, <code>AWARD</code>, <code>OTHER</code>, <strong>mới:</strong> <code>EARLY_LEAD</code>, <code>POLICY</code></td><td>Nhãn sự kiện. Hai nhãn mới là manh mối sớm và chính sách</td></tr>
+    <tr><td><code>labelStatus</code></td><td><code>PENDING</code>, <code>DONE</code>, <code>FAILED</code></td><td>Trạng thái gắn nhãn, backend giữ</td></tr>
+    <tr><td><code>mention</code></td><td><code>CODE</code>, <code>INVESTOR</code>, <code>PROVINCE</code></td><td>Bài nối với gói nhờ mã gói, tên chủ đầu tư, hay chỉ cùng tỉnh</td></tr>
+    <tr><td><code>topicCode</code></td><td>Chuỗi, tối đa 10</td><td>Mã chủ đề trong file của Thịnh, ví dụ <code>A5</code></td></tr>
+    <tr><td><code>topicGoal</code></td><td><code>EARLY_ALERT</code>, <code>RISK</code>, <code>GO_NO_GO</code>, <code>KNOWLEDGE</code></td><td>Màn đích của chủ đề</td></tr>
+    <tr><td><code>investorCode</code></td><td>Chuỗi, tối đa 30</td><td>Mã định danh đơn vị mời thầu trên muasamcong</td></tr>
+    <tr><td><code>sourceUrl</code></td><td>Chuỗi, tối đa 1000</td><td>Link gói gốc, chỉ nhận <code>https://muasamcong.mof.gov.vn/</code></td></tr>
+  </tbody>
+</table></div>
+<p>JSON dùng camelCase, thời gian ISO-8601 có múi giờ, ID là UUID. Response của Spring Boot bọc trong <code>{"data": ...}</code>, của ai-service thì không bọc.</p>
+
+<h2 id="vao">6. API cụm dữ liệu gọi Spring Boot</h2>
+<p>Cả ba đường dùng header <code>X-Import-Key</code> như hiện nay. Sai khóa nhận 401. Một phần tử sai thì cả lô nhận 400 và không lưu gì, <code>details</code> ghi từng ô.</p>
+
+<h3>6.1 <code>POST /api/v1/tender-imports</code>: thêm hai trường</h3>
+<div class="scroll"><table>
+  <thead><tr><th>Trường mới</th><th>Bắt buộc</th><th>Quy tắc</th></tr></thead>
+  <tbody>
+    <tr><td><code>investorCode</code></td><td>Không</td><td>Nguồn không có thì không gửi, không tự đặt</td></tr>
+    <tr><td><code>sourceUrl</code></td><td>Không</td><td>Link sai tên miền thì gửi <code>null</code>, nếu không cả lô bị 400</td></tr>
+  </tbody>
+</table></div>
+<p>Các trường cũ và response giữ nguyên, nên bản đang chạy không phải sửa ngay.</p>
+
+<h3>6.2 <code>POST /api/v1/investor-aliases</code>: tên gọi khác (mới)</h3>
+<figure><figcaption>Gửi<button type="button">Chép</button></figcaption><pre><code>{
+  "aliases": [
+    { "investor": "TẬP ĐOÀN CÔNG NGHIỆP - VIỄN THÔNG QUÂN ĐỘI", "alias": "Viettel" }
+  ]
+}</code></pre></figure>
+<figure><figcaption>Nhận 200<button type="button">Chép</button></figcaption><pre><code>{ "data": { "created": 1, "existing": 0, "unknownInvestors": [], "conflicts": [] } }</code></pre></figure>
+<ul>
+  <li>1 tới 200 dòng, mỗi tên tối đa 300 ký tự. Gửi lại nhiều lần không sao.</li>
+  <li>Chủ đầu tư chưa có thì vào <code>unknownInvestors</code>. Tên gọi khác đã thuộc đơn vị khác thì vào <code>conflicts</code>. Các dòng còn lại vẫn lưu.</li>
+</ul>
+
+<h3>6.3 <code>POST /api/v1/article-imports</code>: gửi bài (mới)</h3>
+<figure><figcaption>Gửi<button type="button">Chép</button></figcaption><pre><code>{
+  "articles": [
+    {
+      "url": "https://vietnam.vn/bai-1.html",
+      "title": "Bệnh viện đa khoa Đồng Nai gia hạn đóng thầu",
+      "summary": "Thời điểm đóng thầu lùi thêm 10 ngày.",
+      "content": "Toàn văn bài báo...",
+      "publishedAt": "2027-01-02T02:00:00Z",
+      "sourceType": "PRESS",
+      "sourceName": "vietnam.vn",
+      "sentiment": "NEUTRAL",
+      "provinces": ["Đồng Nai"],
+      "topicCode": "A5",
+      "topicGoal": "RISK"
+    }
+  ]
+}</code></pre></figure>
+<div class="scroll"><table>
+  <thead><tr><th>Trường</th><th>Bắt buộc</th><th>Quy tắc</th></tr></thead>
+  <tbody>
+    <tr><td><code>articles</code></td><td>Có</td><td>1 tới 50 bài một lần</td></tr>
+    <tr><td><code>url</code></td><td>Có</td><td><code>http</code> hoặc <code>https</code>, tối đa 1000. Là khóa của bài</td></tr>
+    <tr><td><code>title</code></td><td>Có</td><td>Tối đa 500. Bài mạng xã hội không có tiêu đề thì lấy phần đầu đoạn trích</td></tr>
+    <tr><td><code>summary</code></td><td>Có</td><td>Tối đa 2000. Được là <code>""</code>, không được <code>null</code></td></tr>
+    <tr><td><code>content</code></td><td>Không</td><td>Tối đa 20.000. Chỉ để dò mã và tên. Không lưu, không ghi log, không gửi cho mô hình</td></tr>
+    <tr><td><code>publishedAt</code></td><td>Có</td><td>Có múi giờ</td></tr>
+    <tr><td><code>sourceType</code>, <code>sourceName</code></td><td>Có</td><td>Xem mục 5</td></tr>
+    <tr><td><code>sentiment</code></td><td>Không</td><td>Giá trị lạ từ vnSocial thì gửi <code>null</code></td></tr>
+    <tr><td><code>provinces</code></td><td>Không</td><td>Tối đa 5, viết giống tỉnh của gói thầu, ví dụ "TP. Hồ Chí Minh"</td></tr>
+    <tr><td><code>topicCode</code>, <code>topicGoal</code></td><td>Không</td><td>Từ file cấu hình chủ đề. RSS không có</td></tr>
+  </tbody>
+</table></div>
+<figure><figcaption>Nhận 200<button type="button">Chép</button></figcaption><pre><code>{ "data": { "created": 12, "updated": 3, "duplicates": 15, "unmatched": 20 } }</code></pre></figure>
+<p>Tổng bốn số bằng số bài đã gửi. Backend xét từng bài theo thứ tự:</p>
+<div class="scroll"><table>
+  <thead><tr><th>Đếm vào</th><th>Khi nào</th></tr></thead>
+  <tbody>
+    <tr><td><code>updated</code></td><td><code>url</code> đã có trong database. Chỉ cập nhật sắc thái</td></tr>
+    <tr><td><code>duplicates</code></td><td><code>url</code> lặp trong cùng lô, hoặc bài báo trùng tiêu đề với bài đã có, đăng cách nhau tối đa 7 ngày. Không lưu</td></tr>
+    <tr><td><code>unmatched</code></td><td>Không có mã gói, không có tên chủ đầu tư đã biết, và <code>topicGoal</code> không phải <code>EARLY_ALERT</code> hay <code>KNOWLEDGE</code>. Không lưu</td></tr>
+    <tr><td><code>created</code></td><td>Còn lại. Lưu và chờ gắn nhãn</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="ai">7. API Spring Boot gọi ai-service</h2>
+
+<h3>7.1 <code>POST /v1/article-labels</code>: gắn nhãn (mới)</h3>
+<p>Dùng lại được <code>NewsPages</code>, <code>INSTRUCTIONS</code> và cổng kiểm câu trích trong <code>app/news/service.py</code>.</p>
+<figure><figcaption>Gửi<button type="button">Chép</button></figcaption><pre><code>{
+  "articles": [
+    {
+      "id": "3f0c1a52-7d7e-4c0e-9a55-0c5f6f1b2a10",
+      "title": "Bệnh viện đa khoa Đồng Nai gia hạn đóng thầu",
+      "summary": "Thời điểm đóng thầu lùi thêm 10 ngày."
+    }
+  ]
+}</code></pre></figure>
+<figure><figcaption>Nhận 200<button type="button">Chép</button></figcaption><pre><code>{
+  "mode": "API",
+  "labels": [
+    {
+      "id": "3f0c1a52-7d7e-4c0e-9a55-0c5f6f1b2a10",
+      "label": "SCHEDULE_CHANGE",
+      "quote": "Thời điểm đóng thầu lùi thêm 10 ngày"
+    }
+  ]
+}</code></pre></figure>
+<div class="scroll"><table>
+  <thead><tr><th>Phần</th><th>Quy tắc</th></tr></thead>
+  <tbody>
+    <tr><td><code>articles</code></td><td>1 tới 10 bài, <code>id</code> không trùng. <code>title</code> tối đa 500, <code>summary</code> tối đa 2000</td></tr>
+    <tr><td><code>labels</code></td><td>Đúng một dòng cho mỗi bài đã gửi, không thiếu, không thêm <code>id</code> lạ. Sai thì backend coi cả lô là lỗi</td></tr>
+    <tr><td><code>label</code>, <code>quote</code></td><td>Cùng có hoặc cùng <code>null</code>. Câu trích không có trong bài thì cả hai là <code>null</code>, bài vẫn hiện. <code>quote</code> tối đa 1000</td></tr>
+    <tr><td><code>mode</code></td><td><code>MOCK</code> hoặc <code>API</code>, bắt buộc</td></tr>
+    <tr><td>Chế độ <code>mock</code></td><td>Trả <code>OTHER</code>, câu trích là phần đầu tiêu đề. Ghi <code>GIẢ LẬP</code> và <code>TODO</code> trong <code>mock.py</code></td></tr>
+    <tr><td>Lỗi</td><td>422 khi đầu vào sai. 502, 503 hoặc 504 khi mô hình lỗi hay quá giờ, kèm <code>detail</code> tiếng Việt tối đa 300 ký tự</td></tr>
+    <tr><td>Thời gian</td><td>Cả lệnh dưới 60 giây</td></tr>
+  </tbody>
+</table></div>
+<p>Lô lỗi được thử lại ở lượt nhập hôm sau, tối đa 3 lần mỗi bài. ai-service không cần nhớ gì giữa các lần.</p>
+
+<h3>7.2 <code>POST /v1/investor-news</code>: thêm bốn trường (việc 8)</h3>
+<p>Làm trước, chưa cần vnSocial. Đường này giữ nguyên tới khi cách mới chạy ổn, và là đường dự phòng khi tài khoản vnSocial hết hạn.</p>
+<figure><figcaption>Một phần tử của items<button type="button">Chép</button></figcaption><pre><code>{
+  "title": "Hủy thầu gói cáp số 3",
+  "url": "https://baodauthau.vn/a.html",
+  "publishedAt": "2026-12-31T15:18:13Z",
+  "mention": "INVESTOR",
+  "label": "CANCELLED",
+  "quote": "vừa hủy gói cáp số 3",
+  "sourceType": "PRESS",
+  "sourceName": "Báo Đấu thầu",
+  "sentiment": null,
+  "verified": true
+}</code></pre></figure>
+<p>Bốn trường cuối là mới. Với Báo Đấu thầu, giá trị luôn như trong ví dụ. Phải sửa <code>schemas.py</code>, <code>service.py</code>, <code>mock.py</code> và bài kiểm tra so đúng tập tên trường trong <code>test_investor_news.py</code>.</p>
+
+<h2 id="ra">8. API giao diện gọi Spring Boot</h2>
+<p>Phần này của Hiếu, để Thịnh biết dữ liệu đi tới đâu.</p>
+<h3><code>GET /api/v1/bids/{bidId}/articles?page=1&amp;perPage=20</code></h3>
+<figure><figcaption>Nhận 200<button type="button">Chép</button></figcaption><pre><code>{
+  "data": [
+    {
+      "id": "3f0c1a52-7d7e-4c0e-9a55-0c5f6f1b2a10",
+      "title": "Bệnh viện đa khoa Đồng Nai gia hạn đóng thầu",
+      "summary": "Thời điểm đóng thầu lùi thêm 10 ngày.",
+      "url": "https://vietnam.vn/bai-1.html",
+      "publishedAt": "2027-01-02T02:00:00Z",
+      "sourceType": "PRESS",
+      "sourceName": "vietnam.vn",
+      "sentiment": "NEUTRAL",
+      "verified": true,
+      "mention": "INVESTOR",
+      "labelStatus": "DONE",
+      "label": "SCHEDULE_CHANGE",
+      "quote": "Thời điểm đóng thầu lùi thêm 10 ngày",
+      "aiMode": "API"
+    }
+  ],
+  "meta": { "page": 1, "perPage": 20, "total": 1, "totalPages": 1 }
+}</code></pre></figure>
+<ul>
+  <li>Gói của công ty khác thì 404. Công ty nào thấy bài nào được tính lúc đọc, không gửi thông tin công ty ra ngoài backend.</li>
+  <li><code>GET /api/v1/article-coverage</code> trả <code>lastImportedAt</code>, <code>since</code>, <code>until</code>, để phân biệt "chưa có tin" với "nguồn đang tắt".</li>
+  <li>Giai đoạn 2: <code>GET /api/v1/articles?label=EARLY_LEAD</code>, <code>AWARD</code> hoặc <code>POLICY</code> cho ba màn còn lại.</li>
+</ul>
+
+<h2 id="luuy">9. Chỗ dễ sai trong mã hiện có</h2>
+<ul>
+  <li><strong>Đường dẫn YouTube.</strong> <code>_to_article</code> trong <code>jobs/mentions.py</code> bỏ hết phần sau dấu <code>?</code>. Với báo chí thì đúng, nhưng mọi <code>youtube.com/watch?v=...</code> sẽ thành một đường dẫn. Bài mạng xã hội chỉ nên bỏ <code>utm_*</code> và <code>fbclid</code>.</li>
+  <li><strong>Giới hạn 300 giây của Vercel.</strong> Riêng báo chí của chủ đề thử đã cần 36 trang cho 7 ngày, và bước Apify có thể chiếm 180 giây. Nên lấy 2 ngày gần nhất mỗi lượt vì backend tự bỏ bài đã có. Vẫn quá giờ thì tách thành lịch riêng, chạy sau lịch lấy gói thầu.</li>
+  <li><strong>Tên viết tắt.</strong> Luật dò tên đã thử trên 60 gói thật: ra 45 chủ đầu tư, phân biệt được "Bệnh viện Bệnh nhiệt đới" với "Bệnh viện Bệnh nhiệt đới Hải Dương". Nhưng "Viettel" hay "Điện lực Thanh Hóa" thì không khớp tên đầy đủ, nên danh sách tên gọi khác quyết định nối được nhiều hay ít.</li>
+  <li><strong>Tên người đăng.</strong> Không đưa vào trường nào, kể cả <code>title</code> hay <code>sourceName</code>.</li>
+</ul>
+
+<h2 id="xong">10. Xong khi nào</h2>
+<p>Các trường hợp phía Thịnh:</p>
+<div class="scroll"><table>
+  <thead><tr><th>Trường hợp</th><th>Kết quả</th></tr></thead>
+  <tbody>
+    <tr><td>Hai video YouTube khác nhau</td><td>Hai <code>url</code> khác nhau</td></tr>
+    <tr><td>Bài mạng xã hội có tên người đăng</td><td>Tên không có trong dữ liệu gửi đi</td></tr>
+    <tr><td>Câu trích của mô hình không có trong bài</td><td><code>label</code> và <code>quote</code> là <code>null</code></td></tr>
+    <tr><td>Gửi 10 bài tới <code>/v1/article-labels</code></td><td>Nhận đúng 10 dòng, đủ <code>id</code></td></tr>
+    <tr><td>Gửi lại cùng một lô bài</td><td><code>created</code> là 0</td></tr>
+    <tr><td>Test hợp đồng</td><td>Tên trường ở <code>schemas.py</code>, <code>mock.py</code> và <code>AiClient</code> giống nhau</td></tr>
+  </tbody>
+</table></div>
+<p>Ai cần đổi hợp đồng thì báo người kia trước, và sửa cả hai bên trong cùng một lần gộp.</p>
+
+<h2 id="chuabiet">11. Điều chưa biết</h2>
+<ul>
+  <li>Chưa thử luật dò tên trên bài báo thật, nên chưa biết nối được bao nhiêu phần trăm.</li>
+  <li>Nếu không lấy được mã định danh đơn vị, hai đơn vị trùng tên ở hai nơi vẫn bị gộp làm một.</li>
+  <li>Chưa kiểm job nền trên Vercel có chạy hết sau khi đã trả lời request không.</li>
+  <li>Luật "nhiều bài cùng nói một việc mới hiện tin mạng xã hội" trong file của Thịnh chưa có trong hợp đồng, để giai đoạn 2.</li>
+</ul>
+
+</main>
+<script>
+  document.querySelectorAll('figure button').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const code = button.closest('figure').querySelector('pre code');
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = 'Đã chép';
+      } catch {
+        getSelection().selectAllChildren(code);
+        button.textContent = 'Bấm Ctrl+C';
+      }
+      setTimeout(() => { button.textContent = 'Chép'; }, 1500);
+    });
+  });
+</script>
+</body>
+</html>
