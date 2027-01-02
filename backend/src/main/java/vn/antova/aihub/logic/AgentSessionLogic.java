@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import vn.antova.aihub.dto.AgentSessionPrepared;
 import vn.antova.aihub.entity.AgentSession;
 import vn.antova.aihub.entity.AgentSessionKind;
 import vn.antova.aihub.repo.AgentSessionRepo;
@@ -19,6 +20,8 @@ import vn.antova.common.web.ApiException;
 @Component
 @Transactional(propagation = Propagation.MANDATORY)
 public class AgentSessionLogic {
+
+    private static final String NOT_FOUND = "Không tìm thấy phiên làm việc này.";
 
     private final AgentSessionRepo repo;
 
@@ -32,8 +35,12 @@ public class AgentSessionLogic {
 
     /** Hai request tới cùng lúc đều qua được findOpen, nên ràng buộc trong database mới là chốt chặn cuối. */
     public AgentSession open(UUID companyId, UUID bidId, AgentSessionKind kind, int skippedRequirements) {
+        return open(new AgentSession(companyId, bidId, kind, skippedRequirements, Instant.now()));
+    }
+
+    private AgentSession open(AgentSession session) {
         try {
-            return repo.saveAndFlush(new AgentSession(companyId, bidId, kind, skippedRequirements, Instant.now()));
+            return repo.saveAndFlush(session);
         } catch (DataIntegrityViolationException e) {
             throw new ApiException(HttpStatus.CONFLICT, "ai_running",
                     "Gói này đang có một phiên làm việc với agent. Mở phiên đó để làm tiếp.");
@@ -43,20 +50,27 @@ public class AgentSessionLogic {
     /** Của công ty khác thì báo không tìm thấy, để không lộ là phiên có tồn tại. */
     public AgentSession get(UUID companyId, UUID id) {
         return repo.findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy phiên làm việc này."));
+                .orElseThrow(() -> ApiException.notFound(NOT_FOUND));
     }
 
     public List<AgentSession> list(UUID companyId, UUID bidId, AgentSessionKind kind) {
         return repo.findTop20ByCompanyIdAndBidIdAndKindOrderByCreatedAtDescIdDesc(companyId, bidId, kind);
     }
 
-    public void started(UUID companyId, UUID id, AiMode mode) {
-        get(companyId, id).started(mode);
+    /** Gói của phiên, đọc mà không nạp phiên. */
+    public UUID bidIdOf(UUID companyId, UUID id) {
+        return repo.findBidId(id, companyId).orElseThrow(() -> ApiException.notFound(NOT_FOUND));
     }
 
-    /** Phiên không còn việc gì cho agent hay người dùng thì nhường chỗ cho phiên mới. */
-    public void close(UUID companyId, UUID id) {
-        get(companyId, id).close();
+    /**
+     * Hai người mở cùng lúc dùng chung một phiên. Người này bị từ chối thì phiên đã bị bỏ, trong khi lượt của người
+     * kia vẫn được nhận, nên phải ghi lại phiên: thiếu nó thì không ai đọc được lượt đang chạy.
+     */
+    public void started(UUID companyId, UUID bidId, AgentSessionPrepared prepared, AiMode mode) {
+        repo.findByIdAndCompanyId(prepared.sessionId(), companyId)
+                .orElseGet(() -> open(new AgentSession(prepared.sessionId(), companyId, bidId, prepared.kind(),
+                        prepared.skippedRequirements(), Instant.now())))
+                .started(mode);
     }
 
     /** ai-service chưa nhận lượt chạy thì phiên chưa từng có, bỏ đi để người dùng mở lại được. */

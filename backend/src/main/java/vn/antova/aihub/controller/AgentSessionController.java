@@ -3,7 +3,10 @@ package vn.antova.aihub.controller;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -44,7 +47,10 @@ public class AgentSessionController {
         this.aiClient = aiClient;
     }
 
-    /** Trả 202 ngay. Gói đang có phiên mở thì trả lại phiên đó, không mở phiên thứ hai. */
+    /**
+     * Trả 202 ngay. Gói đang có phiên mở thì trả lại phiên đó, không mở phiên thứ hai. Phiên mở mà ai-service
+     * không còn lượt chạy thì không làm tiếp được nữa, nên đóng nó rồi mở phiên mới, trừ phiên dùng AI thật.
+     */
     @PostMapping("/bids/{bidId}/agent-sessions")
     public ResponseEntity<DataResponse<AgentSessionResponse>> open(
             @AuthenticationPrincipal Jwt jwt, @PathVariable UUID bidId,
@@ -52,9 +58,13 @@ public class AgentSessionController {
         var user = CurrentUser.from(jwt);
         var prepared = sessionService.prepare(user, bidId, request);
         var run = prepared.start() == null
-                ? aiClient.getAgentRun(prepared.sessionId(), user.companyId(), AgentRunView.class)
-                : start(user, prepared);
-        var session = sessionService.snapshot(user, prepared.sessionId(), run);
+                ? findRun(user, prepared.sessionId())
+                : Optional.of(start(user, prepared));
+        if (run.isEmpty()) {
+            sessionService.replaceLost(user, prepared.sessionId());
+            return open(jwt, bidId, request);
+        }
+        var session = sessionService.snapshot(user, prepared.sessionId(), run.get());
         return ResponseEntity.accepted()
                 .location(URI.create("/api/v1/agent-sessions/" + session.id()))
                 .body(new DataResponse<>(session));
@@ -75,8 +85,9 @@ public class AgentSessionController {
         if (session.aiMode() == null) {
             return new DataResponse<>(session);
         }
-        var run = aiClient.getAgentRun(id, user.companyId(), AgentRunView.class);
-        return new DataResponse<>(sessionService.snapshot(user, id, run));
+        return new DataResponse<>(findRun(user, id)
+                .map(run -> sessionService.snapshot(user, id, run))
+                .orElseGet(() -> sessionService.getLost(user, id)));
     }
 
     /**
@@ -91,7 +102,9 @@ public class AgentSessionController {
         if (sessionService.get(user, id).aiMode() == null) {
             return new DataResponse<>(new AgentEventsView(List.of(), after));
         }
-        return new DataResponse<>(aiClient.getAgentEvents(id, user.companyId(), after, AgentEventsView.class));
+        return new DataResponse<>(unlessLost(
+                () -> aiClient.getAgentEvents(id, user.companyId(), after, AgentEventsView.class))
+                .orElseGet(() -> new AgentEventsView(List.of(), after)));
     }
 
     @PostMapping("/agent-sessions/{id}/replies")
@@ -102,6 +115,42 @@ public class AgentSessionController {
         var run = aiClient.replyAgentRun(id, user.companyId(), request.agent(), reply, AgentRunView.class);
         return ResponseEntity.accepted()
                 .body(new DataResponse<>(sessionService.replied(user, id, request.agent(), run)));
+    }
+
+    /**
+     * Đóng phiên để gói mở được phiên mới, khi phiên không dùng được nữa hoặc người dùng muốn làm lại từ đầu.
+     * Phần đã duyệt được giữ, bản nháp đang chờ duyệt thì bỏ.
+     */
+    @PostMapping("/agent-sessions/{id}/cancellations")
+    public DataResponse<AgentSessionResponse> cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        var user = CurrentUser.from(jwt);
+        var session = sessionService.get(user, id);
+        if (!session.open()) {
+            return new DataResponse<>(session);
+        }
+        var run = findRun(user, id);
+        return new DataResponse<>(run.isPresent()
+                ? sessionService.cancel(user, id, run.get())
+                : sessionService.cancelLost(user, session));
+    }
+
+    /**
+     * Trống khi ai-service báo không còn lượt chạy này, ví dụ nó khởi động lại mà không có database. Không kết
+     * nối được thì vẫn là lỗi, vì khi đó chưa biết lượt chạy còn hay mất.
+     */
+    private static <T> Optional<T> unlessLost(Supplier<T> call) {
+        try {
+            return Optional.of(call.get());
+        } catch (ApiException e) {
+            if (e.status() == HttpStatus.NOT_FOUND) {
+                return Optional.empty();
+            }
+            throw e;
+        }
+    }
+
+    private Optional<AgentRunView> findRun(CurrentUser user, UUID id) {
+        return unlessLost(() -> aiClient.getAgentRun(id, user.companyId(), AgentRunView.class));
     }
 
     /**
@@ -118,7 +167,7 @@ public class AgentSessionController {
             sessionService.discard(user, prepared.sessionId());
             throw e;
         }
-        sessionService.started(user, prepared.sessionId(), run.mode());
+        sessionService.started(user, prepared, run.mode());
         return run;
     }
 }
