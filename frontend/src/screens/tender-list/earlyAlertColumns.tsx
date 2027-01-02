@@ -65,7 +65,7 @@ function Preparations({ items }: { items: EarlyAlert['preparations'] }) {
 
 export const COLUMNS: Column<EarlyAlert>[] = [
   { key: 'name', header: 'Kế hoạch', cell: (a) => <Plan alert={a} /> },
-  { key: 'month', header: 'Dự kiến mời thầu', cell: (a) => monthOf(a.expectedMonth) },
+  { key: 'month', align: 'center', header: 'Dự kiến mời thầu', cell: (a) => monthOf(a.expectedMonth) },
   { key: 'price', header: 'Giá dự kiến', align: 'right', cell: (a) => formatMoney(a.estimatedPrice) },
-  { key: 'prepare', header: 'Nên chuẩn bị', cell: (a) => <Preparations items={a.preparations} /> },
+  { key: 'prepare', align: 'center', header: 'Nên chuẩn bị', cell: (a) => <Preparations items={a.preparations} /> },
 ];

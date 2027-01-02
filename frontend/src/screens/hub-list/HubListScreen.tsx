@@ -1,20 +1,69 @@
+import { fold } from '@/lib/format';
+import { useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { LinkButton } from '@/components/LinkButton';
 import { PageHeader } from '@/components/PageHeader';
-import { Pagination } from '@/components/Pagination';
+import { TabLinks } from '@/components/TabLinks';
 import { Panel } from '@/components/Panel';
-import { hubApi, hubLink } from '@/lib/hubs';
+import { hubApi, hubLink, hubStateOf, type HubSummary } from '@/lib/hubs';
 import { useSession } from '@/lib/session';
 import { useQuery } from '@/lib/useQuery';
 import { HubTable } from './HubTable';
 
+const FILTERS = [
+  { key: '', label: 'Tất cả', icon: 'list' as const },
+  { key: 'running', label: 'Đang chạy', icon: 'clock' as const },
+  { key: 'action', label: 'Cần xử lý', icon: 'alert' as const },
+  { key: 'draft', label: 'Chưa tạo Hub', icon: 'network' as const },
+  { key: 'handed', label: 'Đã bàn giao', icon: 'check' as const },
+] as const;
+
+const inGroup = (key: string) => (hub: HubSummary) => !key || hubStateOf(hub) === key;
+
+function matches(hub: HubSummary, term: string) {
+  return fold(`${hub.bid.tender.name} ${hub.bid.tender.code}`).includes(fold(term.trim()));
+}
+
+function Board({ hubs, admin }: { hubs: readonly HubSummary[]; admin: boolean }) {
+  const [params] = useSearchParams();
+  const [term, setTerm] = useState('');
+  const active = FILTERS.find((f) => f.key === (params.get('status') ?? ''))?.key ?? '';
+  const rows = hubs.filter(inGroup(active)).filter((h) => matches(h, term));
+  return (
+    <Panel
+      tabs={
+        <TabLinks
+          label="Lọc Hub"
+          variant="inset"
+          tabs={FILTERS.map((f) => ({
+            to: f.key ? `/ai-hub?status=${f.key}` : '/ai-hub',
+            icon: f.icon,
+            label: `${f.label} (${hubs.filter(inGroup(f.key)).length})`,
+            active: f.key === active,
+          }))}
+        />
+      }
+    >
+      <div className="grid gap-3">
+        <input
+          type="search"
+          aria-label="Tìm Hub theo tên hoặc mã gói"
+          placeholder="Tìm Hub, mã gói"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          className="rounded-control border-control bg-surface min-h-10 w-full max-w-72 border px-3"
+        />
+        {rows.length === 0 ? <EmptyState title="Không có Hub phù hợp" /> : <HubTable rows={rows} admin={admin} />}
+      </div>
+    </Panel>
+  );
+}
+
 function Content({ admin }: { admin: boolean }) {
-  const [params, setParams] = useSearchParams();
-  const page = Math.max(1, Number(params.get('page')) || 1);
-  const { data, error, reload } = useQuery(`hubs:${page}`, (signal) => hubApi.list(page, signal));
+  const { data, error, reload } = useQuery('hubs', (signal) => hubApi.list(1, signal, 100));
 
   if (error && !data) return <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>;
   if (!data) {
@@ -35,15 +84,9 @@ function Content({ admin }: { admin: boolean }) {
       </Panel>
     );
   }
-  return (
-    <Panel>
-      <HubTable rows={data.data} admin={admin} />
-      <Pagination page={page} totalPages={data.meta.totalPages} onChange={(p) => setParams({ page: String(p) })} />
-    </Panel>
-  );
+  return <Board hubs={data.data} admin={admin} />;
 }
 
-/** Link cũ dạng ?bid= chuyển sang trang của gói, giữ nguyên các tham số còn lại. */
 function oldLink(params: URLSearchParams) {
   const bidId = params.get('bid');
   if (!bidId) return null;

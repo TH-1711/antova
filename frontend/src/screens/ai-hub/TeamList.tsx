@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { ActionLink } from '@/components/ActionLink';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { ConfirmButton } from '@/components/ConfirmButton';
@@ -31,14 +31,12 @@ function Row({ bidId, member, admin, onChanged }: Omit<Props, 'members'> & { mem
         {error && <Alert>{error}</Alert>}
       </div>
       {!inTeam && <Tag>Đã ra khỏi đội</Tag>}
-      <Link
-        to={hubLink(bidId, { tab: 'team', dept: agent.departmentId })}
-        className="text-primary inline-flex min-h-11 items-center font-semibold hover:underline"
-      >
+      <ActionLink to={hubLink(bidId, { tab: 'team', dept: agent.departmentId })} icon="pen">
         {agent.editable ? 'Sửa' : 'Xem'} cấu hình
-      </Link>
+      </ActionLink>
       {admin && inTeam && (
         <ConfirmButton
+          danger={false}
           label={`Cho phòng ${agent.departmentName} ra khỏi đội`}
           question="Phòng này sẽ không nhận được task mới của gói. Task cũ vẫn giữ."
           busy={pending}

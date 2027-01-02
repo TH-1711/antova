@@ -24,8 +24,8 @@ export function GoNoGoButtons({ tender, bid, onChanged }: Props) {
     onChanged();
   };
   return (
-    <div className="grid justify-items-start gap-2">
-      <div className="flex flex-wrap items-start gap-2">
+    <div className="grid justify-items-center gap-2">
+      <div className="flex flex-wrap items-start gap-2 md:flex-nowrap">
         <Button
           variant="success"
           lift

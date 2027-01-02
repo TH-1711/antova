@@ -47,20 +47,19 @@ function NoTenders({ view, isFiltered, onClear }: EmptyProps) {
 type DiscoveryProps = ReturnType<typeof useTenderFilters> & {
   market: ReturnType<typeof useMarket>;
   onChanged: () => void;
+  tasteTo: string;
 };
 
 /** Gói hợp khẩu vị hoặc gói bị loại, có lọc và phân trang. */
-export function DiscoveryView({ filters, update, clear, market, onChanged }: DiscoveryProps) {
+export function DiscoveryView({ filters, update, clear, market, onChanged, tasteTo }: DiscoveryProps) {
   const { q, category, view } = filters;
   const { data, error, loading, reload } = market;
   return (
     <Panel>
-      <TenderFilters filters={filters} onChange={update} />
+      <TenderFilters filters={filters} onChange={update} tasteTo={tasteTo} />
       {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
       {!data && !error && <Loading />}
-      {data && data.rows.length === 0 && (
-        <NoTenders view={view} isFiltered={Boolean(q || category)} onClear={clear} />
-      )}
+      {data && data.rows.length === 0 && <NoTenders view={view} isFiltered={Boolean(q || category)} onClear={clear} />}
       {data && data.rows.length > 0 && (
         <div aria-busy={loading} className="aria-busy:opacity-60">
           <OpportunityTable rows={data.rows} view={view} onChanged={onChanged} />
@@ -87,7 +86,10 @@ export function DecisionView({ onChanged }: { onChanged: () => void }) {
       {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
       {!data && !error && <Loading />}
       {data && data.length === 0 && (
-        <EmptyState title="Không có gói nào chờ quyết định" description="Bấm ngôi sao ở một gói để đưa vào danh sách này." />
+        <EmptyState
+          title="Không có gói nào chờ quyết định"
+          description="Bấm ngôi sao ở một gói để đưa vào danh sách này."
+        />
       )}
       {data && data.length > 0 && <OpportunityTable rows={data} onChanged={changed} />}
     </Panel>

@@ -108,9 +108,13 @@ async function send(path: string, { method = 'GET', body, signal }: Options, tok
 /** Máy chủ hỏng có thể trả nội dung không phải JSON, khi đó dùng lời báo chung. */
 async function toApiError(response: Response): Promise<ApiError> {
   const { error } = (await response.json().catch(() => ({}))) as ErrorBody;
+  const fallback =
+    response.status === 413
+      ? 'File quá lớn so với giới hạn của máy chủ. Chọn file nhỏ hơn.'
+      : 'Máy chủ chưa phản hồi được. Vui lòng thử lại.';
   return new ApiError(
     error?.code ?? 'unknown',
-    error?.message ?? 'Máy chủ chưa phản hồi được. Vui lòng thử lại.',
+    error?.message ?? fallback,
     Object.fromEntries((error?.details ?? []).map((d) => [d.field, d.message])),
   );
 }
@@ -122,6 +126,10 @@ async function respond(path: string, options: Options): Promise<Response> {
   if (response.ok) return response;
 
   const error = await toApiError(response);
+  // Đọc mà máy chủ bảo yêu cầu sai thì hầu như là mã trên đường dẫn sai.
+  if (response.status === 400 && error.code === 'bad_request' && (options.method ?? 'GET') === 'GET') {
+    error.message = 'Không tìm thấy nội dung này. Kiểm tra lại đường dẫn.';
+  }
   if (response.status === 401 && token) signOut();
   throw error;
 }
@@ -139,8 +147,7 @@ export const requestBlob = (path: string) => respond(path, {}).then((r) => r.blo
 type Data<T> = { data: T };
 
 /** Như request, nhưng bỏ vỏ {"data": ...}. */
-export const requestData = <T>(path: string, options?: Options) =>
-  request<Data<T>>(path, options).then((r) => r.data);
+export const requestData = <T>(path: string, options?: Options) => request<Data<T>>(path, options).then((r) => r.data);
 
 export const api = {
   login: (body: { email: string; password: string }) =>
@@ -153,16 +160,13 @@ export const api = {
     signal: AbortSignal,
   ) =>
     request<Page<Tender>>(
-      '/tenders?' +
-        new URLSearchParams({ q, category, page: String(page), perPage: String(perPage) }).toString(),
+      '/tenders?' + new URLSearchParams({ q, category, page: String(page), perPage: String(perPage) }).toString(),
       { signal },
     ),
   tender: (id: string, signal: AbortSignal) =>
     request<Data<Tender>>(`/tenders/${encodeURIComponent(id)}`, { signal }).then((r) => r.data),
   extractions: (tenderId: string, signal: AbortSignal) =>
-    request<Data<Extraction[]>>(`/tenders/${encodeURIComponent(tenderId)}/extractions`, { signal }).then(
-      (r) => r.data,
-    ),
+    request<Data<Extraction[]>>(`/tenders/${encodeURIComponent(tenderId)}/extractions`, { signal }).then((r) => r.data),
   requestExtraction: (tenderId: string) =>
     request<Data<Extraction>>(`/tenders/${encodeURIComponent(tenderId)}/extractions`, {
       method: 'POST',

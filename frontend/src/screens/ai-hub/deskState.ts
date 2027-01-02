@@ -34,5 +34,10 @@ export const todos = (tasks: readonly Task[]): Todo[] =>
 export const isWorking = (tasks: readonly Task[], agents: readonly Agent[]) =>
   tasks.some(
     (t) =>
-      t.status === 'RUNNING' || (t.status === 'QUEUED' && agents.some((a) => a.departmentId === t.departmentId && a.enabled)),
+      t.status === 'RUNNING' ||
+      (t.status === 'QUEUED' && agents.some((a) => a.departmentId === t.departmentId && a.enabled)),
   );
+
+/** Task đang đợi người: duyệt gửi, trả lời, duyệt kết quả, hoặc gỡ chỗ kẹt. */
+export const waitingOn = <T extends { status: string }>(tasks: readonly T[]) =>
+  tasks.filter((t) => ['PROPOSED', 'NEEDS_ANSWER', 'REVIEW', 'BLOCKED', 'FAILED'].includes(t.status));

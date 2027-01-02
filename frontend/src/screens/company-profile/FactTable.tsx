@@ -9,7 +9,6 @@ import { formatDate, isPastDay } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
 import { formatValue } from './formatValue';
 
-
 function Status({ fact }: { fact: Fact }) {
   return (
     <div className="flex flex-wrap gap-1">
@@ -51,8 +50,13 @@ const COLUMNS: Column<Fact>[] = [
   },
   { key: 'value', header: 'Giá trị', align: 'right', cell: (f) => formatValue(f.value, f.unit) },
   { key: 'evidence', header: 'Minh chứng', cell: (f) => <EvidenceList fact={f} /> },
-  { key: 'expires', header: 'Hiệu lực đến', cell: (f) => (f.expiresOn ? formatDate(f.expiresOn) : 'Không có hạn') },
-  { key: 'status', header: 'Trạng thái', cell: (f) => <Status fact={f} /> },
+  {
+    key: 'expires',
+    align: 'center',
+    header: 'Hiệu lực đến',
+    cell: (f) => (f.expiresOn ? formatDate(f.expiresOn) : 'Không có hạn'),
+  },
+  { key: 'status', align: 'center', header: 'Trạng thái', cell: (f) => <Status fact={f} /> },
 ];
 
 type Props = { rows: Fact[]; onEdit: (row: Fact) => void; onChanged: () => void };
@@ -66,11 +70,16 @@ export function FactTable({ rows, onEdit, onChanged }: Props) {
 
   const actions: Column<Fact> = {
     key: 'actions',
+    align: 'center',
     header: 'Thao tác',
     cell: (f) => (
       <div className="flex flex-wrap items-start gap-2">
         {!f.confirmed && (
-          <Button aria-label={`Xác nhận chỉ số ${f.name}`} disabled={pending} onClick={() => void act(() => factApi.confirm(f.id))}>
+          <Button
+            aria-label={`Xác nhận chỉ số ${f.name}`}
+            disabled={pending}
+            onClick={() => void act(() => factApi.confirm(f.id))}
+          >
             Xác nhận
           </Button>
         )}

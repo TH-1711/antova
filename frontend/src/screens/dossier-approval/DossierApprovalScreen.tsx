@@ -1,9 +1,6 @@
 import { useParams } from 'react-router';
 import { Alert } from '@/components/Alert';
-import { BackLink } from '@/components/BackLink';
 import { Button } from '@/components/Button';
-import { PageHeader } from '@/components/PageHeader';
-import { TenderBrief } from '@/components/TenderBrief';
 import { bidApi, type Bid } from '@/lib/bids';
 import { useQuery } from '@/lib/useQuery';
 import { AttachmentsPanel } from './AttachmentsPanel';
@@ -23,13 +20,6 @@ function Approval({ bidId }: { bidId: string }) {
 
   return (
     <>
-      {bid && <BackLink to={`/tenders/${bid.tender.id}/dossier`}>Bảng hồ sơ</BackLink>}
-      <div>
-        <PageHeader title="Duyệt hồ sơ" code={bid?.tender.code} />
-        {bid && (
-          <TenderBrief name={bid.tender.name} investor={bid.tender.investor} price={bid.tender.estimatedPrice} />
-        )}
-      </div>
       {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
       {!bid && !error && (
         <p role="status" className="text-muted py-12 text-center">

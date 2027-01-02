@@ -1,3 +1,4 @@
+import { ActionLink } from '@/components/ActionLink';
 import { Link } from 'react-router';
 import { DataTable, type Column } from '@/components/DataTable';
 import { DeadlineTag } from '@/components/DeadlineTag';
@@ -18,18 +19,18 @@ function Assessment({ id, run }: { id: string; run?: Extraction }) {
   if (run?.status === 'FAILED') return <Tag tone="danger">Đánh giá lỗi</Tag>;
   if (!run) {
     return (
-      <Link to={to} className="text-muted hover:text-primary hover:underline">
-        Chưa đánh giá
-      </Link>
+      <ActionLink to={to} icon="check" tip="Gói chưa được AI đánh giá">
+        Đánh giá
+      </ActionLink>
     );
   }
   const fatal = run.requirements.filter((r) => r.severity === 'Gây loại').length;
   const unread = run.requirements.filter((r) => !r.confirmed).length;
   return (
     <div>
-      <Link to={to} className="text-primary font-semibold hover:underline">
-        {run.requirements.length} tiêu chí đã trích
-      </Link>
+      <ActionLink to={to} icon="list">
+        {run.requirements.length} tiêu chí
+      </ActionLink>
       {fatal > 0 && <p className="text-danger text-xs">{fatal} điều kiện có nguy cơ bị loại</p>}
       {unread > 0 && <p className="text-warning text-xs">{unread} chờ xác nhận</p>}
     </div>
@@ -39,9 +40,9 @@ function Assessment({ id, run }: { id: string; run?: Extraction }) {
 function Decision({ row: { tender, bid }, onChanged }: { row: Opportunity; onChanged: () => void }) {
   if (!bid || bid.status === 'SAVED') return <GoNoGoButtons tender={tender} bid={bid} onChanged={onChanged} />;
   return (
-    <Link to={`/bids/${bid.id}`} className="text-primary font-semibold hover:underline">
+    <ActionLink to={`/bids/${bid.id}`} icon="open">
       {bid.status === 'PREPARING' ? 'Đang tham gia' : BID_STATUS[bid.status].label}
-    </Link>
+    </ActionLink>
   );
 }
 
@@ -50,20 +51,21 @@ const COLUMNS: Column<Opportunity>[] = [
     key: 'name',
     header: 'Gói thầu',
     cell: ({ tender: t }) => (
-      <>
-        <Link to={`/tenders/${t.id}`} className="hover:text-primary font-semibold hover:underline">
+      <div className="max-w-full md:max-w-52">
+        <Link to={`/tenders/${t.id}`} className="hover:text-primary block truncate font-semibold hover:underline">
           {t.name}
         </Link>
-        <span className="text-muted block text-xs">
+        <span className="text-muted block truncate text-xs">
           {t.code} · {t.investor} · {t.province}
         </span>
         <PreferenceNote preference={t.preference} />
-      </>
+      </div>
     ),
   },
   { key: 'price', header: 'Giá trị', align: 'right', cell: ({ tender }) => formatMoney(tender.estimatedPrice) },
   {
     key: 'closing',
+    align: 'center',
     header: 'Hạn đóng',
     cell: ({ tender }) => (
       <>
@@ -72,11 +74,17 @@ const COLUMNS: Column<Opportunity>[] = [
       </>
     ),
   },
-  { key: 'assessment', header: 'Đánh giá AI', cell: (o) => <Assessment id={o.tender.id} run={o.run} /> },
+  {
+    key: 'assessment',
+    align: 'center',
+    header: 'Đánh giá AI',
+    cell: (o) => <Assessment id={o.tender.id} run={o.run} />,
+  },
 ];
 
 const interest = (onChanged: () => void): Column<Opportunity> => ({
   key: 'interest',
+  align: 'center',
   header: 'Quan tâm',
   cell: ({ tender, bid }) => (
     <InterestToggle tenderId={tender.id} tenderName={tender.name} bid={bid} onChanged={onChanged} />
@@ -85,6 +93,7 @@ const interest = (onChanged: () => void): Column<Opportunity> => ({
 
 const decision = (onChanged: () => void): Column<Opportunity> => ({
   key: 'decision',
+  align: 'center',
   header: 'Quyết định',
   cell: (o) => <Decision row={o} onChanged={onChanged} />,
 });
@@ -92,7 +101,7 @@ const decision = (onChanged: () => void): Column<Opportunity> => ({
 const score: Column<Opportunity> = {
   key: 'score',
   header: 'Điểm mẫu',
-  align: 'right',
+  align: 'count',
   cell: ({ tender }) => tender.score ?? 'Chưa chấm',
 };
 

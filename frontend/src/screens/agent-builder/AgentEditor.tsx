@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useUnsavedWarning } from '@/lib/useUnsavedWarning';
 import { AgentFields } from '@/components/agent-form/AgentFields';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
@@ -9,11 +11,19 @@ type Props = { agent: Agent; owners: Option[]; onSaved: () => void };
 
 export function AgentEditor({ agent, owners, onSaved }: Props) {
   const form = useAgentForm(agent, onSaved);
+  const { markDirty, markSaved } = useUnsavedWarning('Cấu hình agent chưa lưu sẽ mất. Rời trang?');
+  useEffect(() => {
+    if (form.saved) markSaved();
+  }, [form.saved, markSaved]);
+  const set: typeof form.set = (...patch) => {
+    markDirty();
+    form.set(...patch);
+  };
   return (
     <form onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4">
       {!agent.editable && <p className="text-muted">Bạn chỉ xem được cấu hình của phòng này.</p>}
       <AgentFields
-        form={form}
+        form={{ ...form, set }}
         owners={owners}
         ownerLabel="Người phụ trách (được duyệt và nhận mail)"
         disabled={!agent.editable}

@@ -27,14 +27,21 @@ export function NewTaskForm({ bidId, agents, onCreated, onClose }: Props) {
     });
     onCreated(task);
   });
-  const options = agents.filter((a) => a.departmentActive).map((a) => ({ value: a.departmentId, label: a.departmentName }));
+  const options = agents
+    .filter((a) => a.departmentActive)
+    .map((a) => ({ value: a.departmentId, label: a.departmentName }));
 
   return (
     <Panel title="Giao task mới">
       <form onSubmit={(e) => void onSubmit(e)} className="grid gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField label="Phòng nhận" name="departmentId" options={options} />
-          <TextField label="Hạn" name="deadline" type="date" />
+          <TextField
+            label="Hạn"
+            name="deadline"
+            type="date"
+            min={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' })}
+          />
         </div>
         <TextField label="Tên task" name="title" required maxLength={200} error={fields.title} />
         <TextAreaField label="Việc cần làm" name="detail" required maxLength={4000} error={fields.detail} />

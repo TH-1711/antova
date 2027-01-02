@@ -18,6 +18,9 @@ const decimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const formatSize = (bytes: number) =>
   bytes < 1024 * 1024 ? `${decimal.format(bytes / 1024)} KB` : `${decimal.format(bytes / 1024 / 1024)} MB`;
 
+/** Khung chỉ số mở ở dưới bảng, cuộn tới để người bấm thấy ngay. */
+const intoView = (node: HTMLDivElement | null) => node?.scrollIntoView({ block: 'nearest' });
+
 export function FilesPanel() {
   const { data, error, reload } = useQuery('files', fileApi.list);
   // Đổi key để xóa ô chọn file sau khi tải lên xong.
@@ -48,7 +51,11 @@ export function FilesPanel() {
           <FileTable rows={data} extracting={extraction.pending} onExtract={extraction.start} onRemoved={reload} />
         )}
       </Panel>
-      {data && <ExtractionPanel extraction={extraction} files={data} />}
+      {data?.some((f) => f.id === extraction.file?.id) && (
+        <div key={extraction.run} ref={intoView}>
+          <ExtractionPanel extraction={extraction} files={data} />
+        </div>
+      )}
     </>
   );
 }
@@ -70,9 +77,10 @@ function FileTable({ rows, extracting, onExtract, onRemoved }: TableProps) {
   const columns: Column<CapabilityFile>[] = [
     { key: 'name', header: 'Tên file', cell: (f) => <span className="font-semibold wrap-anywhere">{f.fileName}</span> },
     { key: 'size', header: 'Dung lượng', align: 'right', cell: (f) => formatSize(f.sizeBytes) },
-    { key: 'uploaded', header: 'Tải lên lúc', align: 'right', cell: (f) => formatDateTime(f.uploadedAt) },
+    { key: 'uploaded', header: 'Tải lên lúc', align: 'center', cell: (f) => formatDateTime(f.uploadedAt) },
     {
       key: 'actions',
+      align: 'center',
       header: 'Thao tác',
       cell: (f) => (
         <div className="flex flex-wrap items-start gap-2">

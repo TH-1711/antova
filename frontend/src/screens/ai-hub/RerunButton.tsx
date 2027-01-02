@@ -20,6 +20,7 @@ export function RerunButton({ task, pending, onRerun }: Props) {
   if (!redoable) return null;
   return (
     <ConfirmButton
+      danger={false}
       label={`Chạy lại agent cho task ${task.title}`}
       question="Chạy lại tốn một lượt AI. Bản đã duyệt vẫn nằm trong hồ sơ tới khi bản mới được duyệt."
       busy={pending}

@@ -1,12 +1,10 @@
+import { ActionLink } from '@/components/ActionLink';
 import { Link } from 'react-router';
 import { DataTable, type Column } from '@/components/DataTable';
 import { Tag } from '@/components/Tag';
-import { BID_STATUS } from '@/lib/bids';
 import { formatDateTime } from '@/lib/format';
-import { hubLink, stuckOf, type HubSummary } from '@/lib/hubs';
+import { HUB_STATE, hubLink, hubStateOf, stuckOf, type HubSummary } from '@/lib/hubs';
 import { TASK_STATES, type TaskStatus } from '@/lib/tasks';
-
-const ACTION = 'text-primary inline-flex min-h-11 items-center font-semibold whitespace-nowrap hover:underline';
 
 /** Những trạng thái đáng nhìn ở danh sách. Lỗi và Đang kẹt gộp vào cột Chỗ kẹt. */
 const SHOWN: TaskStatus[] = ['NEEDS_ANSWER', 'REVIEW', 'PROPOSED', 'RUNNING', 'QUEUED', 'DONE'];
@@ -48,33 +46,43 @@ function columns(admin: boolean): Column<HubSummary>[] {
     },
     {
       key: 'status',
+      align: 'center',
       header: 'Trạng thái',
-      cell: ({ bid }) => <Tag tone={BID_STATUS[bid.status].tone}>{BID_STATUS[bid.status].label}</Tag>,
+      cell: (row) => <Tag tone={HUB_STATE[hubStateOf(row)].tone}>{HUB_STATE[hubStateOf(row)].label}</Tag>,
     },
-    { key: 'team', header: 'Đội', cell: (row) => (row.created ? `${row.agents} agent` : 'Chưa tạo Hub') },
-    { key: 'tasks', header: 'Task', cell: (row) => <Tasks row={row} /> },
+    {
+      key: 'team',
+      align: 'center',
+      header: 'Đội',
+      cell: (row) => (row.created ? `${row.agents} agent` : 'Chưa tạo Hub'),
+    },
+    { key: 'tasks', align: 'center', header: 'Task', cell: (row) => <Tasks row={row} /> },
     {
       key: 'stuck',
+      align: 'center',
       header: 'Chỗ kẹt',
       cell: (row) => (stuckOf(row) > 0 ? <Tag tone="danger">{stuckOf(row)} task</Tag> : '—'),
     },
     {
       key: 'open',
+      align: 'center',
       header: 'Thao tác',
       cell: ({ bid, created }) =>
         admin && !created && bid.status === 'PREPARING' ? (
-          <Link to={`/ai-hub/new?bid=${bid.id}`} aria-label={`Tạo Hub: ${bid.tender.name}`} className={ACTION}>
+          <ActionLink to={`/ai-hub/new?bid=${bid.id}`} icon="network" label={`Tạo Hub: ${bid.tender.name}`}>
             Tạo Hub
-          </Link>
+          </ActionLink>
         ) : (
-          <Link to={hubLink(bid.id)} aria-label={`Mở Hub: ${bid.tender.name}`} className={ACTION}>
+          <ActionLink to={hubLink(bid.id)} icon="open" label={`Mở Hub: ${bid.tender.name}`}>
             Mở Hub
-          </Link>
+          </ActionLink>
         ),
     },
   ];
 }
 
 export function HubTable({ rows, admin }: { rows: readonly HubSummary[]; admin: boolean }) {
-  return <DataTable caption="Hub của các gói đang tham gia" columns={columns(admin)} rows={rows} rowKey={(r) => r.bid.id} />;
+  return (
+    <DataTable caption="Hub của các gói đang tham gia" columns={columns(admin)} rows={rows} rowKey={(r) => r.bid.id} />
+  );
 }

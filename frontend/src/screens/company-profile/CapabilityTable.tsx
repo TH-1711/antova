@@ -35,18 +35,28 @@ export function CapabilityTable({ kind, rows, onEdit, onRemoved }: Props) {
     { key: 'name', header: kind.nameLabel, cell: (c) => <span className="font-semibold">{c.name}</span> },
     { key: 'detail', header: 'Mô tả', cell: (c) => c.detail || 'Chưa có mô tả' },
     ...(kind.amountLabel
-      ? [{
-          key: 'amount',
-          header: kind.amountLabel,
-          align: 'right' as const,
-          cell: (c: Capability) => (c.amount === null ? 'Chưa nhập' : formatMoney(c.amount)),
-        }]
+      ? [
+          {
+            key: 'amount',
+            header: kind.amountLabel,
+            align: 'right' as const,
+            cell: (c: Capability) => (c.amount === null ? 'Chưa nhập' : formatMoney(c.amount)),
+          },
+        ]
       : []),
     ...(kind.expiresLabel
-      ? [{ key: 'expires', header: kind.expiresLabel, cell: (c: Capability) => <Expiry day={c.expiresOn} /> }]
+      ? [
+          {
+            key: 'expires',
+            align: 'center' as const,
+            header: kind.expiresLabel,
+            cell: (c: Capability) => <Expiry day={c.expiresOn} />,
+          },
+        ]
       : []),
     {
       key: 'actions',
+      align: 'center' as const,
       header: 'Thao tác',
       cell: (c) => (
         <div className="flex flex-wrap items-start gap-2">

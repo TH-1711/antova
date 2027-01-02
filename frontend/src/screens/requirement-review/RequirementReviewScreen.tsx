@@ -28,8 +28,7 @@ function Review({ tenderId }: { tenderId: string }) {
 
   return (
     <>
-      <BackLink to={back}>Chi tiết gói thầu</BackLink>
-      <ReviewHeader tender={tender} requirements={requirements} />
+      <ReviewHeader requirements={requirements} />
       {error && (
         <Alert
           action={

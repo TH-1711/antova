@@ -1,4 +1,5 @@
 import { Alert } from '@/components/Alert';
+import { SelectField } from '@/components/SelectField';
 import { dossierItemApi } from '@/lib/dossierItems';
 import { taskApi, type Task } from '@/lib/tasks';
 import { useAction } from '@/lib/useAction';
@@ -21,23 +22,17 @@ export function ItemPicker({ task, onChanged }: { task: Task; onChanged: () => v
 
   return (
     <div className="grid gap-1.5">
-      <label className="grid gap-1.5 text-sm font-semibold">
-        Mục hồ sơ của task
-        <select
-          className="border-line rounded-control bg-surface min-h-11 border px-3 font-normal"
-          value={task.noDossier ? 'none' : (task.dossierItemId ?? '')}
-          disabled={pending}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <option value="">Chưa chọn</option>
-          {choices.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.position}. {i.name}
-            </option>
-          ))}
-          <option value="none">Không đưa vào hồ sơ</option>
-        </select>
-      </label>
+      <SelectField
+        label="Mục hồ sơ của task"
+        value={task.noDossier ? 'none' : (task.dossierItemId ?? '')}
+        disabled={pending}
+        onChange={(e) => choose(e.target.value)}
+        options={[
+          { value: '', label: 'Chưa chọn' },
+          ...choices.map((i) => ({ value: i.id, label: `${i.position}. ${i.name}` })),
+          { value: 'none', label: 'Không đưa vào hồ sơ' },
+        ]}
+      />
       {error && <Alert>{error}</Alert>}
     </div>
   );

@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { ActionLink } from '@/components/ActionLink';
 import { Panel } from '@/components/Panel';
 import { Tag } from '@/components/Tag';
 import type { Agent } from '@/lib/agentApi';
@@ -19,12 +19,7 @@ export function TodoPanel({ todos, agents, linkTo }: Props) {
               <Tag tone={TASK_STATES[task.status].tone} icon={TASK_STATES[task.status].icon}>
                 {nameOf(task.departmentId)}
               </Tag>
-              <Link
-                to={linkTo(task.departmentId, task.id)}
-                className="text-primary inline-flex min-h-10 items-center font-semibold hover:underline"
-              >
-                {action}
-              </Link>
+              <ActionLink to={linkTo(task.departmentId, task.id)}>{action}</ActionLink>
             </div>
             <p className="wrap-break-word">{task.title}</p>
           </li>

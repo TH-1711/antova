@@ -1,29 +1,27 @@
 import type { ReactNode } from 'react';
+import { useBid } from './bidOutlet';
 import { Link } from 'react-router';
-import { Alert } from '@/components/Alert';
 import { Panel } from '@/components/Panel';
 import { RouteSteps, type RouteStep } from '@/components/RouteSteps';
-import { TabLinks } from '@/components/TabLinks';
 import { Tag } from '@/components/Tag';
-import { aiHubApi } from '@/lib/aiHub';
-import type { Bid } from '@/lib/bids';
 import { daysLeft, formatDateTime } from '@/lib/format';
-import { useRuns } from '@/lib/useRuns';
 import { HubActivity } from '@/components/HubActivity';
 import { TaskTodo } from '@/components/TaskTodo';
 import { AGENT_STATES, tasksOf, type Task } from '@/lib/agents';
 import { DossierProgress } from '@/components/DossierProgress';
 import { stageOf, type Execution } from '@/lib/bidStage';
-import { hubApi, hubLink, stuckOf } from '@/lib/hubs';
-import { useQuery } from '@/lib/useQuery';
-import { LossReasons } from './LossReasons';
+import { hubLink, stuckOf } from '@/lib/hubs';
 
 const STEPS = [
   { title: 'Chuẩn bị', icon: 'list', stages: ['Chuẩn bị'] },
   { title: 'Soạn hồ sơ', icon: 'pen', stages: ['Soạn hồ sơ'] },
   { title: 'Phê duyệt', icon: 'clipboard', stages: ['Chờ phê duyệt'] },
   { title: 'Nộp hồ sơ', icon: 'upload', stages: ['Chờ nộp'] },
-  { title: 'Kết quả', icon: 'award', stages: ['Chờ kết quả', 'Trúng thầu', 'Trượt thầu'] },
+  {
+    title: 'Kết quả',
+    icon: 'award',
+    stages: ['Chờ kết quả', 'Trúng thầu', 'Trượt thầu'],
+  },
 ] as const;
 
 function stepsOf(row: Execution): RouteStep[] {
@@ -59,7 +57,7 @@ function Stats({ row }: { row: Execution }) {
       <Stat label="Hạn đóng thầu" value={status === 'PREPARING' ? daysLeft(tender.closingAt) : 'Đã nộp'}>
         {formatDateTime(tender.closingAt)}
       </Stat>
-      <Stat label="Blocker" value={<span className={blockers > 0 ? 'text-danger' : ''}>{blockers}</span>}>
+      <Stat label="Việc đang kẹt" value={<span className={blockers > 0 ? 'text-danger' : ''}>{blockers}</span>}>
         {blockers > 0 ? 'Task lỗi hoặc đang kẹt ở AI Hub' : 'Không có task nào bị kẹt'}
       </Stat>
     </div>
@@ -84,33 +82,15 @@ function Agents({ bidId, tasks }: { bidId: string; tasks: Task[] }) {
   );
 }
 
-const tabsOf = (bid: Bid) => [
-  { to: `/bids/${bid.id}`, label: 'Tổng quan', active: true },
-  { to: hubLink(bid.id, { tab: 'docs' }), label: 'Bộ hồ sơ', active: false },
-  { to: hubLink(bid.id), label: 'AI Hub', active: false },
-  { to: `/risk-radar?bid=${bid.id}`, label: 'Rủi ro', active: false },
-  { to: `/tenders/${bid.tender.id}/dossier`, label: 'Kiểm tra hồ sơ', active: false },
-  { to: `/dossiers/${bid.id}/approval`, label: 'Duyệt hồ sơ', active: false },
-];
-
-type Props = { bid: Bid; header: (row: Execution) => ReactNode };
-
-export function WorkspaceBody({ bid, header }: Props) {
-  const hub = useRuns(bid.id, (signal) => aiHubApi.drafts(bid.id, signal));
-  const stuck = useQuery(`stuck:${bid.id}`, async (signal) => {
-    const page = await hubApi.list(1, signal, 100);
-    return page.data.find((h) => h.bid.id === bid.id)?.stuck ?? 0;
-  });
-  if (!hub.loaded) return hub.error ? <Alert>{hub.error}</Alert> : <p role="status">Đang tải hồ sơ…</p>;
-  const row = { bid, drafts: hub.runs, stuck: stuck.data ?? 0 };
-  const tasks = tasksOf(hub.runs);
+/** Tab Tổng quan: số liệu, vòng đời gói và việc cần xử lý. */
+export function OverviewTab() {
+  const { row } = useBid();
+  const { bid } = row;
+  const tasks = tasksOf(row.drafts);
   return (
     <>
-      {header(row)}
       <Stats row={row} />
       <RouteSteps label="Vòng đời gói thầu" steps={stepsOf(row)} />
-      <TabLinks label="Phần của gói thầu" tabs={tabsOf(bid)} />
-      {bid.status === 'LOST' && <LossReasons bid={bid} />}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid gap-4">
           <TaskTodo bidId={bid.id} tasks={tasks} />

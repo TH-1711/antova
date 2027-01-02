@@ -27,7 +27,7 @@ function stateOf(at: number, current: number): keyof typeof STYLES {
 function Meter({ stage }: { stage: DossierStage }) {
   const current = STAGES.findIndex((s) => s.id === stage);
   return (
-    <div className="grid w-40 max-w-full gap-1">
+    <div className="grid w-32 max-w-full gap-1">
       <div aria-hidden="true" className="grid h-5 grid-cols-7 items-center gap-1">
         {STAGES.map(({ id }, at) => (
           <span key={id} className={`border-2 ${STYLES[stateOf(at, current)]}`} />

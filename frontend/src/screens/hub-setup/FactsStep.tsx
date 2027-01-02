@@ -52,6 +52,7 @@ function FactsForm({ bidId, facts, capabilities }: FormProps) {
         <p className="text-muted">{draft.items().length} mục sẽ chốt</p>
         {draft.items().length === 0 ? (
           <ConfirmButton
+            danger={false}
             label="Chốt bảng trống"
             question="Agent sẽ không nhận số liệu nào của công ty."
             busy={pending}

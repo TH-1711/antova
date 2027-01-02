@@ -1,4 +1,6 @@
-import { useId } from 'react';
+import { rejectReason } from '@/lib/textFile';
+import { useId, useState } from 'react';
+import { Alert } from './Alert';
 import { IconBadge } from '@/components/IconBadge';
 
 type Props = {
@@ -11,6 +13,13 @@ type Props = {
 /** Vùng chọn file viền đứt. Ô file trong suốt phủ cả vùng, nên bấm, kéo thả và bàn phím đều dùng được. */
 export function FilePicker({ onPick, picked, multiple = false }: Props) {
   const id = useId();
+  const [rejected, setRejected] = useState('');
+  async function accept(files: File[]) {
+    const reasons = await Promise.all(files.map(rejectReason));
+    setRejected(reasons.filter(Boolean).join(' '));
+    const good = files.filter((_, i) => !reasons[i]);
+    if (good.length > 0) onPick(good);
+  }
   return (
     <div className="grid grid-cols-1 gap-1.5">
       <div className="rounded-control border-control hover:border-primary hover:bg-wash has-focus-visible:outline-primary relative grid min-h-32 place-content-center justify-items-center gap-1 border-2 border-dashed p-4 text-center has-focus-visible:outline-3 has-focus-visible:outline-offset-2">
@@ -38,10 +47,11 @@ export function FilePicker({ onPick, picked, multiple = false }: Props) {
             const files = Array.from(e.target.files ?? []);
             // Xóa lựa chọn, để chọn lại đúng file vừa bỏ vẫn được.
             if (multiple) e.target.value = '';
-            if (files.length > 0) onPick(files);
+            if (files.length > 0) void accept(files);
           }}
         />
       </div>
+      {rejected && <Alert>{rejected}</Alert>}
       {!multiple && (
         <p id={`${id}-note`} className="text-muted text-sm">
           Chưa đọc được PDF. Xuất PDF ra .txt trước, ví dụ bằng pdftotext.

@@ -1,6 +1,8 @@
+import { fold } from '@/lib/format';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alert } from '@/components/Alert';
+import { AlertBanner } from '@/components/AlertBanner';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { LinkButton } from '@/components/LinkButton';
@@ -11,13 +13,14 @@ import { TabLinks } from '@/components/TabLinks';
 import { aiHubApi } from '@/lib/aiHub';
 import { BID_STATUS } from '@/lib/bids';
 import { awaitingDecision, companyBids } from '@/lib/opportunities';
+import { loadInbox } from '@/lib/inbox';
 import { useQuery } from '@/lib/useQuery';
 import { riskApi } from '@/lib/risks';
 import { DeadlineReminders } from './DeadlineReminders';
 import { InterestList } from './InterestList';
 import { PortfolioTable } from './PortfolioTable';
 import type { Execution } from '@/lib/bidStage';
-import { hubApi, stuckOf } from '@/lib/hubs';
+import { hubApi } from '@/lib/hubs';
 
 const RANKS = { SAVED: 0, PREPARING: 0, SUBMITTED: 1, WON: 2, LOST: 2 };
 
@@ -33,42 +36,63 @@ async function loadPortfolio(signal: AbortSignal): Promise<Execution[]> {
   );
 }
 
-function Stats({ rows }: { rows: Execution[] }) {
-  const items = [
-    { label: 'Đang thực hiện', value: rows.filter((r) => r.bid.status === 'PREPARING').length },
-    { label: 'Có blocker', value: rows.filter((r) => stuckOf(r) > 0).length },
-    { label: 'Chờ kết quả', value: rows.filter((r) => r.bid.status === 'SUBMITTED').length },
-    { label: 'Trúng thầu', value: rows.filter((r) => r.bid.status === 'WON').length },
-  ];
+function Alerts({ rows }: { rows: Execution[] }) {
+  const { data } = useQuery('portfolio-inbox', loadInbox);
+  const preparing = rows.filter((r) => r.bid.status === 'PREPARING');
+  const waiting = preparing.filter((r) => data?.items.some((i) => i.bidId === r.bid.id));
+  if (waiting.length === 0) return null;
   return (
-    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {items.map((s) => (
-        <li key={s.label} className="rounded-panel border-line bg-surface flex items-baseline gap-3 border px-4 py-2">
-          <span className="text-2xl font-semibold tabular-nums">{s.value}</span>
-          <span className="text-muted">{s.label}</span>
-        </li>
-      ))}
-    </ul>
+    <AlertBanner
+      title={`${waiting.length}/${preparing.length} gói đang dự có việc cần xử lý`}
+      detail="Theo dõi việc đang kẹt, câu hỏi, bản nháp chờ duyệt và hạn đóng thầu."
+      action={<LinkButton to="/tovabot?tab=inbox">Xem việc cần làm</LinkButton>}
+    />
   );
 }
 
 function Portfolio({ rows }: { rows: Execution[] }) {
   const [status, setStatus] = useState('');
-  const shown = rows.filter((r) => !status || r.bid.status === status);
+  const [term, setTerm] = useState('');
+  const needle = fold(term.trim());
+  const shown = rows.filter(
+    (r) => (!status || r.bid.status === status) && fold(`${r.bid.tender.name} ${r.bid.tender.code}`).includes(needle),
+  );
   // Đếm lỗi thì bảng vẫn dùng được, cột Risk Radar chỉ còn liên kết.
   const counts = useQuery('loss-case-counts', (signal) => riskApi.lossCaseCounts(signal));
   const similar = counts.data && new Map(counts.data.map((c) => [c.category, c.count]));
-  const joined = (['PREPARING', 'SUBMITTED', 'WON', 'LOST'] as const).map((s) => ({ value: s, label: BID_STATUS[s].label }));
+  const joined = (['PREPARING', 'SUBMITTED', 'WON', 'LOST'] as const).map((s) => ({
+    value: s,
+    label: BID_STATUS[s].label,
+  }));
   const options = [{ value: '', label: 'Tất cả gói thầu' }, ...joined];
   return (
     <>
-      <Stats rows={rows} />
+      <Alerts rows={rows} />
       <Panel>
         <div className="grid gap-3">
-          <div className="max-w-64">
-            <SelectField label="Trạng thái" value={status} onChange={(e) => setStatus(e.target.value)} options={options} />
+          <div className="flex flex-wrap items-end gap-3">
+            <input
+              type="search"
+              aria-label="Tìm gói theo mã hoặc tên"
+              placeholder="Tìm mã hoặc tên gói"
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              className="rounded-control border-control bg-surface min-h-11 w-full max-w-72 border px-3"
+            />
+            <div className="w-56">
+              <SelectField
+                label="Trạng thái"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                options={options}
+              />
+            </div>
           </div>
-          {shown.length > 0 ? <PortfolioTable rows={shown} similar={similar} /> : <EmptyState title="Không có gói nào ở trạng thái này" />}
+          {shown.length > 0 ? (
+            <PortfolioTable rows={shown} similar={similar} />
+          ) : (
+            <EmptyState title="Không có gói phù hợp" />
+          )}
         </div>
       </Panel>
     </>
@@ -103,9 +127,10 @@ function Tabs({ interested, count }: { interested: boolean; count?: number }) {
     <TabLinks
       label="Nhóm gói dự thầu"
       tabs={[
-        { to: '/bids', label: 'Đã tham gia', active: !interested },
+        { to: '/bids', label: 'Đã tham gia', icon: 'clipboard', active: !interested },
         {
           to: '/bids?view=interest',
+          icon: 'star',
           label: count === undefined ? 'Quan tâm' : `Quan tâm (${count})`,
           active: interested,
         },

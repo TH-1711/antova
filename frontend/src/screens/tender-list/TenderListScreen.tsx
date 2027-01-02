@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { LinkButton } from '@/components/LinkButton';
 import { PageHeader } from '@/components/PageHeader';
 import { TabLinks } from '@/components/TabLinks';
-import type { Bid } from '@/lib/bids';
-import { daysLeft, isClosed } from '@/lib/format';
 import { awaitingDecision, companyBids } from '@/lib/opportunities';
 import { useQuery } from '@/lib/useQuery';
 import { EarlyAlertsView } from './EarlyAlertsView';
@@ -14,37 +12,6 @@ import { TasteDialog } from './TasteDialog';
 import { useTasteDialog } from './useTasteDialog';
 import { useTenderFilters } from './useTenderFilters';
 import { DecisionView, DiscoveryView, useMarket } from './views';
-
-type StatsProps = { matched?: number; waiting: Bid[] };
-
-/** Ba con số gọn, chỉ về việc chọn gói. Việc đang làm hồ sơ nằm bên Quản lý dự thầu. */
-function Stats({ matched, waiting }: StatsProps) {
-  const soonest = waiting.find((b) => !isClosed(b.tender.closingAt));
-  const items = [
-    { label: 'Gói phù hợp', value: matched ?? '…', to: '/tenders' },
-    { label: 'Chờ quyết định', value: waiting.length, to: '/tenders?view=decide' },
-    {
-      label: 'Hạn gần nhất đang chờ',
-      value: soonest ? daysLeft(soonest.tender.closingAt) : '—',
-      to: soonest ? `/tenders/${soonest.tender.id}/assessment` : '/tenders?view=decide',
-    },
-  ];
-  return (
-    <ul className="grid gap-3 sm:grid-cols-3">
-      {items.map((s) => (
-        <li key={s.label}>
-          <Link
-            to={s.to}
-            className="rounded-panel border-line bg-surface hover:border-primary flex items-baseline gap-3 border px-4 py-2"
-          >
-            <span className="text-2xl font-semibold tabular-nums">{s.value}</span>
-            <span className="text-muted">{s.label}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 type GroupProps = {
   view: string;
@@ -59,10 +26,25 @@ function GroupTabs({ view, linkTo, counts, waiting }: GroupProps) {
     <TabLinks
       label="Nhóm gói thầu"
       tabs={[
-        { to: linkTo('matched'), label: `Phù hợp${count(counts?.matched)}`, active: view === 'matched' },
-        { to: linkTo('rejected'), label: `Bị loại${count(counts?.rejected)}`, active: view === 'rejected' },
-        { to: '/tenders?view=decide', label: `Chờ quyết định${count(waiting)}`, active: view === 'decide' },
-        { to: '/tenders?view=early', label: 'Báo sớm', active: view === 'early' },
+        {
+          to: linkTo('matched'),
+          icon: 'list',
+          label: `Thị trường đang mở${count(counts?.matched)}`,
+          active: view === 'matched',
+        },
+        {
+          to: '/tenders?view=decide',
+          icon: 'clock',
+          label: `Đang tìm hiểu${count(waiting)}`,
+          active: view === 'decide',
+        },
+        {
+          to: linkTo('rejected'),
+          icon: 'x',
+          label: `Không tham gia${count(counts?.rejected)}`,
+          active: view === 'rejected',
+        },
+        { to: '/tenders?view=early', icon: 'bell', label: 'Báo sớm', active: view === 'early' },
       ]}
     />
   );
@@ -75,7 +57,8 @@ function useTab(listView: string) {
   return requested === 'decide' || requested === 'early' ? requested : listView;
 }
 
-function Header({ early, tasteTo }: { early: boolean; tasteTo: string }) {
+/** Tab có thanh tìm thì nút Khẩu vị nằm trong thanh đó, tab khác thì nằm ở đầu trang. */
+function Header({ early, tasteTo }: { early: boolean; tasteTo?: string }) {
   return (
     <PageHeader
       title="Thông tin thầu"
@@ -84,7 +67,7 @@ function Header({ early, tasteTo }: { early: boolean; tasteTo: string }) {
           ? 'Gói sắp mời thầu theo kế hoạch, hợp khẩu vị công ty.'
           : 'Gói hợp khẩu vị xếp theo điểm, cùng điểm thì gói đóng sớm ở trên.'
       }
-      action={<LinkButton to={tasteTo}>Sửa khẩu vị</LinkButton>}
+      action={tasteTo && <LinkButton to={tasteTo}>Sửa khẩu vị</LinkButton>}
     />
   );
 }
@@ -111,12 +94,11 @@ export function TenderListScreen() {
   };
   return (
     <>
-      <Header early={view === 'early'} tasteTo={taste.to} />
+      <Header early={view === 'early'} tasteTo={listing ? undefined : taste.to} />
       <SampleGuide bids={bids} />
       {market.data && listing && <MatchNotice hasProfile={market.data.hasProfile} />}
-      <Stats matched={counts?.matched} waiting={waiting} />
       <GroupTabs view={view} linkTo={controls.linkTo} counts={counts} waiting={waiting.length} />
-      {listing && <DiscoveryView {...controls} market={market} onChanged={decided} />}
+      {listing && <DiscoveryView {...controls} market={market} onChanged={decided} tasteTo={taste.to} />}
       {view === 'decide' && <DecisionView onChanged={decided} />}
       {view === 'early' && <EarlyAlertsView version={version} />}
       {taste.isOpen && <TasteDialog onClose={() => taste.close()} onSaved={saved} onUnlearned={refresh} />}

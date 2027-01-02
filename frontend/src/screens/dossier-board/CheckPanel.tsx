@@ -22,9 +22,7 @@ function reasonCell({ result }: CheckRow) {
   return (
     <>
       {result.reason}
-      {result.missing_docs.length > 0 && (
-        <p className="font-semibold">Thiếu giấy: {docNames(result.missing_docs)}</p>
-      )}
+      {result.missing_docs.length > 0 && <p className="font-semibold">Thiếu giấy: {docNames(result.missing_docs)}</p>}
     </>
   );
 }
@@ -43,6 +41,7 @@ const columns = (tenderId: string): Column<CheckRow>[] => [
   },
   {
     key: 'status',
+    align: 'center',
     header: 'Kết quả',
     cell: (row) => {
       const { tone, icon, label } = STATUSES[statusOf(row)];
@@ -55,6 +54,7 @@ const columns = (tenderId: string): Column<CheckRow>[] => [
   },
   {
     key: 'severity',
+    align: 'center',
     header: 'Nếu không đạt',
     cell: (row) => {
       const { label, fatal } = consequenceOf(row);

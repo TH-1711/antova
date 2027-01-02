@@ -45,7 +45,7 @@ function Choices({ tenderId, bid, onChanged }: ChoicesProps) {
       <div className="flex flex-wrap items-start justify-end gap-2">
         {!bid && (
           <Button disabled={pending} onClick={() => void act(() => bidApi.create(tenderId))}>
-            Lưu chờ quyết định
+            Đưa vào Đang tìm hiểu
           </Button>
         )}
         <Button disabled={pending} onClick={() => setDeclining(true)}>

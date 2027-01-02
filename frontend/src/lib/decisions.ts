@@ -14,6 +14,9 @@ const noGoPath = (tenderId: string) => `/tenders/${encodeURIComponent(tenderId)}
 
 /** NO GO và nhật ký. GO nằm ở decideGo. */
 export const decisionApi = {
+  /** Nhật ký quyết định của gói, mới nhất trước. */
+  log: (tenderId: string, signal: AbortSignal) =>
+    requestData<Decision[]>(`/tenders/${encodeURIComponent(tenderId)}/decisions`, { signal }),
   /** NO GO đang có hiệu lực của gói, null khi không có. Nhật ký xếp mới nhất trước. */
   noGoOf: async (tenderId: string, signal: AbortSignal): Promise<Decision | null> => {
     const log = await requestData<Decision[]>(`/tenders/${encodeURIComponent(tenderId)}/decisions`, { signal });

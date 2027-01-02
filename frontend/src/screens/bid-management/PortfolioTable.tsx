@@ -1,3 +1,4 @@
+import { ActionLink } from '@/components/ActionLink';
 import { Link } from 'react-router';
 import { DossierProgress } from '@/components/DossierProgress';
 import { DataTable, type Column } from '@/components/DataTable';
@@ -8,6 +9,7 @@ import { BID_STATUS } from '@/lib/bids';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import type { Execution } from '@/lib/bidStage';
 import { hubLink, stuckOf } from '@/lib/hubs';
+import { nextStepOf } from '@/lib/nextStep';
 
 /** Đã nộp hay đã có kết quả thì không đếm ngược nữa. */
 function Closing({ row: { bid } }: { row: Execution }) {
@@ -30,41 +32,48 @@ function Drafts({ row }: { row: Execution }) {
   );
 }
 
+function Next({ row }: { row: Execution }) {
+  const { text, action } = nextStepOf(row);
+  return (
+    <div className="max-w-full md:max-w-32">
+      {action ? (
+        <ActionLink to={action.to} tip={text}>
+          {action.label}
+        </ActionLink>
+      ) : (
+        <span className="text-muted block truncate">{text}</span>
+      )}
+    </div>
+  );
+}
+
 const COLUMNS: Column<Execution>[] = [
   {
     key: 'name',
     header: 'Gói thầu',
     cell: ({ bid }) => (
-      <>
-        <Link to={`/bids/${bid.id}`} className="hover:text-primary font-semibold hover:underline">
+      <div className="max-w-full md:max-w-36">
+        <Link to={`/bids/${bid.id}`} className="hover:text-primary block truncate font-semibold hover:underline">
           {bid.tender.name}
         </Link>
-        <span className="text-muted block text-xs">
-          {bid.tender.code} · {formatMoney(bid.tender.estimatedPrice)}
-        </span>
-      </>
+        <span className="text-muted block truncate text-xs">{bid.tender.code}</span>
+        <span className="text-muted block text-xs tabular-nums">{formatMoney(bid.tender.estimatedPrice)}</span>
+      </div>
     ),
   },
   {
     key: 'status',
+    align: 'center',
     header: 'Trạng thái',
     cell: ({ bid }) => <Tag tone={BID_STATUS[bid.status].tone}>{BID_STATUS[bid.status].label}</Tag>,
   },
-  { key: 'stage', header: 'Giai đoạn hồ sơ', cell: ({ bid }) => <StageMeter bid={bid} /> },
-  { key: 'dossier', header: 'Bản nháp AI', cell: (r) => <Drafts row={r} /> },
-  { key: 'closing', header: 'Đóng thầu', cell: (r) => <Closing row={r} /> },
+  { key: 'stage', align: 'center', header: 'Giai đoạn hồ sơ', cell: ({ bid }) => <StageMeter bid={bid} /> },
+  { key: 'dossier', align: 'center', header: 'Bản nháp AI', cell: (r) => <Drafts row={r} /> },
+  { key: 'closing', align: 'center', header: 'Đóng thầu', cell: (r) => <Closing row={r} /> },
   {
-    key: 'open',
-    header: 'Thao tác',
-    cell: ({ bid }) => (
-      <Link
-        to={`/tenders/${bid.tender.id}/dossier`}
-        aria-label={`Mở hồ sơ: ${bid.tender.name}`}
-        className="text-primary inline-flex min-h-11 items-center font-semibold whitespace-nowrap hover:underline"
-      >
-        Mở hồ sơ
-      </Link>
-    ),
+    key: 'next',
+    header: 'Việc tiếp theo',
+    cell: (row) => <Next row={row} />,
   },
 ];
 
@@ -72,15 +81,12 @@ const COLUMNS: Column<Execution>[] = [
 function radarColumn(similar: Map<string, number> | undefined): Column<Execution> {
   return {
     key: 'radar',
-    header: 'Risk Radar',
+    align: 'center',
+    header: 'Radar Rủi Ro',
     cell: ({ bid: { id, tender } }) => (
-      <Link
-        to={`/risk-radar?bid=${id}`}
-        aria-label={`Xem rủi ro của gói: ${tender.name}`}
-        className="text-primary inline-flex min-h-11 items-center font-semibold whitespace-nowrap hover:underline"
-      >
+      <ActionLink to={`/risk-radar?bid=${id}`} icon="radar" label={`Xem rủi ro của gói: ${tender.name}`}>
         {similar ? `${similar.get(tender.category) ?? 0} ca tương tự` : 'Xem rủi ro'}
-      </Link>
+      </ActionLink>
     ),
   };
 }
@@ -88,7 +94,7 @@ function radarColumn(similar: Map<string, number> | undefined): Column<Execution
 type Props = { rows: readonly Execution[]; similar: Map<string, number> | undefined };
 
 export function PortfolioTable({ rows, similar }: Props) {
-  // Cột Risk Radar đứng ngay trước cột thao tác.
+  // Cột Radar Rủi Ro đứng ngay trước cột thao tác.
   const columns = [...COLUMNS.slice(0, -1), radarColumn(similar), ...COLUMNS.slice(-1)];
   return (
     <div className="grid gap-3">

@@ -1,19 +1,14 @@
 import { useParams } from 'react-router';
 import { AiModeTag } from '@/components/AiModeTag';
 import { Alert } from '@/components/Alert';
-import { BackLink } from '@/components/BackLink';
 import { Button } from '@/components/Button';
-import { DeadlineTag } from '@/components/DeadlineTag';
 import { EmptyState } from '@/components/EmptyState';
 import { LinkButton } from '@/components/LinkButton';
-import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { api, failureOf, latestDone, type Tender } from '@/lib/api';
-import { formatMoney, isClosed } from '@/lib/format';
 import { useQuery } from '@/lib/useQuery';
 import { useRuns } from '@/lib/useRuns';
 import { AssessmentReport } from './AssessmentReport';
-import { DecisionBar } from './DecisionBar';
 
 function Body({ tender }: { tender: Tender }) {
   const runs = useRuns(tender.id, (signal) => api.extractions(tender.id, signal));
@@ -56,19 +51,8 @@ export function AssessmentScreen() {
   const { data, error } = useQuery(`assess|${tenderId}`, (signal) => api.tender(tenderId, signal));
   return (
     <>
-      <BackLink to="/tenders">Thông tin thầu</BackLink>
       {error && <Alert>{error}</Alert>}
-      {data && (
-        <>
-          <PageHeader
-            title={data.name}
-            code={`Đánh giá năng lực · ${data.code} · ${formatMoney(data.estimatedPrice)}`}
-            action={<DeadlineTag closingAt={data.closingAt} />}
-          />
-          <Body key={data.id} tender={data} />
-          <DecisionBar tenderId={data.id} closed={isClosed(data.closingAt)} />
-        </>
-      )}
+      {data && <Body key={data.id} tender={data} />}
     </>
   );
 }

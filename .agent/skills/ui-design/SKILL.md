@@ -54,7 +54,7 @@ Không thêm thư viện giao diện, icon, form, bảng hay chuyển động kh
 
 - Màu, bo góc, font chỉ lấy từ `src/styles/tokens.css`: `bg-primary`, `text-muted`, `border-line`, `rounded-panel`.
 - Không dùng mã màu, bảng màu mặc định của Tailwind hay `style` nội tuyến.
-- Không bóng đổ, gradient, `rounded-lg` trở lên, bo góc hay cỡ chữ tự đặt (`rounded-[…]`, `text-[…]`, `font-[…]`). ESLint chặn trong `className`.
+- Bóng chỉ `shadow-panel`, nền chuyển màu chỉ `bg-banner` và `bg-tova` (nền trang TovaBot). Không bóng đổ hay gradient khác, không `rounded-lg` trở lên, bo góc hay cỡ chữ tự đặt (`rounded-[…]`, `text-[…]`, `font-[…]`). ESLint chặn trong `className`.
 - Tailwind 4 khai báo token bằng `@theme` trong CSS. Không tạo `tailwind.config.js`.
 - Sắc nhạt thì thêm độ trong vào token, như `bg-danger/5`. Không tạo token mới cho từng sắc.
 - Tên class phải viết đủ. `bg-${tone}` không sinh ra CSS; làm bảng tra như `STYLES` trong `Button`.
@@ -72,7 +72,7 @@ Không thêm thư viện giao diện, icon, form, bảng hay chuyển động kh
 
 Tránh, vì làm giao diện trông như mẫu có sẵn hoặc gây rối:
 
-- Gradient trang trí, chữ gradient, hiệu ứng kính mờ, bóng đổ. Khối tách nhau bằng viền là đủ.
+- Gradient ngoài `bg-banner` và `bg-tova`, chữ gradient, hiệu ứng kính mờ, bóng đổ ngoài `shadow-panel`. Khối thường tách nhau bằng viền là đủ.
 - Vạch màu một bên thẻ, trừ thẻ yêu cầu trong `RequirementSheet` và câu trích trong `RequirementsPanel`. Chỗ khác cần nhấn thì dùng `Tag` hoặc nền nhạt.
 - Dòng chữ nhỏ in hoa phía trên tiêu đề, số 01/02/03 khi nội dung không phải các bước.
 - Emoji thay icon, icon không có nghĩa, chữ giới thiệu tính năng ngay trong màn hình.
@@ -122,6 +122,7 @@ Không ghi "Đạt" khi người duyệt chưa xác nhận.
 - Chỉ dùng để báo phản hồi cho thao tác, dưới 200ms. Không cho khối hiện dần khi cuộn hay khi mở trang.
 - Dùng `transition-colors`, `transition-opacity` hoặc `transition-transform`, không dùng `transition-all`.
 - Có di chuyển hay phóng to thì đặt sau `motion-safe:`.
+- Ngoại lệ duy nhất cho chờ TovaBot: kiến bò (`animate-crawl`), ba chấm và chữ gõ dần. Chỗ chờ khác vẫn chỉ ghi chữ.
 
 ## Chữ trên giao diện
 

@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { ActionLink } from '@/components/ActionLink';
 import { Panel } from '@/components/Panel';
 import { Tag } from '@/components/Tag';
 import { AGENT_ACTIONS, AGENT_STATES, type Task } from '@/lib/agents';
@@ -26,9 +26,7 @@ export function TaskTodo({ bidId, tasks }: { bidId: string; tasks: Task[] }) {
               <p className="font-semibold">{t.title}</p>
               <p className="text-muted wrap-break-word">{reasonOf(t)}</p>
             </div>
-            <Link to={hubLink(bidId, { tab: 'docs', doc: t.kind })} className="text-primary font-semibold hover:underline">
-              {AGENT_ACTIONS[t.state]}
-            </Link>
+            <ActionLink to={hubLink(bidId, { tab: 'docs', doc: t.kind })}>{AGENT_ACTIONS[t.state]}</ActionLink>
           </li>
         ))}
       </ul>

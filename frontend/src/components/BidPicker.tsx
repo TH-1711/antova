@@ -1,3 +1,4 @@
+import { ActionLink } from '@/components/ActionLink';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Alert } from '@/components/Alert';
@@ -30,12 +31,9 @@ function BidSelect({ bids, selected, onChoose }: SelectProps) {
           onChange={(e) => onChoose(e.target.value)}
           options={bids.map((b) => ({ value: b.id, label: `${b.tender.code}: ${b.tender.name}` }))}
         />
-        <Link
-          to={`/tenders/${selected.tender.id}`}
-          className="text-primary inline-flex min-h-11 items-center font-semibold hover:underline"
-        >
+        <ActionLink to={`/tenders/${selected.tender.id}`} icon="open">
           Mở gói thầu
-        </Link>
+        </ActionLink>
       </div>
     </Panel>
   );

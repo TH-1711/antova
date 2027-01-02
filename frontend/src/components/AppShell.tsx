@@ -1,98 +1,88 @@
 import { useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { useLocation } from 'react-router';
 import logo from '@/assets/antova-on-light.svg';
-import { Button } from '@/components/Button';
-import { Icon, type IconName } from '@/components/Icon';
+import type { ShellAlert } from './AlertDrawer';
+import { useStoredFlag } from '@/lib/useStoredFlag';
+import { Button } from './Button';
+import { Icon } from './Icon';
+import { Account, SideNav, TovaCard, type NavItem } from './SideNav';
+import { TruncateTooltip } from './TruncateTooltip';
+import { TopBar } from './TopBar';
 
 type Props = {
-  nav: readonly { group: string; to: string; label: string; icon: IconName }[];
+  nav: readonly NavItem[];
   userName: string;
-  companyName: string;
+  userDetail: string;
+  alerts: readonly ShellAlert[];
+  /** Khung chat nổi, đặt ngoài vùng nội dung. */
+  dock?: ReactNode;
   onSignOut: () => void;
   children: ReactNode;
 };
 
-function MainNav({ nav, onPick }: { nav: Props['nav']; onPick: () => void }) {
+function Brand({ collapsed, onToggle, children }: { collapsed: boolean; onToggle: () => void; children: ReactNode }) {
+  const label = collapsed ? 'Mở rộng menu' : 'Thu nhỏ menu';
   return (
-    <nav aria-label="Menu chính">
-      <ul className="grid gap-1">
-        {nav.map((item, i) => (
-          <li key={item.to}>
-            {item.group !== nav[i - 1]?.group && (
-              <p className="text-muted px-3 pt-3 pb-1 text-xs font-semibold tracking-wide uppercase">{item.group}</p>
-            )}
-            <NavLink
-              to={item.to}
-              onClick={onPick}
-              className="text-ink hover:bg-surface aria-[current=page]:bg-wash aria-[current=page]:text-primary rounded-control flex min-h-10 items-center gap-3 px-3 font-medium transition-colors"
-            >
-              <Icon name={item.icon} />
-              {item.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
-type AccountProps = Pick<Props, 'userName' | 'onSignOut'> & { onPick: () => void };
-
-/** Người đang đăng nhập. Chữ trong vòng tròn là chữ đầu của tên gọi (từ cuối trong họ tên). */
-function Account({ userName, onSignOut, onPick }: AccountProps) {
-  const initial = userName.trim().split(/\s+/).at(-1)?.[0]?.toUpperCase();
-  return (
-    <div className="rounded-panel border-line bg-surface mt-auto grid gap-3 border p-3">
-      <Link to="/profile" onClick={onPick} className="hover:text-primary flex min-w-0 items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="bg-navy text-surface grid size-9 shrink-0 place-items-center rounded-full font-semibold"
-        >
-          {initial}
+    <div
+      className={`flex items-center justify-between gap-2 px-1.5 lg:pb-4 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}
+    >
+      <img src={logo} alt="ANTOVA" className={`h-10 ${collapsed ? 'lg:hidden' : ''}`} />
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={label}
+        data-tip={label}
+        className="text-muted hover:bg-canvas hover:text-primary rounded-control hidden size-10 place-items-center lg:grid"
+      >
+        <span className={collapsed ? 'rotate-180' : ''}>
+          <Icon name="panel" />
         </span>
-        <span className="truncate font-semibold">{userName}</span>
-        <span className="sr-only">Xem hồ sơ của bạn</span>
-      </Link>
-      <Button onClick={onSignOut}>
-        <Icon name="logout" />
-        Đăng xuất
-      </Button>
+      </button>
+      {children}
     </div>
   );
 }
 
-export function AppShell({ nav, userName, companyName, onSignOut, children }: Props) {
+export function AppShell({ nav, userName, userDetail, alerts, dock, onSignOut, children }: Props) {
   const [open, setOpen] = useState(false);
+  const [collapsed, toggle] = useStoredFlag('antova.navCollapsed');
+  const pick = () => setOpen(false);
+  const tova = useLocation().pathname === '/tovabot';
+  const columns = collapsed ? 'lg:grid-cols-[4.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[14rem_minmax(0,1fr)]';
+
   return (
-    <div className="mx-auto grid min-h-dvh max-w-[96rem] grid-cols-[minmax(0,1fr)] content-start gap-4 p-3 lg:grid-cols-[15rem_minmax(0,1fr)] lg:p-4">
+    <div className={`grid min-h-dvh grid-cols-[minmax(0,1fr)] content-start ${columns}`}>
       <a
         href="#content"
-        className="bg-surface text-primary sr-only z-10 rounded-full px-4 py-3 font-semibold focus:not-sr-only focus:absolute"
+        className="bg-surface text-primary sr-only z-30 rounded-full px-4 py-3 font-semibold focus:not-sr-only focus:absolute"
       >
         Đến nội dung chính
       </a>
-      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-        <div className="flex items-center justify-between gap-3 px-2 py-1">
-          <img src={logo} alt="ANTOVA" className="h-9" />
+      <div className="border-line bg-surface flex min-w-0 flex-col border-b px-3 py-3 lg:sticky lg:top-0 lg:h-dvh lg:overflow-x-hidden lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-5">
+        <Brand collapsed={collapsed} onToggle={toggle}>
           <Button className="lg:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
             <Icon name="menu" />
             Menu
           </Button>
-        </div>
-        <div id="menu" className={`${open ? 'flex' : 'hidden'} grow flex-col gap-4 lg:flex`}>
-          <p className="rounded-panel border-line bg-surface flex min-w-0 items-center gap-3 border p-3 font-semibold">
-            <span className="text-primary">
-              <Icon name="building" />
-            </span>
-            <span className="min-w-0 wrap-break-word">{companyName}</span>
-          </p>
-          <MainNav nav={nav} onPick={() => setOpen(false)} />
-          <Account userName={userName} onSignOut={onSignOut} onPick={() => setOpen(false)} />
+        </Brand>
+        <div id="menu" className={`${open ? 'flex' : 'hidden'} grow flex-col pt-3 lg:flex lg:pt-0`}>
+          <TovaCard count={alerts.length} collapsed={collapsed} onPick={pick} />
+          <SideNav nav={nav} collapsed={collapsed} onPick={pick} />
+          <Account userName={userName} detail={userDetail} collapsed={collapsed} onSignOut={onSignOut} onPick={pick} />
         </div>
       </div>
-      <main id="content" tabIndex={-1} className="min-w-0 lg:pt-1">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">{children}</div>
-      </main>
+      <div className={`min-w-0 ${tova ? 'bg-tova' : ''}`}>
+        <TopBar nav={nav} alerts={alerts} />
+        <main
+          id="content"
+          tabIndex={-1}
+          className="mx-auto grid w-full max-w-[96rem] grid-cols-[minmax(0,1fr)] gap-4 px-3 pt-6 pb-28 lg:px-7"
+        >
+          {children}
+        </main>
+      </div>
+      {dock}
+      <TruncateTooltip />
     </div>
   );
 }

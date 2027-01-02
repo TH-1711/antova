@@ -3,9 +3,14 @@ import type { DossierLock } from '@/lib/approvalsApi';
 import { formatDateTime } from '@/lib/format';
 
 const COLUMNS: readonly Column<DossierLock>[] = [
-  { key: 'version', header: 'Phiên bản', cell: (l) => l.version },
-  { key: 'locked', header: 'Khóa lúc', cell: (l) => formatDateTime(l.lockedAt) },
-  { key: 'unlocked', header: 'Mở lúc', cell: (l) => (l.unlockedAt ? formatDateTime(l.unlockedAt) : 'Đang khóa') },
+  { key: 'version', align: 'center', header: 'Phiên bản', cell: (l) => l.version },
+  { key: 'locked', align: 'center', header: 'Khóa lúc', cell: (l) => formatDateTime(l.lockedAt) },
+  {
+    key: 'unlocked',
+    align: 'center',
+    header: 'Mở lúc',
+    cell: (l) => (l.unlockedAt ? formatDateTime(l.unlockedAt) : 'Đang khóa'),
+  },
   { key: 'reason', header: 'Lý do mở', cell: (l) => l.unlockReason ?? '' },
 ];
 

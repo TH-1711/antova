@@ -2,29 +2,26 @@ import { useSearchParams } from 'react-router';
 import { BidPicker } from '@/components/BidPicker';
 import { LinkButton } from '@/components/LinkButton';
 import { PageHeader } from '@/components/PageHeader';
-import { RouteSteps, type RouteStep } from '@/components/RouteSteps';
 import { TabLinks } from '@/components/TabLinks';
 import { useBidChoice } from '@/lib/useBidChoice';
 import { LossCasesPanel } from './LossCasesPanel';
 import { NewsPanel } from './NewsPanel';
+import { WatchList } from './WatchList';
 import { ScanPanel } from './ScanPanel';
 import { TemplateAlerts } from './TemplateAlerts';
 import { TemplatesPanel } from './TemplatesPanel';
 import { hubLink } from '@/lib/hubs';
 
-const HOW: readonly RouteStep[] = [
-  { title: '1. Ghi ca trượt cũ ở Kho ca trượt', note: 'Lý do trượt và bài học', icon: 'book', state: 'todo' },
-  { title: '2. Chọn gói rồi bấm Quét', note: 'AI đối chiếu HSMT với các ca cũ', icon: 'radar', state: 'current' },
-  { title: '3. Sửa điểm trùng trước khi nộp', note: 'Mỗi cảnh báo kèm số trang', icon: 'pen', state: 'todo' },
-];
-
 function ScanTab() {
   const choice = useBidChoice();
+  const [params] = useSearchParams();
+  if (!params.get('bid')) return <WatchList />;
   return (
     <BidPicker {...choice}>
       {(bid) => (
         <>
-          <div>
+          <div className="flex flex-wrap gap-2">
+            <LinkButton to="/risk-radar">Các gói đang theo dõi</LinkButton>
             <LinkButton to={hubLink(bid.id)}>Soạn hồ sơ ở AI Hub</LinkButton>
           </div>
           <ScanPanel key={bid.id} bidId={bid.id} tenderId={bid.tender.id} />
@@ -53,13 +50,12 @@ export function RiskRadarScreen() {
   return (
     <>
       <PageHeader title="Radar Rủi Ro" description="Lấy lỗi của các lần trượt cũ để soi hồ sơ đang soạn." />
-      <RouteSteps label="Cách Radar làm việc" steps={HOW} />
       <TabLinks
         label="Phần của Radar"
         tabs={[
-          { to: tabLink(params, null), label: 'Cảnh báo', active: !cases && !templates },
-          { to: tabLink(params, 'cases'), label: 'Kho ca trượt', active: cases },
-          { to: tabLink(params, 'templates'), label: 'Mẫu kiểm', active: templates },
+          { to: tabLink(params, null), label: 'Gói đang theo dõi', icon: 'radar', active: !cases && !templates },
+          { to: tabLink(params, 'cases'), label: 'Kho ca trượt', icon: 'database', active: cases },
+          { to: tabLink(params, 'templates'), label: 'Mẫu kiểm', icon: 'clipboard', active: templates },
         ]}
       />
       {templates ? <TemplatesPanel /> : cases ? <LossCasesPanel /> : <ScanTab />}

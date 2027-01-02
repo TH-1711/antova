@@ -49,9 +49,7 @@ type PreviewProps = { bidId: string; title: string; tender: string; latest?: Dra
 function Preview({ bidId, title, tender, latest, shown, old }: PreviewProps) {
   return (
     <div aria-live="polite" className="grid min-w-0 gap-3">
-      {latest?.status === 'FAILED' && (
-        <Alert>{latest.failureReason ?? 'AI chưa soạn được mục này.'}</Alert>
-      )}
+      {latest?.status === 'FAILED' && <Alert>{latest.failureReason ?? 'AI chưa soạn được mục này.'}</Alert>}
       {old && <p className="text-warning font-semibold">Đang xem phiên bản cũ, chỉ để đọc.</p>}
       {shown ? (
         <Panel title="Xem trước tài liệu" action={<AiModeTag mode={shown.aiMode} />}>
@@ -61,7 +59,7 @@ function Preview({ bidId, title, tender, latest, shown, old }: PreviewProps) {
         <EmptyState
           title="Chưa có bản nháp"
           description="Mục này nhận kết quả khi task ở AI Hub được duyệt."
-          action={<LinkButton to={hubLink(bidId)}>Đến phòng làm việc</LinkButton>}
+          action={<LinkButton to={hubLink(bidId, { tab: 'tasks' })}>Đến phòng làm việc</LinkButton>}
         />
       )}
     </div>
@@ -73,7 +71,10 @@ function Grounds({ tenderId, draft }: { tenderId: string; draft: Draft }) {
   return (
     <Panel title="Căn cứ">
       <SourceList sources={draft.citations} />
-      <Link to={`/tenders/${tenderId}/dossier`} className="text-primary mt-2 inline-block font-semibold hover:underline">
+      <Link
+        to={`/tenders/${tenderId}/dossier`}
+        className="text-primary mt-2 inline-block font-semibold hover:underline"
+      >
         Đối chiếu yêu cầu của cả gói
       </Link>
     </Panel>

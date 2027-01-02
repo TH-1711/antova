@@ -37,6 +37,7 @@ const COLUMNS: Column<CheckRow>[] = [
   },
   {
     key: 'verdict',
+    align: 'center',
     header: 'Đánh giá',
     cell: (r) => (
       <>

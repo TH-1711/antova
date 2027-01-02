@@ -1,92 +1,83 @@
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, Outlet, useLocation, useParams } from 'react-router';
 import { Alert } from '@/components/Alert';
+import { AlertBanner } from '@/components/AlertBanner';
 import { BackLink } from '@/components/BackLink';
 import { Button } from '@/components/Button';
-import { ConfirmButton } from '@/components/ConfirmButton';
+import { LinkButton } from '@/components/LinkButton';
+import { NextStepBar } from '@/components/NextStepBar';
 import { PageHeader } from '@/components/PageHeader';
+import { TabLinks } from '@/components/TabLinks';
 import { Tag } from '@/components/Tag';
-import { bidApi, type Bid } from '@/lib/bids';
+import { aiHubApi } from '@/lib/aiHub';
+import { stageOf } from '@/lib/bidStage';
+import type { Bid } from '@/lib/bids';
 import { formatMoney } from '@/lib/format';
+import { hubApi } from '@/lib/hubs';
+import { loadInbox } from '@/lib/inbox';
+import { nextStepOf } from '@/lib/nextStep';
 import { companyBids } from '@/lib/opportunities';
-import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
-import { stageOf, type Execution } from '@/lib/bidStage';
-import { WorkspaceBody } from './WorkspaceBody';
+import { useRuns } from '@/lib/useRuns';
 
-type ResultProps = { bid: Bid; pending: boolean; onMove: (status: 'LOST' | 'SUBMITTED') => void };
+const TABS = [
+  { path: '', label: 'Tổng quan', icon: 'list' as const },
+  { path: '/plan', label: 'Kế hoạch', icon: 'calendar' as const },
+  { path: '/docs', label: 'Tài liệu', icon: 'folder' as const },
+  { path: '/matrix', label: 'Ma trận đáp ứng', icon: 'check' as const },
+  { path: '/risk', label: 'Rủi ro', icon: 'radar' as const },
+  { path: '/approve', label: 'Duyệt nội bộ', icon: 'shield' as const },
+  { path: '/result', label: 'Nộp & kết quả', icon: 'send' as const },
+  { path: '/history', label: 'Lịch sử', icon: 'clock' as const },
+];
 
-/** Ghi gói đã trượt, và đường lùi khi ghi nhầm. */
-function ResultAction({ bid, pending, onMove }: ResultProps) {
-  if (bid.status === 'SUBMITTED' && bid.nextStatuses.includes('LOST')) {
-    return (
-      <Button disabled={pending} onClick={() => onMove('LOST')}>
-        Ghi kết quả trượt
-      </Button>
-    );
-  }
-  if (bid.status === 'LOST' && bid.nextStatuses.includes('SUBMITTED')) {
-    return (
-      <Button disabled={pending} onClick={() => onMove('SUBMITTED')}>
-        Ghi nhầm, chờ kết quả
-      </Button>
-    );
-  }
-  return null;
-}
-
-/** Việc người làm được: đánh dấu đã nộp, quay lại soạn, bỏ theo dõi, và ghi gói đã trượt để rút kinh nghiệm. */
-function Actions({ bid, onChanged }: { bid: Bid; onChanged: () => void }) {
-  const navigate = useNavigate();
-  const { pending, error, run } = useAction();
-  const move = async (status: 'SUBMITTED' | 'PREPARING' | 'LOST') => {
-    if (await run(() => bidApi.move(bid.id, status))) onChanged();
-  };
-  const back = bid.status === 'SUBMITTED' && bid.nextStatuses.includes('PREPARING');
+function BidAlert({ bidId }: { bidId: string }) {
+  const { data } = useQuery(`inbox:${bidId}`, loadInbox);
+  const item = data?.items.find((i) => i.bidId === bidId);
+  if (!item) return null;
   return (
-    <div className="flex flex-wrap items-start gap-2">
-      {error && <Alert>{error}</Alert>}
-      {bid.status === 'PREPARING' && bid.nextStatuses.includes('SUBMITTED') && (
-        <Button disabled={pending} onClick={() => void move('SUBMITTED')}>
-          Đánh dấu đã nộp
-        </Button>
-      )}
-      {back && (
-        <Button disabled={pending} onClick={() => void move('PREPARING')}>
-          Quay lại đang soạn
-        </Button>
-      )}
-      <ResultAction bid={bid} pending={pending} onMove={(status) => void move(status)} />
-      {bid.dossierLocked && <Tag tone="warning">Đã khóa</Tag>}
-      {bid.status === 'PREPARING' && !bid.dossierLocked && (
-        <ConfirmButton
-          label={`Bỏ theo dõi ${bid.tender.name}`}
-          question="Bỏ theo dõi gói này? Bản nháp, câu hỏi và kết quả quét rủi ro của gói sẽ mất hẳn."
-          busy={pending}
-          onConfirm={() => void run(() => bidApi.remove(bid.id).then(() => navigate('/bids')))}
-        >
-          Bỏ theo dõi
-        </ConfirmButton>
-      )}
-    </div>
-  );
-}
-
-function Header({ row, onChanged }: { row: Execution; onChanged: () => void }) {
-  const { tender } = row.bid;
-  return (
-    <PageHeader
-      title={tender.name}
-      code={`${tender.code} · ${tender.investor} · ${formatMoney(tender.estimatedPrice)}`}
-      action={
-        <div className="flex flex-wrap items-start gap-2">
-          <Tag tone={stageOf(row).tone}>{stageOf(row).name}</Tag>
-          <Actions bid={row.bid} onChanged={onChanged} />
-        </div>
-      }
+    <AlertBanner
+      title={item.detail}
+      detail="Việc đang chờ bạn ở gói này."
+      action={<LinkButton to={item.to}>Xem và xử lý</LinkButton>}
     />
   );
 }
 
+function Frame({ bid, reload }: { bid: Bid; reload: () => void }) {
+  const { pathname } = useLocation();
+  const hub = useRuns(bid.id, (signal) => aiHubApi.drafts(bid.id, signal));
+  const stuck = useQuery(`stuck:${bid.id}`, async (signal) => {
+    const page = await hubApi.list(1, signal, 100);
+    return page.data.find((h) => h.bid.id === bid.id)?.stuck ?? 0;
+  });
+  if (!hub.loaded) return hub.error ? <Alert>{hub.error}</Alert> : <p role="status">Đang tải hồ sơ…</p>;
+  const row = { bid, drafts: hub.runs, stuck: stuck.data ?? 0 };
+  const base = `/bids/${bid.id}`;
+  const { tender } = bid;
+  return (
+    <>
+      <PageHeader
+        title={tender.name}
+        code={`${tender.code} · ${tender.investor} · ${formatMoney(tender.estimatedPrice)}`}
+        action={<Tag tone={stageOf(row).tone}>{stageOf(row).name}</Tag>}
+      />
+      <NextStepBar {...nextStepOf(row)} />
+      <BidAlert bidId={bid.id} />
+      <TabLinks
+        label="Phần của gói thầu"
+        tabs={TABS.map((t) => ({
+          to: base + t.path,
+          icon: t.icon,
+          label: t.label,
+          active: pathname === base + t.path,
+        }))}
+      />
+      <Outlet context={{ row, reload }} />
+    </>
+  );
+}
+
+/** Khung chung của một gói dự thầu: tiêu đề, việc tiếp theo và 8 tab. Nội dung tab là route con. */
 export function BidWorkspaceScreen() {
   const { bidId = '' } = useParams();
   const { data, error, reload } = useQuery(`workspace|${bidId}`, companyBids);
@@ -98,7 +89,7 @@ export function BidWorkspaceScreen() {
       {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
       {!data && !error && <p role="status">Đang tải gói dự thầu…</p>}
       {data && !bid && <p>Không tìm thấy gói dự thầu này.</p>}
-      {bid && <WorkspaceBody key={bid.id} bid={bid} header={(row) => <Header row={row} onChanged={reload} />} />}
+      {bid && <Frame key={bid.id} bid={bid} reload={reload} />}
     </>
   );
 }

@@ -29,6 +29,7 @@ const columnsFor = (onChanged: () => void): Column<Bid>[] => [
   { key: 'price', header: 'Giá trị', align: 'right', cell: ({ tender }) => formatMoney(tender.estimatedPrice) },
   {
     key: 'closing',
+    align: 'center',
     header: 'Hạn đóng',
     cell: ({ tender }) => (
       <>
@@ -39,11 +40,13 @@ const columnsFor = (onChanged: () => void): Column<Bid>[] => [
   },
   {
     key: 'decision',
+    align: 'center',
     header: 'Quyết định',
     cell: (bid) => <GoNoGoButtons tender={bid.tender} bid={bid} onChanged={onChanged} />,
   },
   {
     key: 'interest',
+    align: 'center',
     header: 'Quan tâm',
     cell: (bid) => (
       <InterestToggle tenderId={bid.tender.id} tenderName={bid.tender.name} bid={bid} onChanged={onChanged} />

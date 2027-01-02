@@ -1,10 +1,7 @@
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-const dateTime = new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
-const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const DAY_PARTS = { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' } as const;
+const dateTime = new Intl.DateTimeFormat('vi-VN', { ...DAY_PARTS, hour: '2-digit', minute: '2-digit' });
+const date = new Intl.DateTimeFormat('vi-VN', DAY_PARTS);
 const DAY = 86_400_000;
 
 export const formatMoney = (value: number) => money.format(value);
@@ -32,8 +29,7 @@ export const formatClosing = (iso: string) => closing.format(new Date(iso));
 export const formatDate = (day: string) => date.format(new Date(day));
 
 /** Ngày không có giờ đã qua chưa, tính theo giờ Việt Nam. Đúng ngày hết hạn thì vẫn còn hiệu lực. */
-export const isPastDay = (day: string, now = Date.now()) =>
-  new Date(`${day}T23:59:59+07:00`).getTime() < now;
+export const isPastDay = (day: string, now = Date.now()) => new Date(`${day}T23:59:59+07:00`).getTime() < now;
 
 export const daysUntil = (iso: string, now = Date.now()) => Math.ceil((new Date(iso).getTime() - now) / DAY);
 
@@ -65,3 +61,11 @@ export function daysLeft(iso: string, now = Date.now()) {
   const days = daysUntil(iso, now);
   return days > 0 ? `Còn ${days} ngày` : 'Đã đóng';
 }
+
+/** Chữ thường không dấu, để tìm "thiet bi" vẫn ra "thiết bị". */
+export const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase();

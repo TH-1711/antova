@@ -25,6 +25,25 @@ export type NewHub = { bidId: string; agents: { departmentId: string; config?: A
 /** Chỗ kẹt của một gói: task Lỗi hoặc Đang kẹt, chỉ tính khi còn đang soạn. Cả app đếm theo hàm này. */
 export const stuckOf = ({ bid, stuck }: Pick<HubSummary, 'bid' | 'stuck'>) => (bid.status === 'PREPARING' ? stuck : 0);
 
+const STATES = {
+  action: { label: 'Cần xử lý', tone: 'warning' },
+  running: { label: 'Đang chạy', tone: 'info' },
+  draft: { label: 'Chưa tạo Hub', tone: 'neutral' },
+  idle: { label: 'Chưa giao việc', tone: 'neutral' },
+  handed: { label: 'Đã bàn giao', tone: 'success' },
+} as const;
+
+export const HUB_STATE = STATES;
+
+/** Mỗi Hub rơi vào đúng một nhóm, nhóm cần người làm được ưu tiên. */
+export function hubStateOf(hub: HubSummary): keyof typeof STATES {
+  if (hub.bid.status !== 'PREPARING') return 'handed';
+  const count = (...statuses: (keyof HubSummary['tasks'])[]) => statuses.reduce((n, s) => n + (hub.tasks[s] ?? 0), 0);
+  if (stuckOf(hub) > 0 || count('NEEDS_ANSWER', 'REVIEW') > 0) return 'action';
+  if (count('QUEUED', 'RUNNING') > 0) return 'running';
+  return hub.created ? 'idle' : 'draft';
+}
+
 export function hubLink(bidId: string, params?: Record<string, string>) {
   const query = new URLSearchParams(params).toString();
   return `/ai-hub/${encodeURIComponent(bidId)}${query && `?${query}`}`;

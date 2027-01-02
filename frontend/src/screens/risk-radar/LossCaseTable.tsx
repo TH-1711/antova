@@ -23,7 +23,7 @@ function LossRow({ lossCase: c, pending, onRemove }: RowProps) {
           <div>
             <p className="text-danger text-sm font-semibold">Vì sao trượt</p>
             {c.cause && <p className="font-semibold">{causeLabel(c.cause)}</p>}
-            <p className="wrap-anywhere">{c.reason}</p>
+            <p className="wrap-anywhere whitespace-pre-wrap">{c.reason}</p>
             {c.requirement && (
               <p className="text-muted text-sm wrap-anywhere">
                 Yêu cầu: {c.requirement.name}
@@ -38,7 +38,7 @@ function LossRow({ lossCase: c, pending, onRemove }: RowProps) {
           </div>
           <div>
             <p className="text-success text-sm font-semibold">Bài học</p>
-            <p className="wrap-anywhere">{c.lesson}</p>
+            <p className="wrap-anywhere whitespace-pre-wrap">{c.lesson}</p>
           </div>
           <div className="self-center">
             {c.shared ? (

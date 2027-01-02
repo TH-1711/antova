@@ -24,7 +24,9 @@ Chỉ dùng token trong [tokens.css](../frontend/src/styles/tokens.css).
 
 ### Nền
 
-Trang `canvas`, khối `surface` viền `line`. Không gradient, không bóng đổ, không ảnh nền. Chỉ có nền sáng.
+Trang `canvas`, khối `surface` viền `line`. Chỉ có nền sáng, không ảnh nền.
+
+Được dùng đúng hai nền chuyển màu, `bg-banner` (khối AI, thẻ TovaBot) và `bg-tova` (nền trang TovaBot), cùng một bóng `shadow-panel` (khối nổi trên nội dung, khối AI). Gradient và bóng đổ kiểu khác vẫn cấm. Kiến TovaBot [tova.webp](../frontend/src/assets/tova.webp) chỉ đứng cạnh chỗ TovaBot hay AI lên tiếng, và là ảnh trang trí (`alt=""`).
 
 Ngoại lệ duy nhất: khung đăng nhập và đăng ký dùng ảnh [login-bg.jpg](../frontend/src/assets/login-bg.jpg) từ `lg` trở lên, xem [AuthCard](../frontend/src/components/AuthCard.tsx). Chữ nằm trên ảnh đặt ở vùng sáng bên trái; form vẫn nằm trong khối `surface`.
 
@@ -78,11 +80,11 @@ Ngoại lệ đang có: dấu mộc "Gây loại" (`rounded-md`), chỗ tô câu
 
 | Cần | Dùng |
 |---|---|
-| Nút | [Button](../frontend/src/components/Button.tsx) |
+| Nút | [Button](../frontend/src/components/Button.tsx); icon và màu tự theo chữ đầu nhãn, khai ở [buttonLook](../frontend/src/components/buttonLook.ts): thêm xanh nhạt, sửa chữ xanh, xóa đỏ nhạt |
 | Chuyển trang nhưng trông như nút, nút quay lại đầu trang | [LinkButton](../frontend/src/components/LinkButton.tsx), [BackLink](../frontend/src/components/BackLink.tsx) |
 | Ô nhập, ô nhập nhiều dòng, ô chọn | [TextField](../frontend/src/components/TextField.tsx), [TextAreaField](../frontend/src/components/TextAreaField.tsx), [SelectField](../frontend/src/components/SelectField.tsx) |
 | Chọn file hoặc kéo thả, hiện chỉ nhận .txt | [FilePicker](../frontend/src/components/FilePicker.tsx) |
-| Nút xóa, hỏi lại ngay tại chỗ | [ConfirmButton](../frontend/src/components/ConfirmButton.tsx) |
+| Nút xóa, mở hộp hỏi lại; nút đồng ý xoá màu đỏ | [ConfirmButton](../frontend/src/components/ConfirmButton.tsx) |
 | Bảng, tự xếp thành thẻ trên điện thoại | [DataTable](../frontend/src/components/DataTable.tsx) |
 | Phân trang | [Pagination](../frontend/src/components/Pagination.tsx) |
 | Chuyển nhóm dữ liệu trong một screen, nhóm đang mở nằm trên URL | [TabLinks](../frontend/src/components/TabLinks.tsx) |
@@ -106,12 +108,15 @@ Ngoại lệ đang có: dấu mộc "Gây loại" (`rounded-md`), chỗ tô câu
 | Chọn gói đang dự thầu ở đầu screen | [BidPicker](../frontend/src/components/BidPicker.tsx) |
 | Lỗi, trạng thái trống | [Alert](../frontend/src/components/Alert.tsx), [EmptyState](../frontend/src/components/EmptyState.tsx) |
 | Hình biểu tượng, icon trong ô vuông cạnh tiêu đề hoặc đầu dòng | [Icon](../frontend/src/components/Icon.tsx), [IconBadge](../frontend/src/components/IconBadge.tsx) |
+| Menu trái, thanh trên, ngăn cảnh báo | [SideNav](../frontend/src/components/SideNav.tsx), [TopBar](../frontend/src/components/TopBar.tsx), [AlertDrawer](../frontend/src/components/AlertDrawer.tsx) |
+| Việc kế tiếp của một gói, dải AI Alert | [NextStepBar](../frontend/src/components/NextStepBar.tsx), [AlertBanner](../frontend/src/components/AlertBanner.tsx) |
 | Khung app, khung đăng nhập | [AppShell](../frontend/src/components/AppShell.tsx), [AuthCard](../frontend/src/components/AuthCard.tsx) |
 | Huy hiệu tròn theo lĩnh vực gói thầu, theo loại yêu cầu | [CategoryIcon](../frontend/src/components/CategoryIcon.tsx), [RequirementIcon](../frontend/src/components/RequirementIcon.tsx) |
 | Hạn đóng thầu còn bao nhiêu ngày | [DeadlineTag](../frontend/src/components/DeadlineTag.tsx) |
 | Số liệu chính của một screen, dải tổng quan đầu trang | [HeroCard](../frontend/src/components/HeroCard.tsx), [StatusBoard](../frontend/src/components/StatusBoard.tsx) |
 | Lộ trình các bước trên một hàng | [RouteSteps](../frontend/src/components/RouteSteps.tsx) |
 | Đặt câu hỏi cho TovaBot và danh sách câu trả lời | [AskForm](../frontend/src/components/AskForm.tsx), [QuestionList](../frontend/src/components/QuestionList.tsx) |
+| TovaBot đang trả lời, chữ hiện dần | [Thinking](../frontend/src/components/Thinking.tsx), [Typewriter](../frontend/src/components/Typewriter.tsx) |
 | Kết quả quét rủi ro và từng cảnh báo | [ScanResult](../frontend/src/components/ScanResult.tsx), [RiskCards](../frontend/src/components/RiskCards.tsx) |
 
 Quy cách hiển thị:
@@ -121,8 +126,11 @@ Quy cách hiển thị:
 | Nút chính | Nền `navy`, chữ trắng; mỗi vùng một nút |
 | Nút phụ | Nền trắng, viền `control` |
 | Nhãn trạng thái (`Tag`) | Viên tròn, 14px semibold, có chấm hoặc icon, nền nhạt theo trạng thái |
-| Tab (`TabLinks`) | Khung viền bọc ngoài; tab đang mở nền `wash`, chữ `primary` |
-| Bảng (`DataTable`) | Không kẻ dọc; dòng cách nhau bằng `line`; tiền canh phải |
+| Tab (`TabLinks`) | Dải trắng, tab đang mở gạch chân và chữ `primary`; `inset` khi nằm đầu `Panel`; `pill` chỉ ở TovaBot |
+| Bảng (`DataTable`) | Viền ngoài bo góc, chỉ kẻ ngang bằng `line`, không kẻ dọc; tiêu đề cột, chữ ngắn và ngày căn giữa, tiền và dung lượng căn phải trong cột co vừa nội dung, số đếm ngắn nằm giữa cột với chữ số thẳng hàng phải (`align: 'count'`), chữ dài căn trái; chữ dài trong ô cắt bằng "…" |
+| Việc mở trang khác trong dòng bảng, danh sách | [ActionLink](../frontend/src/components/ActionLink.tsx): nút viền có icon, không để chữ liên kết |
+| Chữ dài | Một dòng, cắt bằng `truncate` hoặc `cell-clip`; [TruncateTooltip](../frontend/src/components/TruncateTooltip.tsx) tự hiện đủ chữ. Đoạn văn và câu trả lời vẫn xuống dòng |
+| Ô chọn | [SelectField](../frontend/src/components/SelectField.tsx) (dựng trên Radix Select), không dùng `<select>` trần |
 | Thẻ số liệu gọn | Một hàng: số rồi nhãn, đệm 16px ngang 8px dọc |
 | Icon đầu dòng | Tròn nền `wash`; yêu cầu gây loại thì nền đỏ nhạt |
 
@@ -130,7 +138,7 @@ Component có nhiều kiểu thì theo cách khai báo `variant` của [Button](
 
 ## Cấp 3: Loại screen
 
-**Khung app:** cột menu 15rem dính bên trái (logo, tên công ty, menu chia nhóm, người dùng ở đáy), nội dung bên phải. Dưới `lg` menu gộp vào nút "Menu".
+**Khung app:** cột menu 14rem dính sát mép trái (logo, thẻ TovaBot, menu chia nhóm chỉ có chữ và số đếm, người dùng ở đáy), thanh trên dính (đường dẫn, chuông cảnh báo), nội dung bên phải. Nút TovaBot nổi mở khung chat ngay trên trang. Dưới `lg` menu gộp vào nút "Menu".
 
 | Loại màn | Thứ tự từ trên xuống |
 |---|---|

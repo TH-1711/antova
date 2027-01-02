@@ -7,10 +7,10 @@ import { useSubmit } from '@/lib/useSubmit';
 import { ChoiceGroup } from './ChoiceGroup';
 import { PriceRange } from './PriceRange';
 import { toProfile } from './toProfile';
-import { useUnsavedWarning } from './useUnsavedWarning';
+import { useUnsavedWarning } from '@/lib/useUnsavedWarning';
 
 export function TasteForm({ profile, onSaved }: { profile: TasteProfile; onSaved: () => void }) {
-  const { markDirty, markSaved } = useUnsavedWarning('Khẩu vị chưa lưu sẽ mất. Rời trang?');
+  const { markDirty, markSaved } = useUnsavedWarning('Khẩu vị chưa lưu sẽ mất. Vẫn thoát?');
   const { pending, error, fields, onSubmit } = useSubmit(async (form) => {
     await tasteApi.save(toProfile(form));
     markSaved();

@@ -8,7 +8,8 @@ export function useBidChoice() {
   const { data, error, reload } = useQuery('bids', (signal) =>
     bidApi.list({ status: '', page: 1, perPage: 100 }, signal),
   );
-  const bids = data?.data;
+  // Gói còn chờ quyết định thì chưa hỏi, chưa quét.
+  const bids = data?.data.filter((b) => b.status !== 'SAVED');
   const selected = bids?.find((b) => b.id === params.get('bid')) ?? bids?.[0];
   return { bids, selected, error, onReload: reload, onChoose: (id: string) => setParams({ bid: id }) };
 }

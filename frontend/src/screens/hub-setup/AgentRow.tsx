@@ -23,7 +23,7 @@ export function AgentRow({ agent, team, people }: Props) {
   const owners = representativeOptions(agent, settings.ownerUserId, people);
   return (
     <li className="grid gap-3 py-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-3">
           <input
             type="checkbox"
@@ -47,7 +47,7 @@ export function AgentRow({ agent, team, people }: Props) {
                 onChange={(e) => form.set({ ownerUserId: e.target.value || null })}
               />
             </div>
-            <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+            <Button className="min-h-11" aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? 'Thu cấu hình' : 'Sửa cấu hình'}
             </Button>
           </>

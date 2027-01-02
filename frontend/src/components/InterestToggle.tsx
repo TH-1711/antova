@@ -16,7 +16,7 @@ export function InterestToggle({ tenderId, tenderName, bid, onChanged }: Props) 
   };
   if (bid && bid.status !== 'SAVED') return <span className="text-muted">—</span>;
   return (
-    <div className="grid justify-items-start gap-2">
+    <div className="grid justify-items-center gap-2">
       {bid ? (
         <ConfirmButton
           label={`Bỏ quan tâm: ${tenderName}`}

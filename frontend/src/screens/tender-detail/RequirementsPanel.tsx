@@ -44,7 +44,7 @@ const COLUMNS: Column<Requirement>[] = [
       </>
     ),
   },
-  { key: 'severity', header: 'Hậu quả', cell: (r) => <Tag tone="danger">{r.severity}</Tag> },
+  { key: 'severity', align: 'center', header: 'Hậu quả', cell: (r) => <Tag tone="danger">{r.severity}</Tag> },
 ];
 
 function RequirementTable({ latest }: { latest?: Extraction }) {
@@ -65,7 +65,12 @@ export function RequirementsPanel({ tenderId }: { tenderId: string }) {
     <Panel
       title="Yêu cầu trong HSMT"
       action={
-        <Button variant={reviewable ? 'secondary' : 'primary'} busy={running} busyLabel="AI đang đọc HSMT…" onClick={start}>
+        <Button
+          variant={reviewable ? 'secondary' : 'primary'}
+          busy={running}
+          busyLabel="AI đang đọc HSMT…"
+          onClick={start}
+        >
           {latest ? 'Trích lại' : 'Trích yêu cầu'}
         </Button>
       }

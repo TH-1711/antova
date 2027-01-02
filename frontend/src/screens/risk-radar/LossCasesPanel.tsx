@@ -12,6 +12,7 @@ import { LossCaseTable } from './LossCaseTable';
 export function LossCasesPanel() {
   const [adding, setAdding] = useState(false);
   const [page, setPage] = useState(1);
+  const [saved, setSaved] = useState(false);
   const { data, error, reload } = useQuery(String(page), (signal) => riskApi.lossCases(page, signal));
 
   function refresh() {
@@ -23,7 +24,18 @@ export function LossCasesPanel() {
   return (
     <Panel title="Ca trượt thầu cũ" action={!adding && <Button onClick={() => setAdding(true)}>Thêm ca trượt</Button>}>
       <div className="grid gap-6">
-        {adding && <LossCaseForm onSaved={refresh} onCancel={() => setAdding(false)} />}
+        {adding && (
+          <LossCaseForm
+            onSaved={() => {
+              setSaved(true);
+              refresh();
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        )}
+        <p role="status" className="text-success font-semibold empty:hidden">
+          {saved && !adding ? 'Đã lưu ca trượt.' : ''}
+        </p>
         {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
         {!data && !error && (
           <p role="status" className="text-muted py-12 text-center">

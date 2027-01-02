@@ -34,6 +34,79 @@
 
   --radius-control: 8px; /* nút, ô nhập */
   --radius-panel: 12px; /* khối lớn */
+  /* Kiến TovaBot bò qua lại trong lúc chờ câu trả lời. */
+  --animate-crawl: crawl 3.2s linear infinite;
+  --animate-waddle: waddle 0.35s ease-in-out infinite alternate;
+
+  @keyframes crawl {
+    0% {
+      transform: translateX(0) scaleX(1);
+    }
+    48% {
+      transform: translateX(7rem) scaleX(1);
+    }
+    50% {
+      transform: translateX(7rem) scaleX(-1);
+    }
+    98% {
+      transform: translateX(0) scaleX(-1);
+    }
+    100% {
+      transform: translateX(0) scaleX(1);
+    }
+  }
+  @keyframes waddle {
+    from {
+      transform: rotate(-9deg) translateY(0);
+    }
+    to {
+      transform: rotate(9deg) translateY(-2px);
+    }
+  }
+
+  /* Bóng duy nhất được dùng, cho khối nổi: khung cảnh báo, nút TovaBot, khối AI. */
+  --shadow-panel: 0 2px 8px rgb(30 53 85 / 10%);
+}
+
+/* Nền chuyển màu duy nhất được dùng, cho khối AI và thẻ TovaBot. */
+@utility bg-banner {
+  background-image: linear-gradient(110deg, var(--color-wash), var(--color-surface) 80%);
+}
+
+/* Nền riêng của trang TovaBot: hai quầng màu nhạt trên nền trang. */
+@utility bg-tova {
+  background-image:
+    radial-gradient(ellipse at 30% 10%, var(--color-wash), transparent 45%),
+    radial-gradient(ellipse at 90% 15%, color-mix(in srgb, var(--color-sky) 14%, transparent), transparent 42%);
+}
+
+/* Ô bảng không xuống dòng: chữ dài cắt bằng "…", tooltip chung hiện đủ chữ. Nút và nhãn (inline-flex) giữ nguyên. */
+@utility cell-clip {
+  white-space: nowrap;
+  & > a:not(.inline-flex),
+  & > span:not(.inline-flex),
+  & > p,
+  & > strong {
+    display: block;
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Ô căn giữa: cả chữ lẫn khối con (nhãn, nút, thanh tiến độ) nằm giữa ô. */
+@utility cell-center {
+  text-align: center;
+  & > * {
+    justify-content: center;
+    margin-inline: auto;
+  }
+  /* Hàng nút hay lưới xếp dọc nằm một lớp sâu hơn cũng phải vào giữa. */
+  & > * > .flex,
+  & > * > .grid {
+    justify-content: center;
+    justify-items: center;
+  }
 }
 
 @layer base {

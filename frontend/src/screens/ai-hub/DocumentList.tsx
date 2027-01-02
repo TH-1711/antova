@@ -1,3 +1,4 @@
+import { ActionLink } from '@/components/ActionLink';
 import { Link } from 'react-router';
 import { DataTable, type Column } from '@/components/DataTable';
 import { Icon } from '@/components/Icon';
@@ -26,15 +27,17 @@ function columns(bidId: string): Column<Task>[] {
         </Link>
       ),
     },
-    { key: 'agent', header: 'Phòng đóng góp', cell: (t) => t.agent },
-    { key: 'version', header: 'Phiên bản', cell: (t) => versionsOf(t).length || '—' },
+    { key: 'agent', align: 'center', header: 'Phòng đóng góp', cell: (t) => t.agent },
+    { key: 'version', align: 'center', header: 'Phiên bản', cell: (t) => versionsOf(t).length || '—' },
     {
       key: 'state',
+      align: 'center',
       header: 'Trạng thái',
       cell: (t) => <Tag tone={AGENT_STATES[t.state].tone}>{AGENT_STATES[t.state].label}</Tag>,
     },
     {
       key: 'updated',
+      align: 'center',
       header: 'Cập nhật',
       cell: (t) => (versionsOf(t)[0] ? formatDateTime(versionsOf(t)[0]?.createdAt ?? '') : '—'),
     },
@@ -42,9 +45,9 @@ function columns(bidId: string): Column<Task>[] {
       key: 'next',
       header: 'Việc tiếp theo',
       cell: (t) => (
-        <Link to={open(t)} className="text-primary font-semibold whitespace-nowrap hover:underline">
+        <ActionLink to={open(t)} icon="open">
           {AGENT_ACTIONS[t.state]}
-        </Link>
+        </ActionLink>
       ),
     },
   ];
@@ -58,10 +61,10 @@ export function DocumentList({ bid, drafts }: { bid: Bid; drafts: Draft[] }) {
     <Panel title={`Bộ hồ sơ dự thầu · ${approved}/${tasks.length} đã phê duyệt`}>
       <DataTable caption="Tài liệu của bộ hồ sơ" columns={columns(bid.id)} rows={tasks} rowKey={(t) => t.kind} />
       <p className="text-muted border-line mt-3 border-t pt-3">
-        File giấy tờ của công ty chưa được lưu trên máy chủ nên không nằm trong danh sách này.{' '}
-        <Link to={`/tenders/${bid.tender.id}/dossier`} className="text-primary font-semibold hover:underline">
+        File giấy tờ của công ty nằm ở Năng lực công ty, mục File minh chứng, không nằm trong danh sách này.{' '}
+        <ActionLink to={`/tenders/${bid.tender.id}/dossier`} icon="list">
           Xem bảng đối chiếu hồ sơ
-        </Link>
+        </ActionLink>
       </p>
     </Panel>
   );
