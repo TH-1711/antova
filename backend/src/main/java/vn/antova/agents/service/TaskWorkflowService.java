@@ -12,6 +12,7 @@ import vn.antova.agents.dto.TaskReviewRequest;
 import vn.antova.agents.entity.MessageKind;
 import vn.antova.agents.entity.Task;
 import vn.antova.agents.entity.TaskStatus;
+import vn.antova.agents.logic.HubLogic;
 import vn.antova.agents.logic.TaskLogic;
 import vn.antova.agents.logic.TaskPolicyLogic;
 import vn.antova.common.security.CurrentUser;
@@ -27,14 +28,17 @@ public class TaskWorkflowService {
     private final TaskPolicyLogic policy;
     private final ApplicationEventPublisher events;
     private final TaskDossierService dossierService;
+    private final HubLogic hubLogic;
 
     public TaskWorkflowService(TaskService taskService, TaskLogic taskLogic, TaskPolicyLogic policy,
-            ApplicationEventPublisher events, TaskDossierService dossierService) {
+            ApplicationEventPublisher events, TaskDossierService dossierService,
+            HubLogic hubLogic) {
         this.taskService = taskService;
         this.taskLogic = taskLogic;
         this.policy = policy;
         this.events = events;
         this.dossierService = dossierService;
+        this.hubLogic = hubLogic;
     }
 
     public TaskResponse dispatch(CurrentUser current, UUID id) {
@@ -47,7 +51,7 @@ public class TaskWorkflowService {
         queue(current, task);
         taskLogic.addMessage(task, actor.name(), MessageKind.SYSTEM, "Đã duyệt gửi task.");
         var brief = task.getBrief();
-        var recipient = taskService.representativeEmail(current, actor, brief.departmentId());
+        var recipient = taskService.representativeEmail(current, actor, brief.bidId(), brief.departmentId());
         events.publishEvent(new TaskDispatched(task.getCompanyId(), task.getId(), brief.title(), recipient));
         return taskService.get(current, id);
     }
@@ -134,6 +138,7 @@ public class TaskWorkflowService {
     }
 
     private void queue(CurrentUser current, Task task) {
+        hubLogic.requireInTeam(task.getCompanyId(), task.getBrief().bidId(), task.getBrief().departmentId());
         taskLogic.move(task, TaskStatus.QUEUED);
         events.publishEvent(new TaskQueued(current, task.getId()));
     }

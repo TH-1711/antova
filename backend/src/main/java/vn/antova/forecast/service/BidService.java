@@ -34,10 +34,18 @@ public class BidService {
 
     @Transactional(readOnly = true)
     public Page<BidResponse> list(CurrentUser user, String status, int page, int perPage) {
-        var bids = bidLogic.list(user.companyId(), status, page, perPage);
+        return toResponses(user, bidLogic.list(user.companyId(), status, page, perPage));
+    }
+
+    private Page<BidResponse> toResponses(CurrentUser user, Page<Bid> bids) {
         var tenders = tenderService.getAll(bids.map(Bid::getTenderId).getContent());
         var locked = lockLogic.lockedAmong(user.companyId(), bids.map(Bid::getId).getContent());
         return bids.map(bid -> toResponse(bid, tenders.get(bid.getTenderId()), locked.contains(bid.getId())));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<BidResponse> listJoined(CurrentUser user, int page, int perPage) {
+        return toResponses(user, bidLogic.listJoined(user.companyId(), page, perPage));
     }
 
     /** Danh sách rỗng khi công ty chưa theo gói này. */

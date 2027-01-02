@@ -36,8 +36,8 @@ public class AgentService {
         var members = memberService.list(current);
         var me = memberService.current(current);
         return departmentService.list(current).stream()
-                .map(d -> toResponse(d,
-                        agentLogic.profileOrDefault(saved, d.id(), d.code(), d.name()), members, me))
+                .map(d -> toResponse(d, agentLogic.profileOrDefault(saved, d.id(), d.code(), d.name()), members,
+                        canEdit(me, d.id())))
                 .toList();
     }
 
@@ -58,8 +58,8 @@ public class AgentService {
         return agentLogic.canEdit(me.admin(), me.lead(), me.departmentId(), departmentId);
     }
 
-    private AgentResponse toResponse(DepartmentResponse d, AgentProfile p, List<MemberResponse> members,
-            MemberResponse me) {
+    static AgentResponse toResponse(DepartmentResponse d, AgentProfile p, List<MemberResponse> members,
+            boolean editable) {
         var owner = members.stream()
                 .filter(m -> p.ownerUserId() != null
                         ? m.id().equals(p.ownerUserId())
@@ -67,10 +67,10 @@ public class AgentService {
                 .findFirst().map(MemberResponse::fullName).orElse(null);
         return new AgentResponse(d.id(), d.code(), d.name(), d.active(), p.name(), p.icon(), p.description(),
                 p.actions(), p.dataScopes(), p.tools(), p.steps(), p.rules(), p.ownerUserId(), owner, p.enabled(),
-                canEdit(me, d.id()));
+                editable);
     }
 
-    private static AgentProfile toProfile(AgentRequest r) {
+    static AgentProfile toProfile(AgentRequest r) {
         return new AgentProfile(r.name().strip(), r.icon(), r.description().strip(), r.actions(), r.dataScopes(),
                 r.tools(), r.steps(), r.rules().strip(), r.ownerUserId(), r.enabled());
     }

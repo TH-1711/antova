@@ -22,6 +22,11 @@ public enum TaskStatus {
     /** Hết hiệu lực. */
     OBSOLETE;
 
+    /** Chỗ kẹt: cả app đếm theo hàm này. */
+    public boolean stuck() {
+        return this == FAILED || this == BLOCKED;
+    }
+
     public boolean canBecome(TaskStatus next) {
         if (this != OBSOLETE && next == OBSOLETE) {
             return true;

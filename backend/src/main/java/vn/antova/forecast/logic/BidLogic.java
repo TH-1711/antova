@@ -1,6 +1,7 @@
 package vn.antova.forecast.logic;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +32,12 @@ public class BidLogic {
     /** status để trống là lấy mọi trạng thái. */
     public Page<Bid> list(UUID companyId, String status, int page, int perPage) {
         var statuses = status.isEmpty() ? List.of(BidStatus.values()) : List.of(parse(status));
+        return bidRepo.search(companyId, statuses, PageRequest.of(page - 1, perPage));
+    }
+
+    /** Mọi gói đã tham gia, tức là không còn ở mức Đã lưu. */
+    public Page<Bid> listJoined(UUID companyId, int page, int perPage) {
+        var statuses = Arrays.stream(BidStatus.values()).filter(s -> s != BidStatus.SAVED).toList();
         return bidRepo.search(companyId, statuses, PageRequest.of(page - 1, perPage));
     }
 

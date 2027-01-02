@@ -9,11 +9,13 @@ import tools.jackson.databind.json.JsonMapper;
 import vn.antova.agents.dto.WorkPackage;
 import vn.antova.agents.dto.WorkPackageInput;
 import vn.antova.agents.entity.AgentProfile;
+import vn.antova.agents.entity.BidAgent;
 import vn.antova.agents.entity.MessageKind;
 import vn.antova.agents.entity.Task;
 import vn.antova.agents.entity.TaskBrief;
 import vn.antova.agents.entity.TaskStatus;
 import vn.antova.agents.logic.AgentLogic;
+import vn.antova.agents.logic.HubLogic;
 import vn.antova.agents.logic.TaskLogic;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.company.dto.DepartmentResponse;
@@ -28,14 +30,16 @@ public class TaskRunService {
 
     private final TaskLogic taskLogic;
     private final AgentLogic agentLogic;
+    private final HubLogic hubLogic;
     private final DepartmentService departmentService;
     private final TaskContextService contextService;
     private final JsonMapper json;
 
-    public TaskRunService(TaskLogic taskLogic, AgentLogic agentLogic, DepartmentService departmentService,
+    public TaskRunService(TaskLogic taskLogic, AgentLogic agentLogic, HubLogic hubLogic, DepartmentService departmentService,
             TaskContextService contextService, JsonMapper json) {
         this.taskLogic = taskLogic;
         this.agentLogic = agentLogic;
+        this.hubLogic = hubLogic;
         this.departmentService = departmentService;
         this.contextService = contextService;
         this.json = json;
@@ -45,12 +49,13 @@ public class TaskRunService {
     public Optional<WorkPackageInput> start(CurrentUser user, UUID taskId) {
         var task = taskLogic.get(taskId, user.companyId());
         var departments = departmentService.list(user);
-        var agent = agent(user, task, departments);
+        var team = hubLogic.team(user.companyId(), task.getBrief().bidId());
+        var agent = agent(user, task, departments, team);
         if (task.getStatus() != TaskStatus.QUEUED || !agent.enabled()) {
             return Optional.empty();
         }
         taskLogic.move(task, TaskStatus.RUNNING);
-        return Optional.of(contextService.build(user, task, agent, departments));
+        return Optional.of(contextService.build(user, task, agent, reachable(task, departments, team)));
     }
 
     /** Task đã bị bỏ trong lúc chạy thì kết quả không được ghi. */
@@ -62,10 +67,11 @@ public class TaskRunService {
         task.record(content, aiMode);
         task.attach(json.writeValueAsString(pack));
         var departments = departmentService.list(user);
-        var name = agent(user, task, departments).name();
+        var team = hubLogic.team(user.companyId(), task.getBrief().bidId());
+        var name = agent(user, task, departments, team).name();
         pack.missing().forEach(q -> taskLogic.addMessage(task, name, MessageKind.QUESTION, q.question()));
         taskLogic.move(task, pack.missing().isEmpty() ? TaskStatus.REVIEW : TaskStatus.NEEDS_ANSWER);
-        propose(user, task, pack.proposals(), departments);
+        propose(user, task, pack.proposals(), reachable(task, departments, team));
     }
 
     public void fail(CurrentUser user, UUID taskId, String reason) {
@@ -78,11 +84,25 @@ public class TaskRunService {
         taskLogic.move(task, TaskStatus.FAILED);
     }
 
-    private AgentProfile agent(CurrentUser user, Task task, List<DepartmentResponse> departments) {
+    /** Gói có Hub thì lấy cấu hình của gói, kể cả phòng vừa ra khỏi đội để còn tên agent. */
+    private AgentProfile agent(
+            CurrentUser user, Task task, List<DepartmentResponse> departments, List<BidAgent> team) {
         var id = task.getBrief().departmentId();
+        var own = team.stream().filter(a -> a.getDepartmentId().equals(id)).findFirst();
+        if (own.isPresent()) {
+            return own.get().getProfile();
+        }
         var department = departments.stream().filter(d -> d.id().equals(id)).findFirst().orElseThrow();
         return agentLogic.profileOrDefault(
                 agentLogic.saved(user.companyId()), id, department.code(), department.name());
+    }
+
+    /** Phòng AI được biết và được đề xuất: phòng trong đội của gói, cộng phòng của chính task. */
+    private List<DepartmentResponse> reachable(
+            Task task, List<DepartmentResponse> departments, List<BidAgent> team) {
+        return departments.stream()
+                .filter(d -> d.id().equals(task.getBrief().departmentId()) || hubLogic.inTeam(team, d.id()))
+                .toList();
     }
 
     /** Đề xuất thành task con chờ người đại diện phòng này duyệt gửi. Quá giới hạn thì bỏ qua. */

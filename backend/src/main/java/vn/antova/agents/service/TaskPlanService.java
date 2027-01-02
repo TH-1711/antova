@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.antova.agents.dto.TaskResponse;
 import vn.antova.agents.entity.TaskBrief;
 import vn.antova.agents.entity.TaskStatus;
+import vn.antova.agents.logic.HubLogic;
 import vn.antova.agents.logic.RequirementRoutingLogic;
 import vn.antova.agents.logic.TaskLogic;
 import vn.antova.agents.logic.TaskPolicyLogic;
@@ -36,16 +37,18 @@ public class TaskPlanService {
     private final RequirementRoutingLogic routing;
     private final BidContextService bidContextService;
     private final DepartmentService departmentService;
+    private final HubLogic hubLogic;
 
     public TaskPlanService(TaskService taskService, TaskLogic taskLogic, TaskPolicyLogic policy,
             RequirementRoutingLogic routing, BidContextService bidContextService,
-            DepartmentService departmentService) {
+            DepartmentService departmentService, HubLogic hubLogic) {
         this.taskService = taskService;
         this.taskLogic = taskLogic;
         this.policy = policy;
         this.routing = routing;
         this.bidContextService = bidContextService;
         this.departmentService = departmentService;
+        this.hubLogic = hubLogic;
     }
 
     /** Phòng đã có task của gói này thì không đề xuất thêm. Trả về các task mới. */
@@ -56,7 +59,10 @@ public class TaskPlanService {
             throw new ApiException(HttpStatus.CONFLICT, "no_requirements",
                     "Gói này chưa có yêu cầu HSMT. Nạp và trích HSMT trước.");
         }
-        var departments = departmentService.list(current).stream().filter(DepartmentResponse::active).toList();
+        var team = hubLogic.team(current.companyId(), bidId);
+        var departments = departmentService.list(current).stream()
+                .filter(d -> d.active() && hubLogic.inTeam(team, d.id()))
+                .toList();
         var taken = taskLogic.list(current.companyId()).stream()
                 .filter(t -> t.getBrief().bidId().equals(bidId) && t.getBrief().parentId() == null)
                 .filter(t -> t.getStatus() != TaskStatus.OBSOLETE)

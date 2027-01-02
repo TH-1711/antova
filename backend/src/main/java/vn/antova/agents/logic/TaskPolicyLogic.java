@@ -1,5 +1,6 @@
 package vn.antova.agents.logic;
 
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -16,15 +17,23 @@ public class TaskPolicyLogic {
     /** Bid Manager thấy hết. Người khác thấy task phòng mình nhận, người đại diện thấy cả task phòng mình giao. */
     public boolean canView(Task task, TaskActor actor) {
         var brief = task.getBrief();
+        return canView(brief.bidId(), brief.departmentId(), brief.assignerDepartmentId(), actor);
+    }
+
+    /** Dùng khi chỉ có số đếm, không nạp task. */
+    public boolean canView(UUID bidId, UUID departmentId, UUID assignerId, TaskActor actor) {
         return actor.admin()
-                || brief.departmentId().equals(actor.departmentId())
-                || canApprove(task, actor);
+                || departmentId.equals(actor.departmentId())
+                || canApprove(bidId, assignerId, actor);
     }
 
     /** Người đại diện bên giao duyệt gửi và duyệt kết quả. */
     public boolean canApprove(Task task, TaskActor actor) {
-        var assigner = task.getBrief().assignerDepartmentId();
-        return actor.admin() || assigner != null && actor.represents(assigner);
+        return canApprove(task.getBrief().bidId(), task.getBrief().assignerDepartmentId(), actor);
+    }
+
+    private boolean canApprove(UUID bidId, UUID assignerId, TaskActor actor) {
+        return actor.admin() || assignerId != null && actor.represents(bidId, assignerId);
     }
 
     public boolean canWork(Task task, TaskActor actor) {

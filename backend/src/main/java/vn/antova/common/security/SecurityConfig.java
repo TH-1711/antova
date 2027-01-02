@@ -50,6 +50,9 @@ class SecurityConfig {
                         .requestMatchers("/api/v1/members/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/departments").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/departments/*").hasRole("ADMIN")
+                        // Tạo Hub và cho phòng ra khỏi đội. Sửa agent thì người đại diện cũng được, service kiểm.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/hubs").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/hubs/*/agents/*").hasRole("ADMIN")
                         // Duyệt, khóa và mở khóa hồ sơ. Đọc và tải về thì ADMIN và STAFF đều được.
                         .requestMatchers(HttpMethod.POST, "/api/v1/approvals", "/api/v1/bids/*/locks").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/drafts/*", "/api/v1/bids/*/locks/*").hasRole("ADMIN")

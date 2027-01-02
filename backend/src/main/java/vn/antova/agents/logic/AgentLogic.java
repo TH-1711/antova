@@ -42,12 +42,17 @@ public class AgentLogic {
         return admin || lead && departmentId.equals(ownDepartment);
     }
 
-    public void save(UUID companyId, UUID departmentId, AgentProfile profile) {
+    /** Mọi lựa chọn của agent, ở thư viện mẫu hay ở Hub, phải nằm trong danh mục. */
+    public void requireKnown(AgentProfile profile) {
         requireKnown(List.of(profile.icon()), AgentCatalog.ICONS);
         requireKnown(profile.actions(), AgentCatalog.ACTIONS);
         requireKnown(profile.dataScopes(), AgentCatalog.DATA_SCOPES);
         requireKnown(profile.tools(), AgentCatalog.TOOLS);
         requireKnown(profile.steps(), AgentCatalog.STEPS);
+    }
+
+    public void save(UUID companyId, UUID departmentId, AgentProfile profile) {
+        requireKnown(profile);
         agentRepo.findByCompanyIdAndDepartmentId(companyId, departmentId).ifPresentOrElse(
                 config -> config.update(profile),
                 () -> agentRepo.save(new AgentConfig(companyId, departmentId, profile)));

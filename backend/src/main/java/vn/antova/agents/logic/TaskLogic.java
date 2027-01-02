@@ -1,5 +1,6 @@
 package vn.antova.agents.logic;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.antova.agents.entity.MessageKind;
 import vn.antova.agents.entity.Task;
 import vn.antova.agents.entity.TaskBrief;
+import vn.antova.agents.entity.TaskCount;
 import vn.antova.agents.entity.TaskMessage;
 import vn.antova.agents.entity.TaskStatus;
 import vn.antova.agents.repo.TaskMessageRepo;
@@ -31,6 +33,10 @@ public class TaskLogic {
 
     public List<Task> list(UUID companyId) {
         return taskRepo.findByCompanyIdOrderByCreatedAtDesc(companyId);
+    }
+
+    public List<TaskCount> countByBid(UUID companyId, Collection<UUID> bidIds) {
+        return bidIds.isEmpty() ? List.of() : taskRepo.countByBid(companyId, bidIds);
     }
 
     public Task get(UUID id, UUID companyId) {

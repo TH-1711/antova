@@ -1,6 +1,8 @@
 package vn.antova.agents.service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import vn.antova.agents.entity.Task;
 import vn.antova.agents.entity.TaskActor;
 import vn.antova.agents.entity.TaskBrief;
 import vn.antova.agents.logic.AgentLogic;
+import vn.antova.agents.logic.HubLogic;
 import vn.antova.agents.logic.TaskLogic;
 import vn.antova.agents.logic.TaskPolicyLogic;
 import vn.antova.common.security.CurrentUser;
@@ -29,17 +32,19 @@ public class TaskService {
     private final TaskLogic taskLogic;
     private final TaskPolicyLogic policy;
     private final AgentLogic agentLogic;
+    private final HubLogic hubLogic;
     private final MemberService memberService;
     private final DepartmentService departmentService;
     private final BidService bidService;
     private final JsonMapper json;
 
     public TaskService(TaskLogic taskLogic, TaskPolicyLogic policy, AgentLogic agentLogic,
-            MemberService memberService, DepartmentService departmentService, BidService bidService,
+            HubLogic hubLogic, MemberService memberService, DepartmentService departmentService, BidService bidService,
             JsonMapper json) {
         this.taskLogic = taskLogic;
         this.policy = policy;
         this.agentLogic = agentLogic;
+        this.hubLogic = hubLogic;
         this.memberService = memberService;
         this.departmentService = departmentService;
         this.bidService = bidService;
@@ -72,6 +77,7 @@ public class TaskService {
         var actor = actor(current);
         bidService.get(current, request.bidId());
         departmentService.requireActive(request.departmentId(), current.companyId());
+        hubLogic.requireInTeam(current.companyId(), request.bidId(), request.departmentId());
         var brief = new TaskBrief(request.bidId(), request.departmentId(), assigner(current, actor, request),
                 request.parentId(), request.title().strip(), request.detail().strip(), request.actionCode(),
                 request.deadline());
@@ -100,9 +106,9 @@ public class TaskService {
         return task;
     }
 
-    /** Mail của người phụ trách agent, không chỉ định thì của trưởng phòng. null khi phòng chưa có ai. */
-    String representativeEmail(CurrentUser current, TaskActor actor, UUID departmentId) {
-        var owner = actor.owners().get(departmentId);
+    /** Mail của người đại diện phòng ở gói này, không chỉ định thì của trưởng phòng. null khi phòng chưa có ai. */
+    String representativeEmail(CurrentUser current, TaskActor actor, UUID bidId, UUID departmentId) {
+        var owner = actor.ownerOf(bidId, departmentId);
         return memberService.list(current).stream()
                 .filter(m -> owner != null
                         ? m.id().equals(owner)
@@ -115,7 +121,22 @@ public class TaskService {
         var owners = agentLogic.saved(current.companyId()).entrySet().stream()
                 .filter(entry -> entry.getValue().ownerUserId() != null)
                 .collect(Collectors.toMap(entry -> entry.getKey(), entry -> entry.getValue().ownerUserId()));
-        return new TaskActor(me.id(), me.fullName(), me.admin(), me.lead(), me.departmentId(), owners);
+        return new TaskActor(me.id(), me.fullName(), me.admin(), me.lead(), me.departmentId(), owners,
+                hubOwners(current));
+    }
+
+    /** Gói có Hub luôn có một mục, dù chưa ai được chỉ định. Người đã chuyển phòng thì không còn đại diện. */
+    private Map<UUID, Map<UUID, UUID>> hubOwners(CurrentUser current) {
+        var departmentOf = new HashMap<UUID, UUID>();
+        memberService.list(current).forEach(m -> departmentOf.put(m.id(), m.departmentId()));
+        var hubs = new HashMap<UUID, Map<UUID, UUID>>();
+        for (var row : hubLogic.owners(current.companyId())) {
+            var hub = hubs.computeIfAbsent(row.bidId(), id -> new HashMap<>());
+            if (row.ownerUserId() != null && row.departmentId().equals(departmentOf.get(row.ownerUserId()))) {
+                hub.put(row.departmentId(), row.ownerUserId());
+            }
+        }
+        return hubs;
     }
 
     private JsonNode workPackage(Task task) {

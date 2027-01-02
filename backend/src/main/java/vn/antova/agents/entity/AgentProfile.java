@@ -21,4 +21,9 @@ public record AgentProfile(
         @Convert(converter = StringListConverter.class) List<String> steps,
         String rules,
         UUID ownerUserId,
-        boolean enabled) {}
+        boolean enabled) {
+
+    public AgentProfile withOwner(UUID owner) {
+        return new AgentProfile(name, icon, description, actions, dataScopes, tools, steps, rules, owner, enabled);
+    }
+}
