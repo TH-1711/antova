@@ -23,8 +23,14 @@ _NUMBERED_EXAMPLE = re.compile(r"^\W*Ví dụ \d+\s*:")
 # Ví dụ có đánh số kéo dài qua nhiều đoạn, tới khi sang ghi chú, đề mục hoặc ý khác.
 _AFTER_EXAMPLE = re.compile(r"^(\(\d+\)|Mục \d|Chương [IVX]|Phần \d|\d+\.\d|- (?!Ví dụ))")
 _BRACKET = re.compile(r"\[[^\]]*\]?")
+# Mô hình hay rút gọn câu trích dài bằng dấu ba chấm, có khi đặt trong ngoặc.
+_ELLIPSIS = re.compile(r"\s*[\[(]?\s*(?:\.{3,}|…)\s*[\])]?\s*")
+# Hai đoạn của một câu trích rút gọn phải gần nhau, để không ghép tên yêu cầu này với con số của yêu cầu khác.
+MAX_GAP = 200
 
 Span = tuple[int, int]
+# Một chỗ tìm thấy câu trích: một khoảng, hoặc nhiều khoảng nối tiếp khi câu trích bị rút gọn.
+Match = tuple[Span, ...]
 
 
 @dataclass(frozen=True)
@@ -46,24 +52,22 @@ class Evidence:
 
     def problem(self, page: int, quote: str) -> str | None:
         """Lý do câu trích không dùng được, hoặc None nếu dùng được."""
-        needle = normalize(quote)
-        if len(needle) < MIN_QUOTE:
+        if len(normalize(quote)) < MIN_QUOTE:
             return "Câu trích quá ngắn, không đủ làm căn cứ."
         source = self._sources.get(page)
-        found = find_quote(source.text, needle) if source else []
+        found = _matches(source.text, quote) if source else []
         if not source or not found:
             others = [n for n in self.pages_with(quote) if n != page]
             hint = f" Câu này nằm ở trang {', '.join(map(str, others))}." if others else ""
             return f"Không thấy câu trích ở trang {page}.{hint}"
-        problems = [_context_problem(source, span) for span in found]
+        problems = [_match_problem(source, match) for match in found]
         return None if None in problems else problems[0]
 
     def pages_with(self, quote: str) -> list[int]:
         """Mọi trang có câu trích ở ngữ cảnh dùng được."""
-        needle = normalize(quote)
         return [
             number for number, source in self._sources.items()
-            if any(_context_problem(source, span) is None for span in find_quote(source.text, needle))
+            if any(_match_problem(source, match) is None for match in _matches(source.text, quote))
         ]
 
 
@@ -101,6 +105,32 @@ def _index(text: str, in_example: bool) -> tuple[_Source, bool]:
     joined = " ".join(parts)
     instructions = tuple(_folded(joined, [match.span() for match in _BRACKET.finditer(joined)]))
     return _Source(joined.casefold(), tuple(examples), instructions), in_example
+
+
+def _matches(text: str, quote: str) -> list[Match]:
+    """Every place the quote is found. A quote shortened with an ellipsis is found part by part, in order."""
+    whole = [(span,) for span in find_quote(text, normalize(quote))]
+    parts = [part for part in map(normalize, _ELLIPSIS.split(quote)) if part]
+    # Dấu chấm dẫn dòng có sẵn trong tài liệu thì đã khớp nguyên văn ở trên.
+    if whole or not parts or any(len(part) < MIN_QUOTE for part in parts):
+        return whole
+    return [match for first in find_quote(text, parts[0]) if (match := _follow(text, first, parts[1:]))]
+
+
+def _follow(text: str, first: Span, rest: list[str]) -> Match | None:
+    """The first part followed by each later part, every one starting within MAX_GAP of the part before it."""
+    spans = [first]
+    for part in rest:
+        end = spans[-1][1]
+        near = [span for span in find_quote(text, part) if end <= span[0] <= end + MAX_GAP]
+        if not near:
+            return None
+        spans.append(near[0])
+    return tuple(spans)
+
+
+def _match_problem(source: _Source, match: Match) -> str | None:
+    return next((problem for span in match if (problem := _context_problem(source, span))), None)
 
 
 def _folded(text: str, spans: list[Span]) -> list[Span]:
