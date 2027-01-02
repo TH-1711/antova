@@ -20,6 +20,13 @@ _GAP = rf"(?:{_STOP}[^\n;]){{0,120}}?(?:\n\s*(?:{_STOP}[^\n;]){{0,40}}?)?"
 _AFTER = re.compile(rf"(?P<lead>{_PRICE}{_GAP})(?P<amount>{_AMOUNT}|{_SHARE})")
 _DISCOUNT = re.compile(rf"(?P<lead>\b{words('WORDS_DISCOUNT')}\b{_GAP})(?P<amount>{_VALUE}\s*%)")
 _BEFORE = re.compile(rf"(?P<amount>{_AMOUNT})\s*(?:\(|{words('WORDS_IS')}\s)\s*(?P<lead>{_PRICE})")
+# How people write money in a note: "1,7-1,8 tỷ", "1tỷ75", "1t7", "950k", "950 củ". Slang is read with its accents,
+# because "toi" is also "tới". A share goes too: the package price is public, so "92% giá gói" gives the price away.
+_RANGE = rf"{_VALUE}\s*(?:-|–|den|toi|hoac)\s*(?={_VALUE}{_CURRENCY})"
+_COMPACT = rf"{_VALUE}\s*(?:{words('WORDS_MONEY_SHORT')}\s?\d{{1,3}}|[tk])(?!\w)"
+_PERCENT = rf"{_VALUE}\s*(?:%|phan tram\b)"
+_ANY_AMOUNT = re.compile(rf"(?:{_RANGE})?(?:{_COMPACT}|{_AMOUNT})|{_PERCENT}")
+_SLANG = re.compile(rf"{_VALUE}\s*{words('WORDS_MONEY_SLANG')}(?!\w)", re.IGNORECASE)
 # "Bid security: 1,5% of the bid price, or 27.000.000" gives the security, not the price.
 _SECURITY = re.compile(rf"{words('WORDS_BID_SECURITY')}[^\n;]*%\s*(?:\w+\s+){{0,2}}$")
 
@@ -36,6 +43,14 @@ class BidPrice:
 def mentions_bid_price(text: str) -> bool:
     """For questions: asking for the price is already wrong, with or without an amount."""
     return re.search(_PRICE, fold(unicodedata.normalize("NFC", text))) is not None
+
+
+def hide_amounts(text: str, mask: str) -> str:
+    """Every amount of money and every percentage, not only the bid price. For texts that are clear without them."""
+    text = _SLANG.sub(mask, unicodedata.normalize("NFC", text))
+    for match in reversed(list(_ANY_AMOUNT.finditer(fold(text)))):
+        text = text[:match.start()] + mask + text[match.end():]
+    return text
 
 
 def find_bid_prices(text: str, public: Iterable[str] = ()) -> list[BidPrice]:

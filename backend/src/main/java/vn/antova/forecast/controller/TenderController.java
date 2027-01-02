@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.DataResponse;
 import vn.antova.common.web.PageResponse;
+import vn.antova.forecast.dto.AcceptedTenderResponse;
 import vn.antova.forecast.dto.RejectedTenderResponse;
 import vn.antova.forecast.dto.TenderMatchResponse;
 import vn.antova.forecast.dto.TenderResponse;
@@ -33,7 +34,7 @@ public class TenderController {
     }
 
     @GetMapping
-    public PageResponse<TenderResponse> search(
+    public PageResponse<AcceptedTenderResponse> search(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = "") @Size(max = 200) String q,
             @RequestParam(defaultValue = "") @Size(max = 50) String category,

@@ -4,7 +4,7 @@ import { LinkButton } from '@/components/LinkButton';
 import { NoGoState } from '@/components/NoGoState';
 import { Tag } from '@/components/Tag';
 import { BID_STATUS, bidApi, type Bid } from '@/lib/bids';
-import { noGoApi } from '@/lib/matching';
+import { decisionApi } from '@/lib/decisions';
 import { useQuery } from '@/lib/useQuery';
 
 function Joined({ bid }: { bid: Bid }) {
@@ -19,7 +19,7 @@ function Joined({ bid }: { bid: Bid }) {
 /** Gói đã tham gia thì mở workspace, chưa thì mời đánh giá rồi quyết định. */
 export function BidAction({ tenderId }: { tenderId: string }) {
   const { data, error, reload } = useQuery(tenderId, async (signal) => {
-    const [bids, noGo] = await Promise.all([bidApi.ofTender(tenderId, signal), noGoApi.has(tenderId)]);
+    const [bids, noGo] = await Promise.all([bidApi.ofTender(tenderId, signal), decisionApi.noGoOf(tenderId, signal)]);
     return { bid: bids[0], noGo };
   });
 
@@ -32,7 +32,7 @@ export function BidAction({ tenderId }: { tenderId: string }) {
     );
   }
   if (data.bid && data.bid.status !== 'SAVED') return <Joined bid={data.bid} />;
-  if (data.noGo) return <NoGoState tenderId={tenderId} onChanged={reload} />;
+  if (data.noGo) return <NoGoState decision={data.noGo} onChanged={reload} />;
   // Chưa quyết định tham gia thì chưa soạn hồ sơ, việc tiếp theo là đánh giá.
   return (
     <LinkButton to={`/tenders/${tenderId}/assessment`} variant="primary">

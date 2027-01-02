@@ -133,6 +133,11 @@ public class AiClient {
     /** keptPages theo thứ tự quotes đã gửi: số trang mới, hoặc null khi phần đó đã đổi. */
     public record DiffResult(List<ChangedPart> changes, List<ChangedPage> changedPages, List<Integer> keptPages) {}
 
+    /** topic là một giá trị của SignalTopic bên module forecast. */
+    public record ReasonSignal(String topic, String quote) {}
+
+    public record ReasonResult(AiMode mode, List<ReasonSignal> signals) {}
+
     private record ErrorBody(Object detail) {}
 
     /** Chữ của một trang PDF. scanned là trang đọc bằng nhận dạng chữ. */
@@ -268,6 +273,10 @@ public class AiClient {
     /** Tin báo chí nhắc tới chủ đầu tư hoặc cùng tỉnh. Chỉ gửi hai thông tin công khai của gói. */
     public NewsResult findNews(String investor, String province) {
         return post("/v1/investor-news", Map.of("investor", investor, "province", province), NewsResult.class);
+    }
+
+    public ReasonResult readReason(String reason, Object tender) {
+        return post("/v1/reason-readings", Map.of("reason", reason, "tender", tender), ReasonResult.class);
     }
 
     private <T> T post(String path, Map<String, Object> body, Class<T> type) {
