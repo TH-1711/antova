@@ -65,7 +65,7 @@ function Stats({ row }: { row: Execution }) {
 
 function Agents({ bidId, tasks }: { bidId: string; tasks: Task[] }) {
   return (
-    <Panel title="AI Hub đang thực hiện">
+    <Panel title="Các mục hồ sơ">
       <ul className="divide-line grid divide-y">
         {tasks.map((t) => (
           <li key={t.kind} className="flex flex-wrap items-center justify-between gap-2 py-2">

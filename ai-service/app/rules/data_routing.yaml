@@ -25,9 +25,19 @@ needs:
   REWRITE_QUESTION: []
   READ_COMPANY: []
   LABEL_NEWS: []
+  # Agent điều phối chỉ thấy số lượng năng lực và trạng thái, không thấy năng lực.
+  PLAN: []
+  ROUTE: []
+  SUMMARIZE: []
   ANSWER: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
   REVIEW: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
   SCAN_RISKS: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
+  # Backend đã lọc theo dữ liệu phòng được đọc, ở đây chỉ chặn giá và số định danh.
+  WORK_PACKAGE: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
+  # Người dùng hỏi phòng ban: chỉ nhận đoạn tài liệu phòng đã chia sẻ, không nhận kho năng lực.
+  CONSULT: []
+  # Agent soạn hỏi agent giữ dữ liệu: chỉ nhận loại năng lực của câu hỏi, và code đã lọc loại đó trước khi tới đây.
+  ASK_COLLEAGUE: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
   # Bài soạn nhận đủ năm loại. Thiếu loại nào thì mô hình chép yêu cầu của HSMT thành điều công ty đã đạt.
   DRAFT_COVER_LETTER: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]
   DRAFT_CAPABILITY: [PRODUCT, PERSONNEL, FINANCE, CONTRACT, DOCUMENT]

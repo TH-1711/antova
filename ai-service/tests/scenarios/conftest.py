@@ -12,6 +12,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from app.core.db import open_pool
 from app.repositories.run_repository import MemoryRuns, PostgresRuns
 from app.service.run_service import RunService
+from tests.agents.helpers import law_tools
 from tests.scenarios.office import Office
 
 TEST_URL = "ANTOVA_TEST_DATABASE_URL"
@@ -46,7 +47,9 @@ def _offices(storage: Storage) -> Iterator[OpenOffice]:
     offices: list[Office] = []
 
     def open_one(model: Any, mode: Any = "MOCK") -> Office:
-        offices.append(Office(RunService(mode, {"fast": model, "smart": model}, *storage)))
+        # A service in api mode needs the gateway: an agent has a tool of an MCP server.
+        remote = law_tools() if mode == "API" else None
+        offices.append(Office(RunService(mode, {"fast": model, "smart": model}, *storage, remote=remote)))
         return offices[-1]
 
     yield open_one

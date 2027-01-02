@@ -47,6 +47,12 @@ public class DossierLockService {
         lockLogic.requireUnlocked(bidLogic.lock(user.companyId(), bidId));
     }
 
+    /** Như requireUnlocked nhưng không ném lỗi, cho lệnh đọc có kèm việc lưu bù. */
+    public boolean isUnlocked(CurrentUser user, UUID bidId) {
+        var bid = bidLogic.lock(user.companyId(), bidId);
+        return lockLogic.lockedAmong(user.companyId(), List.of(bid.getId())).isEmpty();
+    }
+
     private static DossierLockResponse toResponse(DossierLock l) {
         return new DossierLockResponse(
                 l.getId(), l.getBidId(), l.getVersion(), l.getLockedBy(), l.getLockedAt(), l.getManifest(),

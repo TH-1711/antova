@@ -163,7 +163,7 @@ class ArchitectureTest {
     static final ArchRule moduleChiCoLopQuyDinh = classes()
             .that().resideInAnyPackage(
                     "vn.antova.account..", "vn.antova.company..", "vn.antova.forecast..",
-                    "vn.antova.aihub..", "vn.antova.riskradar..")
+                    "vn.antova.aihub..", "vn.antova.riskradar..", "vn.antova.agents..")
             .and().doNotHaveSimpleName("package-info")
             .should().resideInAnyPackage(
                     "..controller..", "..service..", "..logic..", "..repo..", "..entity..", "..dto..", "..job..");

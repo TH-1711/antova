@@ -1,9 +1,12 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
+import { AgentBuilderScreen } from '@/screens/agent-builder/AgentBuilderScreen';
 import { AiHubScreen } from '@/screens/ai-hub/AiHubScreen';
+import { AskDepartmentScreen } from '@/screens/ask-department/AskDepartmentScreen';
 import { AssessmentScreen } from '@/screens/assessment/AssessmentScreen';
 import { BidManagementScreen } from '@/screens/bid-management/BidManagementScreen';
 import { BidWorkspaceScreen } from '@/screens/bid-workspace/BidWorkspaceScreen';
 import { CompanyProfileScreen } from '@/screens/company-profile/CompanyProfileScreen';
+import { DepartmentsScreen } from '@/screens/departments/DepartmentsScreen';
 import { DossierApprovalScreen } from '@/screens/dossier-approval/DossierApprovalScreen';
 import { DossierBoardScreen } from '@/screens/dossier-board/DossierBoardScreen';
 import { DossierUploadScreen } from '@/screens/dossier-upload/DossierUploadScreen';
@@ -42,10 +45,18 @@ const router = createBrowserRouter([
       { path: '/bids', element: <BidManagementScreen /> },
       { path: '/bids/:bidId', element: <BidWorkspaceScreen /> },
       { path: '/dossiers', element: <Navigate to="/bids" replace /> },
-      { element: <AdminOnly />, children: [{ path: '/company', element: <CompanyProfileScreen /> }] },
+      {
+        element: <AdminOnly />,
+        children: [
+          { path: '/company', element: <CompanyProfileScreen /> },
+          { path: '/departments', element: <DepartmentsScreen /> },
+        ],
+      },
       { path: '/profile', element: <ProfileScreen /> },
       { path: '/risk-radar', element: <RiskRadarScreen /> },
       { path: '/ai-hub', element: <AiHubScreen /> },
+      { path: '/ai-hub/agents', element: <AgentBuilderScreen /> },
+      { path: '/ai-hub/ask', element: <AskDepartmentScreen /> },
     ],
   },
   { path: '*', element: <Navigate to="/tenders" replace /> },

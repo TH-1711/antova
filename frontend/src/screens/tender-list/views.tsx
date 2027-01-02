@@ -44,10 +44,13 @@ function NoTenders({ view, isFiltered, onClear }: EmptyProps) {
   );
 }
 
-type DiscoveryProps = ReturnType<typeof useTenderFilters> & { market: ReturnType<typeof useMarket> };
+type DiscoveryProps = ReturnType<typeof useTenderFilters> & {
+  market: ReturnType<typeof useMarket>;
+  onChanged: () => void;
+};
 
 /** Gói hợp khẩu vị hoặc gói bị loại, có lọc và phân trang. */
-export function DiscoveryView({ filters, update, clear, market }: DiscoveryProps) {
+export function DiscoveryView({ filters, update, clear, market, onChanged }: DiscoveryProps) {
   const { q, category, view } = filters;
   const { data, error, loading, reload } = market;
   return (
@@ -60,7 +63,7 @@ export function DiscoveryView({ filters, update, clear, market }: DiscoveryProps
       )}
       {data && data.rows.length > 0 && (
         <div aria-busy={loading} className="aria-busy:opacity-60">
-          <OpportunityTable rows={data.rows} view={view} />
+          <OpportunityTable rows={data.rows} view={view} onChanged={onChanged} />
           <Pagination page={data.meta.page} totalPages={data.meta.totalPages} onChange={(p) => update({ page: p })} />
         </div>
       )}
@@ -69,20 +72,24 @@ export function DiscoveryView({ filters, update, clear, market }: DiscoveryProps
 }
 
 /** Chờ quyết định: các gói đã lưu, Manager chọn tham gia hay không. */
-export function DecisionView() {
+export function DecisionView({ onChanged }: { onChanged: () => void }) {
   const { data, error, reload } = useQuery('decide', async (signal) => {
     const bids = awaitingDecision(await companyBids(signal));
     const tenders = bids.map((b) => b.tender);
     return withAssessments(tenders, bids, signal);
   });
+  const changed = () => {
+    reload();
+    onChanged();
+  };
   return (
     <Panel>
       {error && <Alert action={<Button onClick={reload}>Tải lại</Button>}>{error}</Alert>}
       {!data && !error && <Loading />}
       {data && data.length === 0 && (
-        <EmptyState title="Không có gói nào chờ quyết định" description="Mở một gói rồi bấm Lưu chờ quyết định." />
+        <EmptyState title="Không có gói nào chờ quyết định" description="Bấm ngôi sao ở một gói để đưa vào danh sách này." />
       )}
-      {data && data.length > 0 && <OpportunityTable rows={data} />}
+      {data && data.length > 0 && <OpportunityTable rows={data} onChanged={changed} />}
     </Panel>
   );
 }

@@ -16,6 +16,9 @@ from tests.scenarios.crash_lab import ROOT, find_desk, run_child
 from tests.scenarios.models import FakeLlm
 from tests.scenarios.office import ALL, URL, bid, until, without_facts
 
+if not hasattr(signal, "SIGKILL"):
+    pytest.skip("Giả lập mất điện cần SIGKILL, Windows không có.", allow_module_level=True)
+
 
 def test_four_agents_in_four_states_come_back_as_they_were(database: str, open_postgres_office) -> None:
     """Finance waits for the user, technical failed, people is in a paid call, legal is approved. Then the power fails."""

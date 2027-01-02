@@ -26,6 +26,7 @@ import vn.antova.common.persistence.AiMode;
 class AmendedDocumentTest extends ApiTestSupport {
 
     private static final String EXTRACTIONS = TENDER + "/extractions";
+    private static final String GROUP = "tai_chinh";
     private static final ExtractedRequirement TURNOVER = requirement("Doanh thu", "Doanh thu 5 tỷ");
     private static final ExtractedRequirement SECURITY = requirement("Bảo đảm", "Bảo đảm 50 triệu");
 
@@ -46,6 +47,7 @@ class AmendedDocumentTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.data[0].requirements[0].quote").value("Bảo đảm 70 triệu"))
                 .andExpect(jsonPath("$.data[0].requirements[0].confirmed").value(false))
                 .andExpect(jsonPath("$.data[0].requirements[1].confirmed").value(true))
+                .andExpect(jsonPath("$.data[0].requirements[1].group").value(GROUP))
                 .andExpect(jsonPath("$.data[0].changes[0].status").value("CHANGED"));
         verify(aiClient, times(1)).extractRequirements(anyString(), anyList());
     }
@@ -82,6 +84,7 @@ class AmendedDocumentTest extends ApiTestSupport {
     }
 
     private static ExtractedRequirement requirement(String name, String quote) {
-        return new ExtractedRequirement(name, "Phải đáp ứng", 1, quote, "Gây loại");
+        return new ExtractedRequirement(name, "Phải đáp ứng", 1, quote, "Gây loại",
+                null, null, null, null, GROUP, true, null);
     }
 }

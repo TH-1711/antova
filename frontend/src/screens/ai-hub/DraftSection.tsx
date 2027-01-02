@@ -1,14 +1,13 @@
 import { Link } from 'react-router';
 import { AiModeTag } from '@/components/AiModeTag';
 import { Alert } from '@/components/Alert';
-import { Button } from '@/components/Button';
 import { DraftReview } from '@/components/DraftReview';
 import { EmptyState } from '@/components/EmptyState';
+import { LinkButton } from '@/components/LinkButton';
 import { Panel } from '@/components/Panel';
 import { SourceList } from '@/components/SourceList';
 import { Tag } from '@/components/Tag';
-import type { Draft } from '@/lib/aiHub';
-import { reviewDraft } from '@/lib/reviewDraft';
+import { aiHubApi, type Draft } from '@/lib/aiHub';
 import { useSession } from '@/lib/session';
 import type { Bid } from '@/lib/bids';
 import { AGENT_STATES, type AgentState, type Section } from '@/lib/agents';
@@ -22,10 +21,7 @@ type Props = {
   drafts: Draft[];
   /** Phiên bản đang xem. Bỏ trống thì xem bản dùng được gần nhất. */
   shownId?: string;
-  /** AI đang soạn một mục bất kỳ của gói. Mỗi gói chỉ soạn một mục một lúc. */
-  locked: boolean;
   onShow: (id: string) => void;
-  onWrite: () => void;
   onReviewed: () => void;
 };
 
@@ -42,14 +38,14 @@ function Paper({ title, tender, draft }: { title: string; tender: string; draft:
   );
 }
 
-type PreviewProps = { title: string; tender: string; latest?: Draft; shown?: Draft; old: boolean };
+type PreviewProps = { bidId: string; title: string; tender: string; latest?: Draft; shown?: Draft; old: boolean };
 
 /** Cột xem trước: lỗi của lần chạy gần nhất, rồi trang giấy. */
-function Preview({ title, tender, latest, shown, old }: PreviewProps) {
+function Preview({ bidId, title, tender, latest, shown, old }: PreviewProps) {
   return (
     <div aria-live="polite" className="grid min-w-0 gap-3">
       {latest?.status === 'FAILED' && (
-        <Alert>{latest.failureReason ?? 'AI chưa soạn được mục này. Kiểm tra dịch vụ AI rồi chạy lại.'}</Alert>
+        <Alert>{latest.failureReason ?? 'AI chưa soạn được mục này.'}</Alert>
       )}
       {old && <p className="text-warning font-semibold">Đang xem phiên bản cũ, chỉ để đọc.</p>}
       {shown ? (
@@ -57,7 +53,11 @@ function Preview({ title, tender, latest, shown, old }: PreviewProps) {
           <Paper title={title} tender={tender} draft={shown} />
         </Panel>
       ) : (
-        <EmptyState title="Chưa có bản nháp" />
+        <EmptyState
+          title="Chưa có bản nháp"
+          description="Mục này nhận kết quả khi task ở AI Hub được duyệt."
+          action={<LinkButton to={`/ai-hub?bid=${bidId}`}>Đến phòng làm việc</LinkButton>}
+        />
       )}
     </div>
   );
@@ -75,7 +75,9 @@ function Grounds({ tenderId, draft }: { tenderId: string; draft: Draft }) {
   );
 }
 
-function Header({ section, state, version, locked, writing, onWrite }: HeaderProps) {
+type HeaderProps = { section: Section; state: AgentState; version: number };
+
+function Header({ section, state, version }: HeaderProps) {
   return (
     <div className="rounded-panel border-line bg-surface flex flex-wrap items-center gap-3 border px-4 py-3">
       <div className="min-w-0 flex-1">
@@ -85,30 +87,12 @@ function Header({ section, state, version, locked, writing, onWrite }: HeaderPro
         </p>
       </div>
       <Tag tone={AGENT_STATES[state].tone}>{AGENT_STATES[state].label}</Tag>
-      <Button
-        busy={writing}
-        busyLabel="AI đang soạn…"
-        disabled={locked}
-        aria-label={`${version ? 'Soạn lại' : 'Soạn'} ${section.title}`}
-        onClick={onWrite}
-      >
-        {version ? 'Soạn lại' : 'Soạn mục này'}
-      </Button>
     </div>
   );
 }
 
-type HeaderProps = {
-  section: Section;
-  state: AgentState;
-  version: number;
-  locked: boolean;
-  writing: boolean;
-  onWrite: () => void;
-};
-
 /** Màn review một tài liệu: xem trước bên trái, căn cứ và quyết định bên phải. */
-export function DraftSection({ bid, section, state, drafts, shownId, locked, onShow, onWrite, onReviewed }: Props) {
+export function DraftSection({ bid, section, state, drafts, shownId, onShow, onReviewed }: Props) {
   const latest = drafts[0];
   // Lần soạn lại bị lỗi thì vẫn giữ bản dùng được gần nhất trên màn hình.
   const versions = drafts.filter((d) => d.status === 'DONE');
@@ -120,16 +104,16 @@ export function DraftSection({ bid, section, state, drafts, shownId, locked, onS
 
   return (
     <>
-      <Header
-        section={section}
-        state={state}
-        version={shown ? versions.length - versions.indexOf(shown) : 0}
-        locked={locked}
-        writing={latest?.status === 'PENDING'}
-        onWrite={onWrite}
-      />
+      <Header section={section} state={state} version={shown ? versions.length - versions.indexOf(shown) : 0} />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <Preview title={section.title} tender={bid.tender.name} latest={latest} shown={shown} old={old} />
+        <Preview
+          bidId={bid.id}
+          title={section.title}
+          tender={bid.tender.name}
+          latest={latest}
+          shown={shown}
+          old={old}
+        />
         <aside aria-label="Review" className="grid gap-3">
           {shown && <Grounds tenderId={bid.tender.id} draft={shown} />}
           {ready && !old && (
@@ -138,7 +122,7 @@ export function DraftSection({ bid, section, state, drafts, shownId, locked, onS
               draft={ready}
               canReview={canReview}
               title={section.title}
-              onReview={(approved, note) => reviewDraft(ready, { approved, note })}
+              onReview={(approved, note) => aiHubApi.reviewDraft(ready.id, { approved, note })}
               onReviewed={onReviewed}
             />
           )}

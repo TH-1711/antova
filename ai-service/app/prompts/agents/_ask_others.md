@@ -1,0 +1,1 @@
+Dữ liệu thuộc phòng khác ({kinds}) mà yêu cầu của bạn cần và capabilities chưa có thì cũng ghi vào missing, với đúng capabilityKind của loại đó. Hệ thống sẽ hỏi phòng phụ trách trước, không có mới hỏi người dùng. Mỗi loại một câu.

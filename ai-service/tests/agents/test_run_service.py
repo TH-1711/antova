@@ -193,3 +193,33 @@ def test_the_input_of_each_agent_is_checked_once_when_a_run_starts(open_service,
     wanted = request(*ALL)
     wait_idle(service, service.start_run(wanted).id, wanted.company_id)
     assert len(checked) == len(ALL)
+
+
+def test_a_run_opened_twice_under_the_id_the_backend_chose_is_one_run(open_service) -> None:
+    model = RecordingLlm()
+    service, wanted = open_service(model), request("finance")
+    chosen = wanted.model_copy(update={"run_id": uuid4()})
+
+    first = wait_idle(service, service.start_run(chosen).id, chosen.company_id)
+    asked = len(model.calls_for(chosen))
+    again = service.start_run(chosen)
+
+    assert first.id == again.id == chosen.run_id
+    # The second call found the run and started nothing: same draft, same version, no new call to the model.
+    assert again.tasks[0].draft == first.tasks[0].draft and again.tasks[0].version == first.tasks[0].version
+    assert not again.busy and len(model.calls_for(chosen)) == asked
+
+
+def test_an_id_that_another_company_uses_is_refused_and_their_run_is_untouched(open_service) -> None:
+    service, theirs = open_service(RecordingLlm()), request("finance")
+    theirs = theirs.model_copy(update={"run_id": uuid4()})
+    before = wait_idle(service, service.start_run(theirs).id, theirs.company_id)
+    ours = request("finance").model_copy(update={"run_id": theirs.run_id})
+
+    with pytest.raises(RunError, match="WRONG_STATE"):
+        service.start_run(ours)
+
+    after = service.get_run(theirs.run_id, theirs.company_id)
+    assert after.tasks[0].draft == before.tasks[0].draft and after.tasks[0].status == "WAITING_USER"
+    with pytest.raises(RunError, match="RUN_NOT_FOUND"):
+        service.get_run(theirs.run_id, ours.company_id)

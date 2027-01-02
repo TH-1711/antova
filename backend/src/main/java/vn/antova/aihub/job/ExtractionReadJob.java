@@ -66,11 +66,11 @@ class ExtractionReadJob {
     private static List<RequirementData> itemsOf(ExtractResult result) {
         var checked = result.requirements().stream()
                 .map(r -> new RequirementData(r.name(), r.condition(), r.page(), r.quote(), r.severity(),
-                        r.metric(), r.op(), r.value(), r.unit(),
+                        r.metric(), r.op(), r.value(), r.unit(), r.group(),
                         !Boolean.FALSE.equals(r.guardPassed()), r.guardReason()));
         var unproven = result.needsReview().stream()
                 .map(u -> new RequirementData(u.name(), REREAD, u.page(), u.quote(), UNCLEAR,
-                        null, null, null, null, false, u.reason()));
+                        null, null, null, null, null, false, u.reason()));
         return Stream.concat(checked, unproven).toList();
     }
 }
