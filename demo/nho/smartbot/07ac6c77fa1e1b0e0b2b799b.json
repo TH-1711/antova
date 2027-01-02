@@ -1,0 +1,1 @@
+{"fixes":[{"index":1,"criterion":{"name":"Nhiệt độ vận hành tối đa","group":"ky_thuat","metric":"other","op":"<=","value":70.0,"unit":"khac","appliesTo":[],"documents":["Báo cáo thử nghiệm"],"leftBlank":false,"page":27,"quote":"nhiệt độ vận hành tối đa 700C"}}]}
