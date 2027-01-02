@@ -8,6 +8,8 @@ import { useBidChoice } from '@/lib/useBidChoice';
 import { LossCasesPanel } from './LossCasesPanel';
 import { NewsPanel } from './NewsPanel';
 import { ScanPanel } from './ScanPanel';
+import { TemplateAlerts } from './TemplateAlerts';
+import { TemplatesPanel } from './TemplatesPanel';
 
 const HOW: readonly RouteStep[] = [
   { title: '1. Ghi ca trượt cũ ở Kho ca trượt', note: 'Lý do trượt và bài học', icon: 'book', state: 'todo' },
@@ -25,6 +27,7 @@ function ScanTab() {
             <LinkButton to={`/ai-hub?bid=${bid.id}`}>Soạn hồ sơ ở AI Hub</LinkButton>
           </div>
           <ScanPanel key={bid.id} bidId={bid.id} tenderId={bid.tender.id} />
+          <TemplateAlerts key={`templates-${bid.id}`} bidId={bid.id} tenderId={bid.tender.id} />
           <NewsPanel key={`news-${bid.id}`} bidId={bid.id} />
         </>
       )}
@@ -33,7 +36,7 @@ function ScanTab() {
 }
 
 /** Tab nằm ở ?tab=, đổi tab thì giữ nguyên các tham số khác như ?bid=. */
-function tabLink(params: URLSearchParams, tab: 'cases' | null) {
+function tabLink(params: URLSearchParams, tab: 'cases' | 'templates' | null) {
   const next = new URLSearchParams(params);
   if (tab) next.set('tab', tab);
   else next.delete('tab');
@@ -43,7 +46,9 @@ function tabLink(params: URLSearchParams, tab: 'cases' | null) {
 
 export function RiskRadarScreen() {
   const [params] = useSearchParams();
-  const cases = params.get('tab') === 'cases';
+  const tab = params.get('tab');
+  const cases = tab === 'cases';
+  const templates = tab === 'templates';
   return (
     <>
       <PageHeader title="Radar Rủi Ro" description="Lấy lỗi của các lần trượt cũ để soi hồ sơ đang soạn." />
@@ -51,11 +56,12 @@ export function RiskRadarScreen() {
       <TabLinks
         label="Phần của Radar"
         tabs={[
-          { to: tabLink(params, null), label: 'Cảnh báo', active: !cases },
+          { to: tabLink(params, null), label: 'Cảnh báo', active: !cases && !templates },
           { to: tabLink(params, 'cases'), label: 'Kho ca trượt', active: cases },
+          { to: tabLink(params, 'templates'), label: 'Mẫu kiểm', active: templates },
         ]}
       />
-      {cases ? <LossCasesPanel /> : <ScanTab />}
+      {templates ? <TemplatesPanel /> : cases ? <LossCasesPanel /> : <ScanTab />}
     </>
   );
 }

@@ -53,6 +53,8 @@ class SecurityConfig {
                         // Duyệt, khóa và mở khóa hồ sơ. Đọc và tải về thì ADMIN và STAFF đều được.
                         .requestMatchers(HttpMethod.POST, "/api/v1/approvals", "/api/v1/bids/*/locks").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/drafts/*", "/api/v1/bids/*/locks/*").hasRole("ADMIN")
+                        // Duyệt và bỏ duyệt mẫu kiểm. Soạn và sửa mẫu thì vai nào cũng được.
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/templates/*").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter()))
                         .authenticationEntryPoint(unauthorized)

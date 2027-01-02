@@ -89,10 +89,13 @@ public class ExtractionLogic {
      * nằm ở đây, nên không vào soạn nháp, hỏi đáp, quét rủi ro hay chấm. Rỗng khi chưa trích lần nào.
      */
     public List<Requirement> latestRequirements(UUID companyId, UUID tenderId) {
+        return latestExtracted(companyId, tenderId).stream().filter(Requirement::isUsable).toList();
+    }
+
+    /** Mọi yêu cầu của lần trích thành công mới nhất, kể cả câu trượt cổng. Chỉ để đếm, không làm căn cứ. */
+    public List<Requirement> latestExtracted(UUID companyId, UUID tenderId) {
         return latestDone(companyId, tenderId)
-                .map(e -> requirementRepo.findByExtractionIdInOrderByPageNumberAscNameAsc(List.of(e.getId())).stream()
-                        .filter(Requirement::isUsable)
-                        .toList())
+                .map(e -> requirementRepo.findByExtractionIdInOrderByPageNumberAscNameAsc(List.of(e.getId())))
                 .orElse(List.of());
     }
 
