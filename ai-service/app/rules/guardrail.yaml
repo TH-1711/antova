@@ -63,6 +63,8 @@ bid_price:
     WORDS_SPOKEN_DIGIT: 'khong|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|muoi|tram|linh|le|ruoi|phay|nghin|ngan|trieu|ty|ti'
     WORDS_SPOKEN_SCALE: 'ty|ti|trieu'
     WORDS_IS: 'la'
+    # Từ quá chung, không tính khi tìm đoạn tài liệu cho câu hỏi tư vấn. Viết không dấu.
+    WORDS_CONSULT_STOP: 'la|va|cua|cho|cac|nhung|thi|co|khong|duoc|nao|gi|bao|nhieu|the|voi|khi|ve|o|can|phai|bi|do|de|den|tu|trong|ngoai|mot|hay|hoac|toi|minh|ban|phong|xin|hoi|lam|sao'
 
 # Số trong văn bản tiếng Việt: tiền, ngày, phần trăm, thời hạn. Dùng để so số trong bản nháp với nguồn.
 numbers:

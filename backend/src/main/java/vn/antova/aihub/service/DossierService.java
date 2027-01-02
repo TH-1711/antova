@@ -1,6 +1,5 @@
 package vn.antova.aihub.service;
 
-import java.util.Arrays;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -88,7 +87,7 @@ public class DossierService {
                 bid.status().equals("PREPARING"),
                 scoreLogic.isScored(user.companyId(), bidId),
                 !extractionLogic.latestRequirements(user.companyId(), bid.tender().id()).isEmpty(),
-                Arrays.stream(DraftKind.values())
+                DraftKind.REQUIRED.stream()
                         .allMatch(kind -> draftLogic.latestDone(user.companyId(), bidId, kind).isPresent()));
         return new DossierStageResponse(stage.name());
     }

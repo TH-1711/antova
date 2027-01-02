@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import vn.antova.aihub.dto.PageData;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiException;
+import vn.antova.common.web.ApiException;
 import vn.antova.riskradar.dto.LossCaseResponse;
 
 /** JSON thật giữa AiClient và dịch vụ AI, kiểm với một server giả trên máy, không bật Spring. */
@@ -28,6 +29,8 @@ class AiClientTest {
 
     private final AtomicReference<String> sent = new AtomicReference<>();
     private final AtomicReference<String> reply = new AtomicReference<>();
+    private final AtomicReference<String> asked = new AtomicReference<>();
+    private final AtomicReference<Integer> status = new AtomicReference<>(200);
     private HttpServer server;
     private AiClient client;
 
@@ -39,7 +42,8 @@ class AiClientTest {
             var found = reply.get() != null;
             var body = (found ? reply.get() : "{\"detail\":\"Not Found\"}").getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(found ? 200 : 404, body.length);
+            asked.set(exchange.getRequestMethod() + " " + exchange.getRequestURI());
+            exchange.sendResponseHeaders(found ? status.get() : 404, body.length);
             exchange.getResponseBody().write(body);
             exchange.close();
         });
@@ -147,5 +151,75 @@ class AiClientTest {
                 .isInstanceOf(AiException.class)
                 .hasMessage(
                         "Dịch vụ AI không tìm thấy lệnh này: địa chỉ dịch vụ AI sai, hoặc dịch vụ AI cũ hơn backend.");
+    }
+
+    /** Kiểu của module đọc thẳng RunView của ai-service. Trường không khai thì bỏ qua. */
+    record Run(UUID id, boolean busy, String interaction, List<Task> tasks) {}
+
+    record Task(String agent, String status, String interaction, List<String> actions) {}
+
+    @Test
+    void luotAgentGuiDungDuongDanVaDocVeKieuCuaModule() {
+        var run = UUID.randomUUID();
+        reply.set("""
+                {"id":"%s","bidId":"%s","mode":"MOCK","busy":false,"interaction":"DECISION","tasks":[
+                {"agent":"finance","section":"CAPABILITY","status":"WAITING_USER","version":1,"draft":"x",
+                "interaction":"DECISION","actions":["APPROVE","RETURN"],"step":null}]}
+                """.formatted(run, UUID.randomUUID()));
+
+        var started = client.startAgentRun(Map.of("runId", run, "agents", List.of("finance")), Run.class);
+        assertThat(asked.get()).isEqualTo("POST /v1/agent-runs");
+        assertThat(JsonPath.<String>read(sent.get(), "$.runId")).isEqualTo(run.toString());
+        assertThat(started.tasks().getFirst().actions()).containsExactly("APPROVE", "RETURN");
+
+        assertThat(client.getAgentRun(run, COMPANY, Run.class).interaction()).isEqualTo("DECISION");
+        assertThat(asked.get()).isEqualTo("GET /v1/agent-runs/%s?companyId=%s".formatted(run, COMPANY));
+
+        client.getAgentEvents(run, COMPANY, 7, Run.class);
+        assertThat(asked.get()).isEqualTo("GET /v1/agent-runs/%s/events?companyId=%s&after=7".formatted(run, COMPANY));
+
+        client.replyAgentRun(run, COMPANY, "finance", Map.of("action", "APPROVE", "version", 1), Run.class);
+        assertThat(asked.get())
+                .isEqualTo("POST /v1/agent-runs/%s/tasks/finance/replies?companyId=%s".formatted(run, COMPANY));
+        assertThat(JsonPath.<String>read(sent.get(), "$.action")).isEqualTo("APPROVE");
+    }
+
+    @Test
+    void loiCoMaCuaLuotAgentGiuMaVaLoiBaoChoNguoiDung() {
+        status.set(409);
+        reply.set("""
+                {"detail":{"code":"DRAFT_CHANGED","message":"Bản nháp đã đổi, hãy xem bản mới.","problems":[]}}
+                """);
+        assertThatThrownBy(() -> client.getAgentRun(UUID.randomUUID(), COMPANY, Run.class))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.code()).isEqualTo("agent_state_changed");
+                    assertThat(e.status().value()).isEqualTo(409);
+                    assertThat(e).hasMessage("Bản nháp đã đổi, hãy xem bản mới.");
+                });
+
+        status.set(422);
+        reply.set("""
+                {"detail":{"code":"INPUT_REJECTED","message":"Đầu vào bị từ chối.","problems":[
+                {"code":"BID_PRICE_FOUND","level":"BLOCKER","text":"Có giá dự thầu ở ghi chú."}]}}
+                """);
+        assertThatThrownBy(() -> client.startAgentRun(Map.of(), Run.class))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.code()).isEqualTo("input_rejected");
+                    assertThat(e.status().value()).isEqualTo(422);
+                    assertThat(e).hasMessage("Đầu vào bị từ chối. Có giá dự thầu ở ghi chú.");
+                });
+
+        status.set(503);
+        reply.set("{\"detail\":{\"code\":\"DATABASE_REQUIRED\",\"message\":\"Chưa bật được.\",\"problems\":[]}}");
+        assertThatThrownBy(() -> client.startAgentRun(Map.of(), Run.class))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("ai_unavailable"));
+    }
+
+    @Test
+    void loiKhongCoMaCuaLuotAgentVanLaLoiAiChung() {
+        status.set(422);
+        reply.set("{\"detail\":[{\"loc\":[\"body\",\"agents\"],\"msg\":\"Field required\"}]}");
+        assertThatThrownBy(() -> client.startAgentRun(Map.of(), Run.class))
+                .isInstanceOf(AiException.class).hasMessage("Dịch vụ AI đang gặp lỗi.");
     }
 }

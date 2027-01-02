@@ -6,8 +6,10 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -30,20 +32,22 @@ public class AiClient {
 
     private static final int MAX_REASON = 300;
 
+    /** group: nhóm của yêu cầu, để biết agent nào lo. Chỉ có với HSMT dài. */
     public record ExtractedRequirement(
             String name, String condition, int page, String quote, String severity,
-            String metric, String op, BigDecimal value, String unit, Boolean guardPassed, String guardReason) {
+            String metric, String op, BigDecimal value, String unit, String group,
+            Boolean guardPassed, String guardReason) {
 
         /** Yêu cầu đạt cổng, không có ngưỡng. */
         public ExtractedRequirement(String name, String condition, int page, String quote, String severity) {
             this(name, condition, page, quote, severity, null, null, null, null);
         }
 
-        /** Yêu cầu đạt cổng. */
+        /** Yêu cầu đạt cổng, chưa có nhóm. */
         public ExtractedRequirement(
                 String name, String condition, int page, String quote, String severity,
                 String metric, String op, BigDecimal value, String unit) {
-            this(name, condition, page, quote, severity, metric, op, value, unit, true, null);
+            this(name, condition, page, quote, severity, metric, op, value, unit, null, true, null);
         }
     }
 
@@ -87,6 +91,20 @@ public class AiClient {
     }
 
     public record DraftResult(AiMode mode, String content, List<Source> citations) {}
+
+    public record WorkItem(String text, boolean done, Integer page) {}
+
+    public record WorkQuestion(String question, Integer page) {}
+
+    public record WorkProposal(String departmentCode, String title, String detail) {}
+
+    public record WorkResult(
+            AiMode mode, String content, List<WorkItem> checklist, List<Source> citations,
+            List<WorkQuestion> missing, List<WorkProposal> proposals, List<String> notes) {}
+
+    public record ConsultQuote(String documentId, String quote) {}
+
+    public record ConsultResult(AiMode mode, boolean found, String answer, List<ConsultQuote> citations) {}
 
     /** caseIds là các ca trượt câu trả lời dựa vào; dịch vụ AI bản cũ không trả trường này. */
     public record AnswerResult(
@@ -165,6 +183,14 @@ public class AiClient {
         return post("/v1/drafts", Map.of("kind", kind, "context", context, "lossCases", lossCases), DraftResult.class);
     }
 
+    public WorkResult workPackage(Object input) {
+        return send(http.post().uri("/v1/work-packages").body(input), WorkResult.class);
+    }
+
+    public ConsultResult consult(Object input) {
+        return send(http.post().uri("/v1/consultations").body(input), ConsultResult.class);
+    }
+
     public AnswerResult answer(
             UUID companyId, UUID tenderId, String question, Object context, List<?> pages, List<?> lossCases) {
         return post("/v1/answers",
@@ -186,6 +212,37 @@ public class AiClient {
     public ScoreResult score(String dossierId, List<?> requirements, List<?> facts) {
         return post("/v1/score", Map.of("dossierId", dossierId, "requirements", requirements, "facts", facts),
                 ScoreResult.class);
+    }
+
+    /** Ba lệnh của lượt agent trả ngay, agent chạy nền bên ai-service. Kiểu trả về là DTO của module. Lỗi: AgentRunError. */
+    public <T> T startAgentRun(Object run, Class<T> type) {
+        return agentRun(() -> http.post().uri("/v1/agent-runs").body(run).retrieve().body(type));
+    }
+
+    public <T> T getAgentRun(UUID runId, UUID companyId, Class<T> type) {
+        var uri = "/v1/agent-runs/{id}?companyId={company}";
+        return agentRun(() -> http.get().uri(uri, runId, companyId).retrieve().body(type));
+    }
+
+    public <T> T getAgentEvents(UUID runId, UUID companyId, long after, Class<T> type) {
+        var uri = "/v1/agent-runs/{id}/events?companyId={company}&after={after}";
+        return agentRun(() -> http.get().uri(uri, runId, companyId, after).retrieve().body(type));
+    }
+
+    public <T> T replyAgentRun(UUID runId, UUID companyId, String agent, Object reply, Class<T> type) {
+        var uri = "/v1/agent-runs/{id}/tasks/{agent}/replies?companyId={company}";
+        return agentRun(() -> http.post().uri(uri, runId, agent, companyId).body(reply).retrieve().body(type));
+    }
+
+    private <T> T agentRun(Supplier<T> call) {
+        try {
+            return Objects.requireNonNull(call.get(), "Dịch vụ AI trả về nội dung rỗng.");
+        } catch (RestClientResponseException e) {
+            var known = AgentRunError.of(e);
+            throw known != null ? known : new AiException(reasonOf(e).orElse("Dịch vụ AI đang gặp lỗi."), e);
+        } catch (ResourceAccessException e) {
+            throw new AiException("Chưa kết nối được dịch vụ AI, hoặc dịch vụ trả lời quá lâu.", e);
+        }
     }
 
     public ScoreTurnResult scoreTurn(Object score, List<?> details, List<?> history, String message) {

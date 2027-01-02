@@ -8,15 +8,27 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from app.agents import sdk
+from app.agents.consult import ConsultTask
 from app.core.labels import Destination
+from app.embedding.store import IndexStore, MemoryIndex
 from app.llm.mock_llm import MockLlm
 from app.llm.outbound import prepare
+from app.mcp.gateway import McpGateway
+from app.mcp.law_server import LAWS_SERVER, law_server
+from app.mcp.server import local_client
+from app.model.orchestration import PlanTask, RouteTask, SummaryTask
 from app.model.run import RunView, StartRun, Work
 from app.reviews.schemas import ReviewTask
 from app.service.moderation import ModerationOutput
 from app.service.run_service import RunService
 
 BLOCKER = {"level": "BLOCKER", "text": "Say which contract", "page": 22}
+KINDS = {ReviewTask: "review", ConsultTask: "consult", PlanTask: "plan", SummaryTask: "summary", RouteTask: "route"}
+
+
+def law_tools(store: IndexStore | None = None) -> McpGateway:
+    """The gateway as the service has it with no outside server: only its own law server, over this store."""
+    return McpGateway({LAWS_SERVER: local_client(law_server(store or MemoryIndex()))}, lambda text: False)
 
 
 def sample() -> dict[str, Any]:
@@ -48,7 +60,7 @@ class RecordingLlm(MockLlm):
         self._before = before
 
     def ask(self, instructions: str, data: Any, output: Any) -> Any:
-        kind = "review" if isinstance(data, ReviewTask) else "write"
+        kind = next((name for task, name in KINDS.items() if isinstance(data, task)), "write")
         self.calls.append(kind)
         self.data.append(data)
         # A paid model would refuse here what the gate refuses, so no agent may get stuck on it.

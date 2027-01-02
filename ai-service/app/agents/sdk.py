@@ -19,19 +19,22 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import StateSnapshot
 from langsmith import tracing_context
 
-from app.agents.agent import Agent, Ask, Level, Task
-from app.agents.worker import CheckDraft, build_worker, make_kit, to_json
+from app.agents.agent import Agent, Ask, Level, McpTool, RemoteTools, Task, tool_name
+from app.agents.worker import (
+    ASK_DEPARTMENT, TEAM_SERVER, CheckDraft, Emit, Router, build_worker, make_kit, to_json,
+)
 from app.core.text import text
 from app.drafts.agent import OWNED
 from app.llm.mock_llm import MockLlm
 from app.model.problem import Problem, ProblemCode
 from app.model.run import (
-    Answered, ReplyAction, RunError, RunErrorCode, TaskState, TaskStatus, TaskView, UserReply, Work,
+    Answered, ReplyAction, RunError, RunErrorCode, RunRequirement, Step, TaskState, TaskStatus, TaskView, UserReply,
+    Work,
 )
 from app.shared import BidContext, Capability, SourcedRequirement
 
 __all__ = [
-    "Agent", "Task", "Team", "WorkLost", "check_agent", "check_reply", "check_work", "forget_task", "make_team",
+    "Agent", "McpTool", "Task", "Team", "WorkLost", "check_agent", "check_reply", "check_work", "forget_task", "make_team",
     "read_task", "reply_task", "run_task", "save_task", "start_task",
 ]
 
@@ -55,13 +58,27 @@ class Team:
 
 def make_team(
     agents: Sequence[Agent], ask: Ask, saver: BaseCheckpointSaver, check_input: CheckInput, check_draft: CheckDraft,
+    remote: RemoteTools | None = None, emit: Emit | None = None, colleagues: RemoteTools | None = None,
+    route: Router | None = None,
 ) -> Team:
+    """remote is the gateway to MCP servers. Without it a tool of a server gives its sample and nothing goes out.
+
+    emit writes the log of the run. Without it nothing is written down.
+    colleagues is the gateway to the agents of this team. Without it no agent can ask another.
+    route is the orchestrator deciding where such a question goes. Without it the question goes to the owner.
+    """
     by_name = {agent.name: agent for agent in agents}
     if len(by_name) != len(agents):
         raise ValueError("Two agents share a name")
     for agent in agents:
         _check_declaration(agent)
-    worker = build_worker(make_kit(by_name, ask, check_draft), saver)
+        for tool in agent.tools:
+            if remote is not None and isinstance(tool, McpTool):
+                # Raises when the server is not configured, so a wrong declaration stops the service at start.
+                remote.attach(agent.name, tool.server, tool.tool)
+        if colleagues is not None:
+            colleagues.attach(agent.name, TEAM_SERVER, ASK_DEPARTMENT)
+    worker = build_worker(make_kit(by_name, ask, check_draft, remote, emit, colleagues, route), saver)
     return Team(agents=by_name, worker=worker, saver=saver, check_input=check_input)
 
 
@@ -69,9 +86,17 @@ def check_work(team: Team, agent: str, work: Work) -> TaskState:
     """The first state of a task. Raises RunError when the input must not reach a model."""
     if agent not in team.agents:
         raise RunError(RunErrorCode.AGENT_NOT_FOUND)
-    context = _context_for(team.agents[agent], work)
+    owned = [requirement for requirement in work.requirements if requirement.group in team.agents[agent].groups]
+    context = _context_for(team.agents[agent], work, owned)
     problems = _checked_input(team, context, work.notes)
-    return TaskState(agent=agent, context=context, notes=work.notes, input_problems=problems)
+    peers: dict[str, list[Capability]] = {}
+    for fact in work.facts:
+        if fact.kind not in team.agents[agent].facts:
+            peers.setdefault(fact.kind, []).append(fact)
+    return TaskState(
+        agent=agent, context=context, notes=work.notes, input_problems=problems,
+        requirement_ids=[requirement.id for requirement in owned], score=work.score, peer_facts=peers,
+    )
 
 
 def start_task(team: Team, thread_id: str, agent: str, work: Work) -> None:
@@ -120,15 +145,18 @@ def run_task(team: Team, thread_id: str) -> TaskView:
 def read_task(team: Team, thread_id: str) -> TaskView:
     saved = _load(team, thread_id)
     state = TaskState(**saved.values)
+    status = _status(saved)
     return TaskView(
         agent=state.agent,
         section=team.agents[state.agent].section,
-        status=_status(saved),
+        status=status,
+        step=_step(saved) if status == TaskStatus.RUNNING else None,
         version=state.version,
         draft=state.content,
         citations=state.citations,
         problems=[problem.model_dump() for problem in (*state.input_problems, *state.problems)],
         questions=state.questions,
+        consults=state.consults,
     )
 
 
@@ -155,17 +183,17 @@ def _check_declaration(agent: Agent) -> None:
     foreign = set(agent.facts) - set(OWNED[agent.section])
     if foreign:
         raise ValueError(f"{agent.name} may not read {sorted(foreign)} for section {agent.section}")
+    names = [tool_name(tool) for tool in agent.tools]
+    if len(set(names)) != len(names) or not all(NAME.fullmatch(name) for name in names):
+        # The name is the key of the result the writer reads, so two tools must not share one.
+        raise ValueError(f"Tools of {agent.name} need snake_case names that differ: {names}")
 
 
-def _context_for(agent: Agent, work: Work) -> BidContext:
+def _context_for(agent: Agent, work: Work, owned: Sequence[RunRequirement]) -> BidContext:
     """Only the requirements and facts this agent owns."""
     return BidContext(
         tender=work.tender,
-        requirements=[
-            SourcedRequirement(**requirement.model_dump(exclude={"group"}))
-            for requirement in work.requirements
-            if requirement.group in agent.groups
-        ],
+        requirements=[SourcedRequirement(**requirement.model_dump(exclude={"group", "id"})) for requirement in owned],
         capabilities=[fact for fact in work.facts if fact.kind in agent.facts],
     )
 
@@ -196,8 +224,12 @@ def _reply_update(state: TaskState, reply: UserReply) -> dict[str, Any]:
     if reply.action == ReplyAction.APPROVE:
         return {"action": reply.action}
     update = {"action": reply.action, "version": state.version + 1, "writes": 0, "questions": []}
+    if reply.score is not None:
+        # The tools run again before the rewrite, so the new verdict is the one the writer reads.
+        update["score"] = reply.score
     if reply.action == ReplyAction.RETURN:
-        return update | {"note": reply.text, "calls": 0, "asked": False}
+        # A new draft may ask the colleagues again, so what they said for the old one is not shown with it.
+        return update | {"note": reply.text, "calls": 0, "asked": False, "consults": []}
     # An answer is company data: as a fact, its numbers have a source when the draft is checked.
     # The questions stay out of the facts, or a number that only the model came up with would count as known.
     kinds = dict.fromkeys(question.capability_kind for question in state.questions)
@@ -213,6 +245,12 @@ def _status(saved: StateSnapshot) -> TaskStatus:
     if not saved.next and saved.values.get("action") == ReplyAction.APPROVE:
         return TaskStatus.DONE
     return TaskStatus.WAITING_USER if saved.interrupts else TaskStatus.RUNNING
+
+
+def _step(saved: StateSnapshot) -> Step | None:
+    """The step the agent is at or about to take. None for a name that is not one of its working steps."""
+    name = saved.next[0].upper() if saved.next else ""
+    return Step(name) if name in Step.__members__ else None
 
 
 def _load(team: Team, thread_id: str) -> StateSnapshot:

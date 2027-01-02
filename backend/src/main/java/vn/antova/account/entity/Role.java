@@ -1,8 +1,10 @@
 package vn.antova.account.entity;
 
 public enum Role {
-    /** Người lập công ty: xem mã mời và sửa năng lực công ty. */
+    /** Bid Manager, là người lập công ty: xem mã mời, sửa năng lực, quản lý phòng ban và agent. */
     ADMIN,
-    /** Người vào bằng mã mời. */
+    /** Trưởng phòng: giao và duyệt việc của phòng mình. */
+    LEAD,
+    /** Người vào bằng mã mời, làm việc trong một phòng. */
     STAFF
 }

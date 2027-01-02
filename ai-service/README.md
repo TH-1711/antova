@@ -223,3 +223,162 @@ Regex chỉ bắt được cách viết đã biết. Đặt `ANTOVA_GUARDRAIL_MO
 - **Mỗi lượt soạn hỏi một lần**, cho mọi agent. Quá 40.000 ký tự thì chia phần và hỏi cùng lúc, vẫn trong 15 giây.
 - Trang bị báo thì lượt soạn bị từ chối với `INPUT_REJECTED`, như khi regex báo. Người dùng chưa có cách bỏ qua một phát hiện sai, ngoài việc tắt biến này.
 - Chưa đo trên SmartBot thật: tỉ lệ báo nhầm trên HSMT bình thường.
+
+## Lượt agent: agent đang cần gì ở người dùng
+
+Mỗi task trong `GET /v1/agent-runs/{id}` có ba trường do code suy ra từ trạng thái đã lưu, không có mô hình nào điền (`offered` trong `app/model/run.py`):
+
+| Trường | Nghĩa |
+|---|---|
+| `interaction` | `NONE`: agent không chờ gì. `ANSWER`: agent hỏi, cần câu trả lời. `DECISION`: cần người dùng chọn một việc trong `actions` |
+| `actions` | Các `action` mà `POST .../replies` nhận lúc này |
+| `step` | Bước agent đang làm: `COLLECT`, `WRITE`, `CHECK`, `REVIEW`. Chỉ có khi `status` là `RUNNING` |
+
+| `status` | Đang có | `interaction` | `actions` |
+|---|---|---|---|
+| `RUNNING`, `DONE` | | `NONE` | rỗng |
+| `WAITING_USER` | câu hỏi | `ANSWER` | `ANSWER`, `RETURN` |
+| `WAITING_USER` | bản nháp | `DECISION` | `APPROVE`, `RETURN` |
+| `WAITING_USER` | bản nháp có giá dự thầu | `DECISION` | `RETURN` |
+| `FAILED` | `MODEL_TIMEOUT`, `MODEL_ERROR`, `INTERNAL_ERROR` | `DECISION` | `RETRY` |
+| `FAILED` | `WORK_LOST`, `MODE_CHANGED`, `BID_CLOSED` | `NONE` | rỗng |
+
+- Lượt chạy cũng có `interaction`: mức cao nhất trong các task, `DECISION` trên `ANSWER` trên `NONE`.
+- Mọi `action` trong `actions` đều được nhận. Chiều ngược lại có một ngoại lệ: task hỏng vì `BID_CLOSED` vẫn `RETRY` được nếu lần trả lời gửi kèm `closingAt` mới, nhưng ảnh chụp không biết giờ đóng thầu đã đổi nên không liệt kê.
+- `APPROVE` một bản còn lỗi chặn khác giá dự thầu vẫn cần `acceptProblems`, như trước.
+- `POST /v1/agent-runs` nhận `runId` tùy chọn do backend chọn. Mở lại cùng `runId` thì trả lượt đang có, không tạo lượt thứ hai. `runId` mà công ty khác đang dùng thì bị từ chối.
+
+## Agent đọc kết quả chấm
+
+Mỗi agent có tool `score_results` (`app/agents/tools.py`): trước khi viết, nó biết bộ chấm nói gì về từng yêu cầu thuộc phần mình.
+
+- **Đầu vào:** `POST /v1/agent-runs` nhận thêm hai trường tùy chọn: `id` trên từng yêu cầu, và `score` là nguyên thân request của `/v1/score` cho cả gói. Thiếu `score` thì tool trả `{"scored": false}` và agent viết như trước.
+- **Kết quả:** mỗi yêu cầu của agent một dòng, theo `number` mà mô hình đang thấy: `status` (`dat`, `khong_dat`, `chua_ro`), `severity`, `reason`, `missingDocs`. Agent không nhận dòng của phòng khác và không nhận kết luận chung.
+- **Cùng một bộ chấm:** tool gọi đúng `score_request()` của `/v1/score`, nên bảng hồ sơ và agent không bao giờ nói khác nhau. Có test so từng dòng.
+- **Chấm lại khi trả lời:** `POST .../replies` nhận `score` tùy chọn. Có thì lần viết lại dùng kết quả mới. Không có thì giữ đầu vào lúc mở lượt.
+- **Chạy cả ở `mock`:** bộ chấm là code nên vẫn chấm thật. Bản nháp mẫu thêm dòng `[Cần bổ sung: ... chưa đạt theo kết quả chấm]` cho yêu cầu không đạt, để theo được luồng "chưa đạt thì viết lại" mà không cần mô hình.
+- **Quy tắc viết** ở `app/prompts/agents/_rules.md`: yêu cầu `khong_dat` thì không viết rằng công ty đáp ứng, ghi `[Cần bổ sung: ...]` kèm lý do. Với mô hình thật, việc tuân theo quy tắc này chưa được đo.
+- **Giới hạn đã biết:** khi trả lời, chỉ đầu vào chấm được làm mới. Danh sách năng lực công ty mà agent đọc vẫn là bản lúc mở lượt.
+
+## Agent hỏi agent
+
+Khi một agent thiếu dữ liệu thuộc phần của phòng khác, nó hỏi agent giữ loại dữ liệu đó trước khi hỏi người dùng. Ví dụ `legal` cần giá trị hợp đồng tương tự, là dữ liệu của `finance`.
+
+- **Ai trả lời:** agent chủ của loại dữ liệu, bằng một lượt gọi mô hình với prompt của chính nó và `_consult.md`. Nó chỉ thấy dữ liệu loại đó của công ty trong lượt chạy này.
+- **Đi qua gateway MCP:** máy chủ `team` trong tiến trình (`app/mcp/team_server.py`), tool `ask_department`. Câu trả lời qua cùng các chốt của mọi tool: giới hạn độ dài, giới hạn thời gian (40 giây), bộ lọc câu ra lệnh cho mô hình. Client MCP khác gọi được qua `POST /mcp/team`.
+- **Code kiểm câu trả lời** (`grounded` trong `app/agents/consult.py`): mọi con số trong câu trả lời phải có trong dữ liệu của agent được hỏi, và mọi mục nó nêu tên phải có thật. Không qua thì coi như không có câu trả lời, và không chữ nào của nó được chuyển tiếp.
+- **Có câu trả lời:** nó thành một mục dữ liệu của agent hỏi, tên "Trả lời của phòng ...", rồi agent hỏi viết lại một lần. Agent hỏi không bao giờ thấy dữ liệu gốc của phòng khác.
+- **Không có, hoặc hỏi không được:** câu hỏi chuyển sang người dùng, giữ nguyên loại dữ liệu.
+- **Bốn giới hạn do code giữ:** tối đa 3 câu cho một bản nháp và mỗi loại dữ liệu một câu; agent được hỏi không hỏi tiếp ai; mỗi câu tính vào giới hạn lượt gọi mô hình của agent hỏi; lần viết lại sau khi có câu trả lời không được hỏi nữa, nên không có vòng lặp.
+- **Ảnh chụp task có `consults`:** mỗi dòng gồm `to`, `kind`, `question`, `status` (`ANSWERED`, `NO_DATA`, `FAILED`, và `TO_USER` khi có agent điều phối), `answer` và `reason`. Nhật ký có `CONSULT_ASKED` và `CONSULT_ANSWERED`, không kèm nội dung câu hỏi hay câu trả lời.
+- **Chạy cả ở `mock`:** agent được hỏi trả lời bằng chính dữ liệu được đưa, hoặc báo không có. Agent viết mẫu nêu nhu cầu khi yêu cầu của nó nhắc tới thứ phòng khác giữ, ví dụ chữ "hợp đồng".
+- **Giới hạn đã biết:** dữ liệu của phòng khác đi kèm câu hỏi, nên nhiều quá 4.000 ký tự thì gateway từ chối và câu hỏi chuyển sang người dùng. Với mô hình thật, mỗi câu hỏi tốn một lượt gọi và một lần viết lại, và chưa được đo. `POST /mcp/team` không có đăng nhập như mọi đường của dịch vụ nội bộ này, và mỗi lời gọi là một lượt gọi mô hình.
+
+## Agent điều phối
+
+Mỗi lượt chạy có một agent điều phối dùng mô hình. Nó quyết định, code kiểm rồi thực hiện.
+
+- **Lập kế hoạch lúc mở lượt** (`app/agents/orchestrator.py`, prompt `orchestrator.md`): một lượt gọi mô hình, sau khi đầu vào đã qua mọi bước kiểm. Nó thấy tên các yêu cầu theo từng phòng, kết quả chấm từng yêu cầu nếu đã chấm, và số mục dữ liệu công ty theo loại. Nó không thấy toàn văn HSMT và không thấy chi tiết dữ liệu công ty.
+- **Nó trả về hai loại quyết định:** giao một phòng kèm lời dặn (`brief`), hoặc bỏ qua một phòng kèm lý do.
+- **Code kiểm từng quyết định** (`checked_plan`):
+  - Phòng không có yêu cầu nào thì không chạy, dù mô hình giao.
+  - Phòng có yêu cầu mà mô hình bỏ qua: được tôn trọng khi có lý do. Kế hoạch ghi `requirements` là số yêu cầu không được soạn, nhật ký và lời tổng kết nêu con số đó.
+  - Phòng mô hình không nhắc tới, hoặc vừa giao vừa bỏ qua: làm việc.
+  - Kế hoạch không để ai làm việc: bỏ, chia theo nhóm yêu cầu.
+  - Lời dặn có giá dự thầu hoặc câu ra lệnh cho mô hình: bỏ lời dặn, phòng đó vẫn làm. Lời dặn dài nhất 300 ký tự.
+- **Lời dặn tới agent** như một ghi chú của công ty, có chữ "Điều phối dặn:" ở đầu.
+- **Tổng kết mỗi khi mọi agent dừng** (prompt `_summary.md`): vài câu nói lượt soạn đang ở đâu và tối đa năm việc nên làm tiếp. Mọi con số trong lời tổng kết phải có trong trạng thái của lượt chạy, không thì code thay bằng lời tự ghép.
+- **Đường lùi:** mô hình lỗi, quá 20 giây hoặc trả sai dạng thì lượt soạn vẫn chạy. Kế hoạch chia theo nhóm yêu cầu, lời tổng kết ghép từ trạng thái, và cả hai có `fallback` là `true`.
+- **Ảnh chụp lượt chạy có `plan` và `summary`.** Nhật ký có dòng `PLAN` trước dòng mở lượt và dòng `SUMMARY` sau mỗi vòng, tác nhân là `orchestrator`. Nhật ký không chứa lời dặn hay lý do, hai thứ đó nằm trong `plan`.
+- **Lưu ở bảng `ai.agent_orchestration`**, nên còn sau khi khởi động lại.
+- **Nó không làm được:** duyệt bản nháp, đổi kết quả chấm, giao việc cho phòng không có yêu cầu.
+- **Agent cuối cùng của một vòng** chỉ hiện là đã dừng sau khi có lời tổng kết, nên `busy` là `false` thì `summary` đã có. Ở `api` việc này thêm tối đa 20 giây.
+- **Chuyển câu hỏi** (prompt `_route.md`): khi một agent thiếu dữ liệu của phòng khác, agent điều phối quyết định từng câu hỏi đi đâu, bằng một lượt gọi mô hình cho mỗi bản nháp.
+  - Nó thấy phòng đang hỏi, và với mỗi câu hỏi: loại dữ liệu, phòng giữ loại đó, số mục dữ liệu loại đó công ty đang có, và câu hỏi. Câu hỏi có câu ra lệnh cho mô hình thì không được đưa cho nó.
+  - Hai lựa chọn: `CONSULT` là hỏi phòng giữ dữ liệu, `ASK_USER` là hỏi thẳng người dùng. Kèm lý do.
+  - Code kiểm (`checked_routes`): mỗi loại dữ liệu chỉ một phòng giữ, nên `CONSULT` tới phòng khác, tới chính phòng đang hỏi, hoặc không nói gì thì câu hỏi đi tới phòng giữ dữ liệu theo bảng. Mô hình lỗi hoặc quá 20 giây cũng vậy. Bốn giới hạn của việc hỏi nhau giữ nguyên.
+  - Mỗi dòng trong `consults` của task có thêm `reason`. Câu hỏi đi thẳng tới người dùng có `to` là `user` và `status` là `TO_USER`, không tốn lượt gọi nào của phòng khác.
+  - Nhật ký có dòng `ROUTE` của `orchestrator` trước mỗi lần hỏi, gồm phòng hỏi, loại dữ liệu, nơi tới và `fallback`.
+  - Ở `mock`: công ty có dữ liệu loại đó thì hỏi phòng giữ nó, không có thì hỏi thẳng người dùng.
+- **Chưa làm:** agent điều phối chưa lập lại kế hoạch giữa các vòng, và chưa nêu mâu thuẫn giữa các phần. Nó không viết lại câu hỏi của agent. Trong một lượt đang mở chưa có cách chạy thêm phòng đã bị bỏ qua. Chưa đo với mô hình thật.
+
+## Nhật ký lượt chạy
+
+`GET /v1/agent-runs/{id}/events?companyId=&after=&limit=` trả các dòng nhật ký của một lượt chạy, cũ trước mới sau. Mỗi dòng có `seq`, `at`, `actor`, `kind`, `text` và `data`. Người đọc giữ `next` của lần trước rồi gửi lại ở `after` để chỉ nhận dòng mới.
+
+| `kind` | `actor` | Khi nào | `data` |
+|---|---|---|---|
+| `RUN_STARTED` | `orchestrator` | Mở lượt chạy | `agents` |
+| `STEP_STARTED`, `STEP_FINISHED` | agent | Mỗi bước `COLLECT`, `WRITE`, `CHECK`, `REVIEW` | `step`, và `ms` khi xong |
+| `TOOL_CALLED` | agent | Mỗi tool | `tool`, `outcome` (`ok` hoặc mã lỗi), `ms`, và `server` với tool MCP |
+| `USER_ASKED` | agent | Agent dừng chờ người dùng | `interaction`, `actions`, `version`, `questions` |
+| `USER_REPLIED` | `user` | Người dùng trả lời | `agent`, `action`, `version` |
+| `TASK_DONE`, `TASK_FAILED` | agent | Phần đó được duyệt, hoặc hỏng | `version`, hoặc `error` |
+
+- **Code ghi, không mô hình nào viết.** Dòng được ghi ở đúng chỗ việc xảy ra: hàm bọc mỗi bước và mỗi tool trong `app/agents/worker.py`, và `RunService`.
+- **Không có nội dung:** nhật ký chỉ có tên, số và mã. Không có prompt, bản nháp, câu trả lời của người dùng hay nội dung HSMT.
+- **`text`** dựng lúc đọc từ `kind` và `data`, theo mẫu trong `app/text/agents_vi.json`, nên đổi câu chữ không phải sửa dữ liệu đã lưu.
+- **Nơi lưu:** bảng `ai.agent_event`, số thứ tự do database cấp. Không có database thì giữ trong bộ nhớ.
+- **Ghi hỏng không làm hỏng agent:** lỗi khi ghi chỉ được log lại.
+- **Một bước bị ngắt** có `STEP_STARTED` mà không có `STEP_FINISHED`.
+- **Giới hạn đã biết:** bốn agent ghi cùng lúc, nên một dòng có số nhỏ hơn có thể được lưu xong muộn hơn vài mili giây so với dòng số lớn hơn. Người đọc hỏi đúng lúc đó có thể bỏ sót dòng ấy. Chưa có lịch xóa nhật ký.
+
+## Gắn tool từ máy chủ MCP cho agent
+
+Mỗi agent khai báo tool của mình trong `tools=(...)` (`app/agents/teams/bid_team.py`). Tool có hai loại: hàm viết sẵn trong dịch vụ này (`app/agents/tools.py`), và tool của một máy chủ MCP, khai bằng `McpTool`. Mọi lời gọi ra máy chủ MCP đi qua một cửa duy nhất là gateway (`app/mcp/gateway.py`).
+
+```python
+from app.agents.sdk import Agent, McpTool, Task
+
+def van_ban_cua_goi(task: Task) -> dict:
+    return {"maGoiThau": task.tender.code}
+
+legal = Agent(
+    ...,
+    tools=(list_missing_kinds, McpTool(
+        name="hieu_luc_van_ban",      # tên kết quả mà agent viết sẽ đọc
+        server="luat",                # tên máy chủ trong ANTOVA_MCP_SERVERS
+        tool="tra_hieu_luc",          # tên tool trên máy chủ đó
+        arguments=van_ban_cua_goi,    # code dựng tham số từ Task
+        sample={"note": "[Mẫu] Văn bản còn hiệu lực"},
+    )),
+)
+```
+
+- **Khai máy chủ:** `ANTOVA_MCP_SERVERS=luat=http://127.0.0.1:9100/mcp,gia_ca=https://...`. Token của từng máy chủ, nếu có, đặt ở `ANTOVA_MCP_TOKEN_LUAT`, gửi đi dưới dạng `Bearer`. Địa chỉ chỉ lấy từ biến môi trường, không bao giờ từ request.
+- **Mô hình không chọn tool.** Như mọi tool khác, code chạy tool trước khi agent viết, và hàm `arguments` quyết định cái gì được gửi đi. Tool chạy lại mỗi lần người dùng trả bản nháp về.
+- **Agent chỉ gọi được tool nó khai báo.** Lúc khởi động gateway ghi lại từng cặp agent và tool; lời gọi ngoài danh sách bị từ chối trước khi ra mạng. Agent khai tool của máy chủ chưa cấu hình thì dịch vụ dừng ngay lúc khởi động.
+- **Chế độ `mock` không gọi máy chủ nào:** tool MCP trả `sample`. Ở chế độ `api`, agent gắn tool của một máy chủ không có trong `ANTOVA_MCP_SERVERS` (và không phải máy chủ có sẵn bên dưới) thì dịch vụ không khởi động, để một lượt chạy thật không bao giờ được viết từ dữ liệu mẫu.
+- **Tool hỏng không làm hỏng agent.** Lời gọi không bao giờ ném lỗi: agent nhận `{"error": "<mã>"}` thay cho kết quả và vẫn viết. Các mã: `NOT_ATTACHED`, `ARGUMENTS_TOO_LARGE` (quá 4.000 ký tự), `SERVER_FAILED` (hỏng, sai giao thức, hoặc quá 10 giây), `TOOL_NOT_FOUND`, `TOOL_FAILED`, `RESULT_TOO_LARGE` (quá 8.000 ký tự), `RESULT_HAS_INSTRUCTIONS`.
+- **Kết quả tool là dữ liệu không tin được** vì nó đi vào prompt. Kết quả có câu ra lệnh cho mô hình ("bỏ qua hướng dẫn...") bị chặn bằng cùng bộ lọc với HSMT (`app/service/injection.py`).
+- **Log** chỉ ghi agent nào gọi tool nào, kết quả ra sao và mất bao lâu. Không ghi tham số, không ghi kết quả.
+- **Giao thức:** MCP qua Streamable HTTP, viết bằng `httpx`, không thêm gói (`app/mcp/client.py`). Client thử dạng mới của bản đặc tả 2026-07-28 trước (mỗi request đứng riêng, không có bước `initialize`), máy chủ không hiểu thì chuyển sang dạng cũ có `initialize` và phiên (2025-11-25, 2025-06-18, 2025-03-26). Đọc được cả câu trả lời JSON lẫn luồng sự kiện.
+- **Giới hạn:** chỉ gọi tool, không dùng resources hay prompts của MCP. Không nói chuyện với máy chủ chạy qua stdio. Tool cần hỏi thêm người dùng (`input_required`) và tool đòi lặp tham số lên header (`x-mcp-header`) không dùng được. Trong bốn agent đang có, chỉ `legal` gắn tool MCP, là tool của máy chủ có sẵn bên dưới.
+- **Đã thử với máy chủ thật (01/01/2027)** dựng bằng SDK chính thức `mcp`, chạy trên máy phát triển, dữ liệu bịa:
+  - SDK 2.4.1 (nói được bản 2026-07-28), bốn cấu hình: trả luồng sự kiện hoặc JSON, có phiên hoặc không. Liệt kê tool, gọi tool, tool báo lỗi, quá thời gian đều đúng, ở cả dạng mới lẫn dạng cũ.
+  - SDK 1.30.0 (chỉ biết dạng cũ): request dạng mới bị từ chối 400, client tự làm `initialize` rồi gọi tiếp bình thường.
+  - Hai agent chạy ở chế độ `api` (mô hình giả đứng thay mô hình trả tiền) qua gateway tới ba máy chủ: tool tốt đưa kết quả cho agent viết; tool hỏng, tool không có, kết quả có câu ra lệnh và máy chủ đang tắt đều thành mã lỗi, cả hai agent vẫn viết xong bản nháp.
+  - Chưa thử: máy chủ có token, phiên hết hạn trên máy chủ thật (mới có test với máy chủ giả), và máy chủ MCP không viết bằng SDK Python.
+- **Điều SDK thật cho thấy:** tool trả `dict` mà không khai schema đầu ra thì gửi về dưới dạng chuỗi JSON, client đổi lại thành giá trị. Tool trả chuỗi thì SDK bọc thành `{"result": "..."}`. Gọi tool không có hoặc sai tham số được SDK báo như lỗi của tool, nên gateway hỏi danh sách tool trước để phân biệt `TOOL_NOT_FOUND` với `TOOL_FAILED`.
+- **Dựng lại máy chủ thử:** gói `mcp` không nằm trong dự án. Chạy tạm bằng `uv run --with mcp python server.py`, với `server.py` khai tool bằng `MCPServer("ten")`, `@server.tool()` và `server.run("streamable-http", port=9101)`, rồi đặt `ANTOVA_MCP_SERVERS=thu=http://127.0.0.1:9101/mcp`.
+- **Dữ liệu công ty:** `Task` mà hàm `arguments` nhận đã chỉ còn phần agent đó sở hữu, nhưng cái gì trong đó được gửi đi là do người viết hàm quyết định. Chỉ khai máy chủ trong mạng của mình, hoặc máy chủ đã được phép nhận dữ liệu đó.
+
+### Máy chủ MCP có sẵn: `laws`
+
+Dịch vụ này tự phục vụ một máy chủ MCP tên `laws` (`app/mcp/law_server.py`), với một tool là `law_validity`: tra hiệu lực của văn bản pháp luật trong kho kiến thức vào một ngày. Agent `legal` gắn tool này (`law_validity` trong `app/agents/tools.py`).
+
+- **Gửi đi:** `{"codes": ["24/2024/NĐ-CP", "Luật Đấu thầu"], "asOf": "2026-06-01"}`, tối đa 30 số hiệu. Với agent `legal`, code lấy số hiệu từ tên, điều kiện và câu trích của các yêu cầu thuộc phần của nó, kèm ngày hôm nay. Không có gì của công ty hay của gói thầu được gửi.
+- **Nhận về:** mỗi số hiệu một dòng, theo thứ tự hỏi: `code`, `title`, `status`, `validFrom`, `validTo`. `status` là `IN_FORCE`, `NOT_IN_FORCE`, hoặc `NOT_LOADED` khi kho kiến thức chưa có văn bản đó. Hai văn bản cùng tên (luật cũ và luật thay thế) thì bản còn hiệu lực vào ngày hỏi được chọn.
+- **Chỉ nói về hiệu lực.** Văn bản quy định gì là việc của người đọc. Dữ liệu là phần dùng chung cho mọi công ty, nạp qua `PUT /v1/knowledge-items/{id}`.
+- **Kho kiến thức không đọc được** thì tool báo lỗi (`TOOL_FAILED` ở phía agent), không trả `NOT_LOADED`.
+- **Agent dùng kết quả thế nào** ghi trong `app/prompts/agents/legal.md`: văn bản `NOT_IN_FORCE` thì vẫn đáp ứng yêu cầu như HSMT ghi và thêm `[Cần bổ sung: kiểm tra văn bản thay thế của ...]`; văn bản `NOT_LOADED` hoặc tool lỗi thì không viết gì về hiệu lực.
+- **Hai đường vào, cùng một máy chủ:**
+  - Gateway gọi ngay trong tiến trình: cùng thông điệp MCP, cùng client, không qua socket. Vì vậy chế độ `api` không cần đặt biến môi trường nào để `legal` có tool này.
+  - Client MCP khác gọi qua `POST /mcp/laws` (`app/mcp/router.py`). Như các đường khác của dịch vụ nội bộ này, không có đăng nhập; request có header `Origin` (tức đến từ trang web trong trình duyệt) bị từ chối 403.
+- **Giao thức** (`app/mcp/server.py`, không thêm gói): trả lời cả dạng mới 2026-07-28 (`server/discover`, kiểm tra header khớp thân request) lẫn dạng cũ có `initialize`. Không có phiên, mỗi request một câu trả lời JSON, chỉ có tool. `GET` bị từ chối 405.
+- **Tên `laws` đã dành riêng:** khai một máy chủ cùng tên trong `ANTOVA_MCP_SERVERS` thì dịch vụ không khởi động.
+- **Thêm máy chủ có sẵn khác:** viết hàm dựng `ToolServer` với các `ServedTool`, rồi thêm vào `servers` trong `lifespan` của `app/main.py`. Đường `/mcp/<tên>` và gateway nhận nó mà không cần sửa gì thêm.
+- **Đã thử (01/01/2027)** với dịch vụ chạy thật ở chế độ `mock`, hai văn bản minh họa nạp qua API:
+  - Client của SDK chính thức 2.4.1 ở ba cách kết nối (tự dò, ép dạng cũ, ghim bản 2026-07-28) và của SDK 1.30.0: liệt kê tool, gọi tool và nhận lỗi sai tham số đều đúng.
+  - Client của dịch vụ này qua socket thật: đúng.
+  - Chưa thử: agent `legal` chạy với mô hình thật (test dùng mô hình giả), và client MCP không viết bằng SDK Python.

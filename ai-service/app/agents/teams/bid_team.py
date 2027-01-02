@@ -1,7 +1,7 @@
 """The four departments that write a bid. To add one: declare it here and add its prompt file."""
 
 from app.agents.agent import Agent
-from app.agents.tools import list_expired, list_missing_kinds, rank_contracts
+from app.agents.tools import law_validity, list_expired, list_missing_kinds, rank_contracts, score_results
 
 finance = Agent(
     name="finance",
@@ -10,7 +10,7 @@ finance = Agent(
     level="fast",
     groups=("tai_chinh", "kinh_nghiem"),
     facts=("FINANCE", "CONTRACT"),
-    tools=(list_missing_kinds, list_expired, rank_contracts),
+    tools=(list_missing_kinds, list_expired, rank_contracts, score_results),
 )
 technical = Agent(
     name="technical",
@@ -19,7 +19,7 @@ technical = Agent(
     level="fast",
     groups=("ky_thuat", "tien_do", "bao_hanh"),
     facts=("PRODUCT",),
-    tools=(list_missing_kinds, list_expired),
+    tools=(list_missing_kinds, list_expired, score_results),
 )
 people = Agent(
     name="people",
@@ -28,7 +28,7 @@ people = Agent(
     level="fast",
     groups=("nhan_su",),
     facts=("PERSONNEL",),
-    tools=(list_missing_kinds, list_expired),
+    tools=(list_missing_kinds, list_expired, score_results),
 )
 legal = Agent(
     name="legal",
@@ -37,7 +37,7 @@ legal = Agent(
     level="fast",
     groups=("hop_le", "bao_dam_du_thau", "giay_to"),
     facts=("DOCUMENT",),
-    tools=(list_missing_kinds, list_expired),
+    tools=(list_missing_kinds, list_expired, law_validity, score_results),
 )
 
 AGENTS = (finance, technical, people, legal)

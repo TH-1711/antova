@@ -1,0 +1,102 @@
+package vn.antova.agents.service;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
+import vn.antova.agents.dto.WorkPackage;
+import vn.antova.agents.dto.WorkPackageInput;
+import vn.antova.agents.entity.AgentProfile;
+import vn.antova.agents.entity.MessageKind;
+import vn.antova.agents.entity.Task;
+import vn.antova.agents.entity.TaskBrief;
+import vn.antova.agents.entity.TaskStatus;
+import vn.antova.agents.logic.AgentLogic;
+import vn.antova.agents.logic.TaskLogic;
+import vn.antova.common.security.CurrentUser;
+import vn.antova.company.dto.DepartmentResponse;
+import vn.antova.company.service.DepartmentService;
+
+/** Trạng thái của một lượt AI chạy task: nhận việc, ghi kết quả hoặc ghi lỗi. */
+@Service
+@Transactional
+public class TaskRunService {
+
+    private static final int MAX_REASON = 500;
+
+    private final TaskLogic taskLogic;
+    private final AgentLogic agentLogic;
+    private final DepartmentService departmentService;
+    private final TaskContextService contextService;
+    private final JsonMapper json;
+
+    public TaskRunService(TaskLogic taskLogic, AgentLogic agentLogic, DepartmentService departmentService,
+            TaskContextService contextService, JsonMapper json) {
+        this.taskLogic = taskLogic;
+        this.agentLogic = agentLogic;
+        this.departmentService = departmentService;
+        this.contextService = contextService;
+        this.json = json;
+    }
+
+    /** Trống khi task không còn chờ chạy, hoặc agent của phòng đang tắt và phòng tự làm. */
+    public Optional<WorkPackageInput> start(CurrentUser user, UUID taskId) {
+        var task = taskLogic.get(taskId, user.companyId());
+        var departments = departmentService.list(user);
+        var agent = agent(user, task, departments);
+        if (task.getStatus() != TaskStatus.QUEUED || !agent.enabled()) {
+            return Optional.empty();
+        }
+        taskLogic.move(task, TaskStatus.RUNNING);
+        return Optional.of(contextService.build(user, task, agent, departments));
+    }
+
+    /** Task đã bị bỏ trong lúc chạy thì kết quả không được ghi. */
+    public void complete(CurrentUser user, UUID taskId, String content, String aiMode, WorkPackage pack) {
+        var task = taskLogic.get(taskId, user.companyId());
+        if (task.getStatus() != TaskStatus.RUNNING) {
+            return;
+        }
+        task.record(content, aiMode);
+        task.attach(json.writeValueAsString(pack));
+        var departments = departmentService.list(user);
+        var name = agent(user, task, departments).name();
+        pack.missing().forEach(q -> taskLogic.addMessage(task, name, MessageKind.QUESTION, q.question()));
+        taskLogic.move(task, pack.missing().isEmpty() ? TaskStatus.REVIEW : TaskStatus.NEEDS_ANSWER);
+        propose(user, task, pack.proposals(), departments);
+    }
+
+    public void fail(CurrentUser user, UUID taskId, String reason) {
+        var task = taskLogic.get(taskId, user.companyId());
+        if (task.getStatus() != TaskStatus.RUNNING) {
+            return;
+        }
+        var message = reason == null ? "AI chưa làm được task này. Bấm chạy lại." : reason;
+        task.failed(message.substring(0, Math.min(message.length(), MAX_REASON)));
+        taskLogic.move(task, TaskStatus.FAILED);
+    }
+
+    private AgentProfile agent(CurrentUser user, Task task, List<DepartmentResponse> departments) {
+        var id = task.getBrief().departmentId();
+        var department = departments.stream().filter(d -> d.id().equals(id)).findFirst().orElseThrow();
+        return agentLogic.profileOrDefault(
+                agentLogic.saved(user.companyId()), id, department.code(), department.name());
+    }
+
+    /** Đề xuất thành task con chờ người đại diện phòng này duyệt gửi. Quá giới hạn thì bỏ qua. */
+    private void propose(CurrentUser user, Task parent, List<WorkPackage.Proposal> proposals,
+            List<DepartmentResponse> departments) {
+        var brief = parent.getBrief();
+        for (var proposal : proposals) {
+            departments.stream()
+                    .filter(d -> d.active() && d.code().equals(proposal.departmentCode()))
+                    .findFirst()
+                    .map(d -> new TaskBrief(brief.bidId(), d.id(), brief.departmentId(), parent.getId(),
+                            proposal.title(), proposal.detail(), null, brief.deadline()))
+                    .filter(child -> taskLogic.canAddChild(parent, child))
+                    .ifPresent(child -> taskLogic.propose(user.companyId(), user.userId(), child));
+        }
+    }
+}
