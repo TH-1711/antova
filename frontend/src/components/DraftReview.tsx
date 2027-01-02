@@ -6,14 +6,35 @@ import { TextAreaField } from '@/components/TextAreaField';
 import type { Draft } from '@/lib/aiHub';
 import { useAction } from '@/lib/useAction';
 
-export const REVIEWS = {
+const REVIEWS = {
   WAITING: { label: 'Chờ phê duyệt', tone: 'warning' },
   APPROVED: { label: 'Đã phê duyệt', tone: 'success' },
   REJECTED: { label: 'Cần chỉnh sửa', tone: 'danger' },
 } as const;
 
-type Props = {
+/** Máy chủ chưa xác nhận lượt duyệt: nhãn thay cho nhãn của bản nháp, kèm lời giải thích. */
+export type ReviewDoubt = { label: string; tone: 'warning' | 'danger'; note: string };
+
+type StateProps = {
   draft: Draft;
+  /** Bỏ trống khi nhãn của bản nháp đúng. */
+  doubt?: ReviewDoubt;
+};
+
+/** Nhãn lượt duyệt của một bản nháp. */
+export function ReviewState({ draft, doubt }: StateProps) {
+  const { label, tone } = doubt ?? REVIEWS[draft.review];
+  return (
+    <>
+      <div role="status">
+        <Tag tone={tone}>{label}</Tag>
+      </div>
+      {doubt && <p className={doubt.tone === 'danger' ? 'text-danger' : 'text-warning'}>{doubt.note}</p>}
+    </>
+  );
+}
+
+type Props = StateProps & {
   title: string;
   /** Chỉ quản trị viên duyệt được, người khác chỉ xem. */
   canReview: boolean;
@@ -24,26 +45,22 @@ type Props = {
 
 /** Duyệt hoặc trả lại một bản nháp. Không được duyệt thì chỉ xem lượt duyệt. */
 export function DraftReview(props: Props) {
-  return props.canReview ? <ReviewForm {...props} /> : <ReviewStatus draft={props.draft} title={props.title} />;
+  return props.canReview ? <ReviewForm {...props} /> : <ReviewStatus {...props} />;
 }
 
-function ReviewStatus({ draft, title }: Pick<Props, 'draft' | 'title'>) {
-  const { label, tone } = REVIEWS[draft.review];
+function ReviewStatus({ draft, title, doubt }: Props) {
   return (
     <div role="group" aria-label={`Duyệt ${title}`} className="bg-surface border-line rounded-panel grid content-start gap-3 border p-4">
-      <div role="status">
-        <Tag tone={tone}>{label}</Tag>
-      </div>
+      <ReviewState draft={draft} doubt={doubt} />
       {draft.reviewNote && <p className="text-ink">Ghi chú duyệt: {draft.reviewNote}</p>}
       <p className="text-muted">Chỉ quản trị viên của công ty duyệt được bản nháp.</p>
     </div>
   );
 }
 
-function ReviewForm({ draft, title, onReview, onReviewed }: Props) {
+function ReviewForm({ draft, title, doubt, onReview, onReviewed }: Props) {
   const [note, setNote] = useState(draft.reviewNote ?? '');
   const { pending, error, run } = useAction();
-  const { label, tone } = REVIEWS[draft.review];
 
   async function review(approved: boolean) {
     if (pending) return;
@@ -57,9 +74,7 @@ function ReviewForm({ draft, title, onReview, onReviewed }: Props) {
 
   return (
     <div role="group" aria-label={`Duyệt ${title}`} className="bg-surface border-line rounded-panel grid content-start gap-3 border p-4">
-      <div role="status">
-        <Tag tone={tone}>{label}</Tag>
-      </div>
+      <ReviewState draft={draft} doubt={doubt} />
       {error && <Alert>{error}</Alert>}
       <TextAreaField label="Ghi chú duyệt" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="flex flex-wrap gap-3">

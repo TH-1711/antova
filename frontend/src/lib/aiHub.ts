@@ -1,7 +1,7 @@
 import { requestData, type AiRun } from '@/lib/api';
 
 export type Citation = { page: number; quote: string };
-export type DraftKind = 'COVER_LETTER' | 'CAPABILITY' | 'TECHNICAL';
+export type DraftKind = 'COVER_LETTER' | 'CAPABILITY' | 'TECHNICAL' | 'PERSONNEL';
 
 export type Draft = AiRun & {
   bidId: string;

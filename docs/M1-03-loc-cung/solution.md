@@ -66,8 +66,8 @@ Chỉ sửa `lib/matching.ts` (giữ chữ ký, các màn gọi không đổi), 
 
 - Nhãn "Dữ liệu mẫu" ở khung "So với khẩu vị" (`MatchPanel.tsx`) còn giữ nguyên, dù chỉ điểm là mẫu.
 
-- Điểm và xếp hạng vẫn là điểm mẫu (M1-04). NO GO vẫn lưu trên trình duyệt (M1-06).
-- Vì hai phần trên, frontend còn tải hết mọi trang của cả hai nhóm rồi mới cắt trang.
+- Điểm và xếp hạng vẫn là điểm mẫu (M1-04). NO GO đã lên máy chủ ở [M1-06](../M1-06-nhat-ky-go-no-go/solution.md).
+- Vì còn điểm mẫu và NO GO ghép ở trình duyệt, frontend còn tải hết mọi trang của cả hai nhóm rồi mới cắt trang.
 - Frontend gọi ba request riêng. Có người lưu khẩu vị đúng lúc đang tải thì một gói có thể tạm nằm sai nhóm, tải lại là hết.
 - Lưu khẩu vị nạp mọi gói bị loại và ghi từng dòng. Khi có hàng nghìn gói cần chia lô.
 - Không lọc theo hạn đóng thầu.

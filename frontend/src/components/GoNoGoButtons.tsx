@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
-import { ConfirmButton } from '@/components/ConfirmButton';
+import { DeclineDialog } from '@/components/DeclineDialog';
 import type { Bid } from '@/lib/bids';
-import { decideGo, decideNoGo } from '@/lib/decisions';
+import { decideGo } from '@/lib/decisions';
 import { isClosed } from '@/lib/format';
 import { useAction } from '@/lib/useAction';
 
@@ -11,11 +12,17 @@ type Props = { tender: { id: string; name: string; closingAt: string }; bid?: Bi
 /** Quyết định ngay trên dòng danh sách, cho gói chưa GO hay NO GO. */
 export function GoNoGoButtons({ tender, bid, onChanged }: Props) {
   const { pending, error, run } = useAction();
+  const [declining, setDeclining] = useState(false);
   const act = async (action: () => Promise<unknown>) => {
     await run(action);
     onChanged();
   };
   if (isClosed(tender.closingAt)) return <span className="text-muted">Đã đóng thầu</span>;
+  // Quay lại thì tải lại luôn: đồng nghiệp có thể vừa tham gia gói này.
+  const back = () => {
+    setDeclining(false);
+    onChanged();
+  };
   return (
     <div className="grid justify-items-start gap-2">
       <div className="flex flex-wrap items-start gap-2">
@@ -28,19 +35,18 @@ export function GoNoGoButtons({ tender, bid, onChanged }: Props) {
         >
           GO
         </Button>
-        <ConfirmButton
+        <Button
           variant="danger"
           lift
-          label={`NO GO: ${tender.name}`}
-          question="Ghi NO GO? Gói chuyển sang nhóm bị loại, hồ sơ đã soạn (nếu có) sẽ mất. NO GO mới lưu trên trình duyệt này."
-          busy={pending}
-          busyLabel="Đang ghi…"
-          onConfirm={() => void act(() => decideNoGo(tender.id, bid))}
+          aria-label={`NO GO: ${tender.name}`}
+          disabled={pending}
+          onClick={() => setDeclining(true)}
         >
           NO GO
-        </ConfirmButton>
+        </Button>
       </div>
       {error && <Alert>{error}</Alert>}
+      {declining && <DeclineDialog tender={tender} onSaved={onChanged} onCancel={back} />}
     </div>
   );
 }

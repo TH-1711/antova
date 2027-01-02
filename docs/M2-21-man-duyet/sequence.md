@@ -1,16 +1,15 @@
 # M2-21: Sequence diagram
 
-Vẽ theo mã đã viết. Bài toán và lý do: [solution.md](solution.md). "Lưu thử" là `lib/approvals.ts` trên `localStorage`.
+Vẽ theo mã đã viết. Bài toán và lý do: [solution.md](solution.md).
 
 ## 1. Mở màn duyệt
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor U as Người duyệt
+    actor U as Người dùng
     participant FE as DossierApprovalScreen
     participant BE as Spring Boot
-    participant L as Lưu thử
 
     U->>FE: Mở /dossiers/:bidId/approval
     FE->>BE: GET /bids/:bidId
@@ -18,90 +17,87 @@ sequenceDiagram
         BE-->>FE: 404
         FE-->>U: Lời báo lỗi, nút Tải lại
     else Hợp lệ
-        BE-->>FE: Gói, trạng thái khóa
+        BE-->>FE: Gói, lockReason
         par Mỗi nguồn tải và báo lỗi riêng
-            FE->>BE: GET /bids/:bidId/drafts
+            FE->>BE: GET /bids/:bidId/drafts và GET /approvals?bidId=
+            Note over FE: Approvals lỗi thì bản nháp vẫn hiện, không ghi "Đã phê duyệt"
         and
             FE->>BE: GET /bids/:bidId/files
         and
             FE->>BE: GET /bids/:bidId/score
-            Note over FE,BE: 404 nghĩa là chưa chấm
         and
-            FE->>L: list(bidId)
+            FE->>BE: GET /bids/:bidId/locks
         end
-        FE-->>U: Ba cổng, trạng thái chờ, đã duyệt hoặc hết hiệu lực
+        FE-->>U: Ba cổng theo trường valid, trạng thái khóa
     end
 ```
 
-## 2. Duyệt cổng 2, 3, 4
+## 2. Duyệt cổng 2, 3, 4 và khóa
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor U as Người duyệt
+    actor A as ADMIN
     participant FE as Màn duyệt
     participant BE as Spring Boot
-    participant L as Lưu thử
 
-    U->>FE: Duyệt đội agent (cổng 2)
-    FE->>L: approve(bidId, 2, dấu kế hoạch)
-    Note over L: Bỏ luôn lượt khóa cổng 4 cũ
-
-    U->>FE: Duyệt hoặc đánh dấu cần sửa (cổng 3)
+    A->>FE: Duyệt kế hoạch soạn (cổng 2)
+    FE->>BE: POST /approvals gate 2
+    A->>FE: Phê duyệt hoặc yêu cầu chỉnh sửa (cổng 3)
     FE->>BE: PATCH /drafts/:id
-    alt Bản nháp chưa soạn xong
-        BE-->>FE: 409 draft_not_ready
-        FE-->>U: Báo lỗi, giữ ghi chú
-    else Đã lưu
-        BE-->>FE: Trạng thái mới
-        FE->>L: revoke(bidId, 4) nếu đang khóa
-        alt Không bỏ được khóa
-            FE-->>U: Báo đã lưu bản nháp, nhắc mở khóa
-        end
+    alt Hồ sơ đang khóa hoặc bản nháp chưa xong
+        BE-->>FE: 409
+        FE-->>A: Lời báo của máy chủ, giữ ghi chú
     end
-
-    U->>FE: Duyệt cả bộ và khóa (cổng 4)
-    alt Cổng 2 hoặc một mục chưa duyệt
-        FE-->>U: Nút khóa bị tắt, liệt kê lý do
+    A->>FE: Duyệt cả bộ và khóa
+    alt Còn lý do chặn
+        FE-->>A: Nút bị tắt, liệt kê lý do
     else Đủ điều kiện
-        FE->>L: approve(bidId, 4, dấu bản nháp và file)
-        alt Trình duyệt chặn lưu
-            L-->>FE: Lỗi
-            FE-->>U: Không lưu được lượt duyệt
-        else Đã lưu
-            FE->>BE: Tải lại toàn bộ dữ liệu
-            FE-->>U: Đã khóa thử
+        opt Cổng 4 chưa có lượt duyệt còn hiệu lực
+            FE->>BE: POST /approvals gate 4
+            alt Còn mục chưa duyệt hoặc AI đang soạn
+                BE-->>FE: 409
+                FE-->>A: Lời báo, không khóa
+            end
+        end
+        FE->>BE: POST /bids/:bidId/locks
+        alt Tài liệu vừa đổi
+            BE-->>FE: 409 approval_required
+            FE-->>A: Lời báo, đọc lại dữ liệu
+        else Đã khóa
+            BE-->>FE: lock, warnings
+            FE->>BE: Đọc lại bid và dữ liệu các cổng
+            FE-->>A: Đã khóa, phiên bản, cảnh báo
         end
     end
 ```
 
-## 3. Tải bộ hồ sơ
+## 3. Tải bộ hồ sơ và mở khóa
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor U as Người duyệt
-    participant FE as downloadPackage
+    actor U as Người dùng
+    participant FE as Màn duyệt
     participant BE as Spring Boot
-    participant L as Lưu thử
 
-    U->>FE: Tải bộ hồ sơ
-    FE->>BE: Đọc lại bid, drafts, files
-    opt Gói chưa nộp
-        FE->>BE: GET /bids/:bidId/score
-        FE->>L: list(bidId)
-        alt Tài liệu đã đổi
-            FE-->>U: Lượt khóa hết hiệu lực, không tải
-        end
+    U->>FE: Tải bộ hồ sơ (chỉ bật khi đang khóa)
+    FE->>BE: GET /bids/:bidId/archive
+    alt Chưa khóa hoặc nội dung không khớp mã băm
+        BE-->>FE: 409 dossier_not_locked hoặc archive_mismatch
+        FE-->>U: Lời báo, đọc lại dữ liệu
+    else Khớp
+        BE-->>FE: File zip
+        FE-->>U: ho-so-(mã gói)-v(phiên bản).zip
     end
-    loop Từng file đính kèm
-        FE->>BE: GET /bids/:bidId/files/:id/content
-        alt Một file lỗi
-            BE-->>FE: Lỗi
-            FE-->>U: Nêu tên file, không tạo zip
-        else Đủ
-            BE-->>FE: Nội dung
-        end
+
+    Note over U,FE: Từ đây chỉ ADMIN
+    U->>FE: Mở khóa, ghi lý do
+    alt Lý do trống
+        FE-->>U: Yêu cầu ghi lý do
+    else Có lý do
+        FE->>BE: PATCH /bids/:bidId/locks/:id
+        BE-->>FE: Lần khóa đã mở
+        FE->>BE: Đọc lại bid và dữ liệu các cổng
     end
-    FE-->>U: ho-so-(mã gói).zip
 ```

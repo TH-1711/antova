@@ -24,6 +24,8 @@ needs:
   MODERATE: []
   REWRITE_QUESTION: []
   READ_COMPANY: []
+  LABEL_NEWS: []
+  READ_REASON: []
   # Agent điều phối chỉ thấy số lượng năng lực và trạng thái, không thấy năng lực.
   PLAN: []
   ROUTE: []

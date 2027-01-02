@@ -1,36 +1,43 @@
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
+import { approvalsApi, type DossierLock } from '@/lib/approvalsApi';
+import type { Bid } from '@/lib/bids';
+import { archiveName } from '@/lib/dossierGates';
+import { saveBlob } from '@/lib/saveBlob';
 import { useAction } from '@/lib/useAction';
-import { downloadPackage } from './downloadPackage';
 
 type Props = {
-  bidId: string;
-  allowed: boolean;
-  /** Tải hỏng thì đọc lại dữ liệu, vì có thể tài liệu đã đổi. */
+  bid: Bid;
+  /** Lần khóa đang có hiệu lực, bỏ trống thì chưa tải được. */
+  lock?: DossierLock;
+  /** Đã đọc xong lịch sử khóa, nên biết chắc hồ sơ có đang khóa không. */
+  loaded: boolean;
+  /** Tải hỏng thì đọc lại dữ liệu, vì hồ sơ có thể đã được mở khóa. */
   onFailed: () => void;
 };
 
-export function DownloadSection({ bidId, allowed, onFailed }: Props) {
+export function DownloadSection({ bid, lock, loaded, onFailed }: Props) {
   const { pending, error, run } = useAction();
 
-  async function download() {
+  async function download(version: number) {
     if (pending) return;
-    if (!(await run(() => downloadPackage(bidId)))) onFailed();
+    const save = async () => saveBlob(await approvalsApi.archive(bid.id), archiveName(bid.tender.code, version));
+    if (!(await run(save))) onFailed();
   }
 
   return (
     <div className="border-line grid justify-items-start gap-3 border-t pt-3">
       {error && <Alert>{error}</Alert>}
       <Button
-        variant={allowed ? 'primary' : 'secondary'}
+        variant={lock ? 'primary' : 'secondary'}
         aria-disabled={pending}
         className="aria-disabled:opacity-60"
-        disabled={!allowed}
-        onClick={() => void download()}
+        disabled={!lock}
+        onClick={() => lock && void download(lock.version)}
       >
-        {pending ? 'Đang tạo bộ hồ sơ…' : 'Tải bộ hồ sơ'}
+        {pending ? 'Đang tải bộ hồ sơ…' : 'Tải bộ hồ sơ'}
       </Button>
-      {!allowed && <p className="text-muted">Khóa bộ hồ sơ rồi mới tải được.</p>}
+      {loaded && !lock && <p className="text-muted">Khóa bộ hồ sơ rồi mới tải được.</p>}
     </div>
   );
 }

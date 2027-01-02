@@ -7,8 +7,7 @@ import { LinkButton } from '@/components/LinkButton';
 import { Panel } from '@/components/Panel';
 import { SourceList } from '@/components/SourceList';
 import { Tag } from '@/components/Tag';
-import type { Draft } from '@/lib/aiHub';
-import { reviewDraft } from '@/lib/reviewDraft';
+import { aiHubApi, type Draft } from '@/lib/aiHub';
 import { useSession } from '@/lib/session';
 import type { Bid } from '@/lib/bids';
 import { AGENT_STATES, type AgentState, type Section } from '@/lib/agents';
@@ -123,7 +122,7 @@ export function DraftSection({ bid, section, state, drafts, shownId, onShow, onR
               draft={ready}
               canReview={canReview}
               title={section.title}
-              onReview={(approved, note) => reviewDraft(ready, { approved, note })}
+              onReview={(approved, note) => aiHubApi.reviewDraft(ready.id, { approved, note })}
               onReviewed={onReviewed}
             />
           )}

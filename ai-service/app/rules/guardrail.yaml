@@ -56,6 +56,10 @@ bid_price:
     WORDS_OTHER_AMOUNT: 'gia goi thau|du toan|bao dam|dam bao|bao lanh|doanh thu|gia tri hop dong|gia hop dong|hop dong tuong tu|von'
     WORDS_BID_SECURITY: 'bao dam|dam bao|bao lanh'
     WORDS_CURRENCY: 'ty|ti|trieu|tr|nghin|ngan|dong|vnd'
+    # Viết liền với phần lẻ: 1tỷ75, 1t7, 1tr5.
+    WORDS_MONEY_SHORT: 'ty|ti|trieu|tr|t'
+    # Tiếng lóng, so đúng dấu: 950 củ, 2 tỏi.
+    WORDS_MONEY_SLANG: 'củ|tỏi'
     WORDS_SPOKEN_DIGIT: 'khong|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|muoi|tram|linh|le|ruoi|phay|nghin|ngan|trieu|ty|ti'
     WORDS_SPOKEN_SCALE: 'ty|ti|trieu'
     WORDS_IS: 'la'

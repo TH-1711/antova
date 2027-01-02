@@ -22,7 +22,7 @@ export function AttachmentsPanel({ bid, data }: { bid: Bid; data: ApprovalData }
       {files?.length === 0 && (
         <EmptyState
           title="Chưa có file đính kèm"
-          description="Bộ hồ sơ sẽ chỉ gồm bản nháp và mục lục."
+          description="Bộ hồ sơ sẽ chỉ gồm bản nháp, mục lục, và kết quả chấm nếu hồ sơ đã được chấm."
           action={
             !bid.dossierLocked && (
               <LinkButton to={`/tenders/${bid.tender.id}/dossier/upload`}>Tải hồ sơ lên</LinkButton>
