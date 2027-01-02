@@ -38,9 +38,10 @@ public class LossCaseController {
     @GetMapping
     public PageResponse<LossCaseResponse> list(
             @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) UUID bidId,
             @RequestParam(defaultValue = "1") @Min(1) @Max(100_000) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int perPage) {
-        return PageResponse.from(lossCaseService.list(CurrentUser.from(jwt), page, perPage));
+        return PageResponse.from(lossCaseService.list(CurrentUser.from(jwt), bidId, page, perPage));
     }
 
     /** Mỗi lĩnh vực một dòng, nên danh sách ngắn và không phân trang. */

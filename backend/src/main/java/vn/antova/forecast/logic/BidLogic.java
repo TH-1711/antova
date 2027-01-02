@@ -40,6 +40,10 @@ public class BidLogic {
     }
 
     /** Của công ty khác thì báo không tìm thấy, để không lộ là bản ghi có tồn tại. */
+    public List<Bid> lost(UUID companyId) {
+        return bidRepo.findByCompanyIdAndStatus(companyId, BidStatus.LOST);
+    }
+
     public Bid get(UUID companyId, UUID id) {
         return bidRepo.findByIdAndCompanyId(id, companyId)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy gói đang dự thầu."));

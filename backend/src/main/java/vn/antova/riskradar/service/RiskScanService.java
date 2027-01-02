@@ -48,7 +48,7 @@ public class RiskScanService {
         if (running.isPresent()) {
             return toResponse(running.get());
         }
-        var lossCases = lossCaseService.relevant(user, context.tender().category());
+        var lossCases = lossCaseService.related(user, context.tender(), context.requirements());
         var scan = riskScanLogic.start(
                 user.companyId(), bidId, !context.requirements().isEmpty(), !lossCases.isEmpty());
         events.publishEvent(new RiskScanRequested(

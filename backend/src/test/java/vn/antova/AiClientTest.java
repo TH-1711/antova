@@ -19,7 +19,7 @@ import vn.antova.aihub.dto.PageData;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiException;
 import vn.antova.common.web.ApiException;
-import vn.antova.riskradar.dto.LossCaseResponse;
+import vn.antova.riskradar.dto.RelevantCase;
 
 /** JSON thật giữa AiClient và dịch vụ AI, kiểm với một server giả trên máy, không bật Spring. */
 class AiClientTest {
@@ -73,13 +73,15 @@ class AiClientTest {
     @Test
     void hoiDapGuiCaTruotCungDangVoiQuetRuiRo() {
         reply.set("{\"mode\":\"MOCK\",\"found\":false,\"answer\":\"Không\",\"citations\":[]}");
-        var lossCase = new LossCaseResponse(UUID.randomUUID(), "Ca A", "Phần mềm", "Thiếu", "Đủ", false);
+        var lossCase = new RelevantCase(
+                UUID.randomUUID(), "Ca A", "Phần mềm", "Thiếu", "Đủ", "NOT_PROVEN", "METRIC", List.of(TENDER), true);
 
         client.answer(COMPANY, TENDER, "?", Map.of(), List.of(), List.of(lossCase));
 
         assertThat(JsonPath.<Map<String, Object>>read(sent.get(), "$.lossCases[0]")).isEqualTo(Map.of(
                 "id", lossCase.id().toString(), "title", "Ca A", "category", "Phần mềm",
-                "reason", "Thiếu", "lesson", "Đủ", "shared", false));
+                "reason", "Thiếu", "lesson", "Đủ", "cause", "NOT_PROVEN", "matchedBy", "METRIC",
+                "requirementIds", List.of(TENDER.toString()), "hasSource", true));
     }
 
     @Test

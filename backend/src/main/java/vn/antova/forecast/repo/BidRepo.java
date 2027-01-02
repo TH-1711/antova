@@ -2,6 +2,7 @@ package vn.antova.forecast.repo;
 
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,8 @@ public interface BidRepo extends BaseRepo<Bid, UUID> {
     Optional<Bid> lockByIdAndCompanyId(UUID id, UUID companyId);
 
     Optional<Bid> findByCompanyIdAndTenderId(UUID companyId, UUID tenderId);
+
+    List<Bid> findByCompanyIdAndStatus(UUID companyId, BidStatus status);
 
     Page<Bid> findByCompanyIdAndStatusInOrderByUpdatedAtDescIdDesc(
             UUID companyId, Collection<BidStatus> statuses, Pageable pageable);

@@ -67,6 +67,16 @@ public class DossierService {
         });
     }
 
+    /** Kết quả chấm đã lưu của một yêu cầu, null khi chưa chấm yêu cầu đó. Gói đã nộp thì là lần chấm trước khi nộp. */
+    @Transactional(readOnly = true)
+    public String scoredAs(CurrentUser user, UUID bidId, UUID requirementId) {
+        return scoreLogic.checks(user.companyId(), bidId).stream()
+                .filter(check -> requirementId.toString().equals(check.getRequirementId()))
+                .map(DossierCheck::getStatus)
+                .findFirst()
+                .orElse(null);
+    }
+
     @Transactional(readOnly = true)
     public SavedScoreResponse score(CurrentUser user, UUID bidId) {
         var tender = bidService.get(user, bidId).tender();
