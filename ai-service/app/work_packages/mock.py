@@ -16,6 +16,7 @@ MAX_CONTENT = 20_000
 def package(request: WorkPackageRequest, notes: list[str]) -> WorkPackageResult:
     """GIẢ LẬP: thiếu năng lực thì hỏi, agent được đề xuất giao việc thì đề xuất phòng đầu tiên."""
     # TODO(M2-AI): chế độ mock chỉ để demo luồng, không phải kết quả của AI.
+    # Cảnh báo lệch số so với số liệu đã chốt chỉ có ở chế độ api.
     used = request.context.requirements[:MAX_ITEMS]
     note = request.previous.note if request.previous else None
     lines = [

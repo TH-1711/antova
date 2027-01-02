@@ -9,6 +9,8 @@ import { Panel } from '@/components/Panel';
 import { SelectField } from '@/components/SelectField';
 import { hubApi } from '@/lib/hubs';
 import { useQuery } from '@/lib/useQuery';
+import { FactsStep } from './FactsStep';
+import { ReviewStep } from './ReviewStep';
 import { TeamStep } from './TeamStep';
 
 /** Gói đang soạn và chưa có Hub. */
@@ -58,12 +60,22 @@ function PickTeam() {
   );
 }
 
+/** Bước 1 và 2 tạo Hub. Bước số liệu và gửi dùng cho gói đã có Hub, mở lại được bằng link. */
+function Step() {
+  const [params] = useSearchParams();
+  const bidId = params.get('bid');
+  const step = params.get('step');
+  if (bidId && step === 'facts') return <FactsStep key={bidId} bidId={bidId} />;
+  if (bidId && step === 'review') return <ReviewStep key={bidId} bidId={bidId} />;
+  return <PickTeam />;
+}
+
 export function HubSetupScreen() {
   return (
     <>
       <BackLink to="/ai-hub">Danh sách Hub</BackLink>
       <PageHeader title="Tạo Hub" description="Chọn đội agent cho gói. Cấu hình được chép riêng cho gói này." />
-      <PickTeam />
+      <Step />
     </>
   );
 }

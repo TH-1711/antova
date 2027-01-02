@@ -3,7 +3,10 @@
 from app.shared import DraftKind
 
 SECTIONS: dict[DraftKind, str] = {
-    "COVER_LETTER": "đơn dự thầu gửi chủ đầu tư, văn phong trang trọng",
+    "COVER_LETTER": (
+        "đơn dự thầu gửi chủ đầu tư, văn phong trang trọng. Không điền giá: phần giá ghi đúng "
+        "[Cần bổ sung: giá dự thầu, người lập hồ sơ tự điền]"
+    ),
     "CAPABILITY": "phần năng lực và kinh nghiệm, đối chiếu từng yêu cầu với năng lực công ty",
     "TECHNICAL": "đề xuất kỹ thuật: phạm vi, giải pháp, kế hoạch và nhân sự thực hiện",
     "PERSONNEL": "phần nhân sự chủ chốt: vị trí, kinh nghiệm, bằng cấp, chứng chỉ",

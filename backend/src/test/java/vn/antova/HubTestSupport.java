@@ -84,6 +84,11 @@ abstract class HubTestSupport extends RoleTestSupport {
         return mvc.perform(json(HUBS, body).header("Authorization", token));
     }
 
+    ResultActions confirmFacts(String token, String bidId, String items) throws Exception {
+        var request = json(put(HUBS + "/" + bidId + "/facts"), "{\"items\":[%s]}".formatted(items));
+        return mvc.perform(request.header("Authorization", token));
+    }
+
     ResultActions saveAgent(String token, String bidId, String department, String body) throws Exception {
         var url = HUBS + "/" + bidId + "/agents/" + department;
         return mvc.perform(json(put(url), body).header("Authorization", token));

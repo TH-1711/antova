@@ -50,6 +50,8 @@ def _content(request: DraftRequest, used: list[SourcedRequirement]) -> str:
         f"Gói thầu: {context.tender.name} ({context.tender.code})",
         f"Kính gửi: {context.tender.investor}",
         "",
+        *(["Giá dự thầu: [Cần bổ sung: giá dự thầu, người lập hồ sơ tự điền]"]
+          if request.kind == "COVER_LETTER" else []),
         "Yêu cầu cần đáp ứng:",
         *(f"- {r.name}: {r.condition}" for r in used),
         "",

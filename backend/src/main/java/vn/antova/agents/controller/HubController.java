@@ -23,7 +23,13 @@ import vn.antova.agents.dto.HubRequest;
 import vn.antova.agents.dto.HubResponse;
 import vn.antova.agents.dto.HubSummaryResponse;
 import vn.antova.agents.dto.TeamTemplateResponse;
+import vn.antova.agents.dto.BatchRequest;
+import vn.antova.agents.dto.TaskResponse;
+import vn.antova.agents.dto.UnclaimedRequest;
+import vn.antova.agents.dto.UnclaimedResponse;
 import vn.antova.agents.service.HubService;
+import vn.antova.agents.service.HubUnclaimedService;
+import vn.antova.agents.service.TaskBatchService;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.DataResponse;
 import vn.antova.common.web.PageResponse;
@@ -33,9 +39,34 @@ import vn.antova.common.web.PageResponse;
 public class HubController {
 
     private final HubService hubService;
+    private final TaskBatchService batchService;
+    private final HubUnclaimedService unclaimedService;
 
-    public HubController(HubService hubService) {
+    public HubController(
+            HubService hubService, TaskBatchService batchService, HubUnclaimedService unclaimedService) {
         this.hubService = hubService;
+        this.batchService = batchService;
+        this.unclaimedService = unclaimedService;
+    }
+
+    @PostMapping("/{bidId}/dispatches")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public DataResponse<List<TaskResponse>> dispatch(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID bidId,
+            @Valid @RequestBody BatchRequest request) {
+        return new DataResponse<>(batchService.dispatch(CurrentUser.from(jwt), bidId, request.taskIds()));
+    }
+
+    @GetMapping("/{bidId}/unclaimed")
+    public DataResponse<List<UnclaimedResponse>> unclaimed(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID bidId) {
+        return new DataResponse<>(unclaimedService.list(CurrentUser.from(jwt), bidId));
+    }
+
+    @PostMapping("/{bidId}/unclaimed-tasks")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DataResponse<TaskResponse> assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID bidId,
+            @Valid @RequestBody UnclaimedRequest request) {
+        return new DataResponse<>(unclaimedService.assign(CurrentUser.from(jwt), bidId, request));
     }
 
     @GetMapping

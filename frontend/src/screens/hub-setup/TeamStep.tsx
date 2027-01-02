@@ -6,7 +6,7 @@ import { Panel } from '@/components/Panel';
 import { SelectField } from '@/components/SelectField';
 import type { Agent } from '@/lib/agentApi';
 import { departmentApi, type Member } from '@/lib/departments';
-import { hubApi, hubLink, type TeamTemplate } from '@/lib/hubs';
+import { hubApi, type TeamTemplate } from '@/lib/hubs';
 import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
 import { AgentRow } from './AgentRow';
@@ -21,7 +21,7 @@ function TeamForm({ bidId, agents, templates, people }: FormProps) {
   const create = () =>
     void run(async () => {
       await hubApi.create({ bidId, agents: team.members() });
-      await navigate(hubLink(bidId, { tab: 'team' }));
+      await navigate(`/ai-hub/new?bid=${bidId}&step=facts`);
     });
   return (
     <>

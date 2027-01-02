@@ -23,8 +23,8 @@ Người dùng viết tiếng Việt, trả lời bằng tiếng Việt, câu ng
 |---|---|
 | Thư mục làm việc | `C:\Users\Hieu\Desktop\antova\.claude\worktrees\hub-theo-goi` (git worktree) |
 | Nhánh | `feat/hub-theo-goi`, tách từ `main` tại `fcacfb9` |
-| Xong | Đợt 1 (bước 1.1 đến 1.5), đợt 2 (bước 2.1 đến 2.6). Xem `git log` |
-| Tiếp theo | Đợt 3, từ bước 3.1 |
+| Xong | Đợt 1 (bước 1.1 đến 1.5), đợt 2 (bước 2.1 đến 2.6), đợt 3 (bước 3.1 đến 3.7). Xem `git log` |
+| Tiếp theo | Đợt 4, từ bước 4.1 |
 | Chưa push, chưa PR, chưa gộp | |
 
 Thư mục chính `C:\Users\Hieu\Desktop\antova` đang do phiên khác dùng. Không sửa gì ở đó.
@@ -33,7 +33,11 @@ Thư mục chính `C:\Users\Hieu\Desktop\antova` đang do phiên khác dùng. Kh
 
 Thử giao diện đợt 2: danh sách Hub, tạo Hub, tab Đội agent chạy được. Chưa thử: sửa cấu hình, cho ra khỏi đội, đăng nhập bằng người đại diện, màn hẹp.
 
-Người dùng dặn thêm: test vừa vừa, ưu tiên viết mã. Mỗi bước chỉ chạy `arch lint rules`, cuối đợt mới chạy đủ.
+Đợt 3: test backend liên quan (Hub, Task, Agent, kiến trúc), test AI, kiểu và ESLint đạt. Không chạy cả bộ backend.
+
+Chạy một nhóm test backend: `node bet.mjs "Hub*Test,Task*Test"` (script ở scratchpad dưới).
+
+Người dùng dặn thêm: test vừa vừa, ưu tiên viết mã. Chỉ chạy test liên quan phần vừa sửa, cả bộ chạy một lần ở cuối.
 
 Mở app: vite nay ở `http://[::1]:9005`. Script chạy app và tạo dữ liệu thử (`app.mjs`, `seed.mjs`) nằm ở `C:\Users\Hieu\AppData\Local\Temp\claude\s\823806483383\scratchpad\`. Tài khoản thử ghi trong `seed.mjs`.
 

@@ -49,6 +49,7 @@ class HubPolicyTest extends HubTestSupport {
     @Test
     void choPhongRaKhoiDoiThiKhongGiaoDuocVaThemLaiDuoc() throws Exception {
         createHub(admin, hubBody(bid, departments.get(0), departments.get(1))).andExpect(status().isCreated());
+        confirmFacts(admin, bid, "").andExpect(status().isOk());
         var task = taskId(admin, bid, departments.get(1));
 
         remove(HUBS + "/" + bid + "/agents/" + departments.get(1), admin).andExpect(status().isNoContent());
@@ -75,6 +76,7 @@ class HubPolicyTest extends HubTestSupport {
         saveAgent(admin, bid, departments.get(0), config("Agent", idOf(staff))).andExpect(status().isOk());
         saveAgent(admin, other, departments.get(0), config("Agent", idOf(otherStaff))).andExpect(status().isOk());
 
+        confirmFacts(admin, bid, "").andExpect(status().isOk());
         var first = taskId(legal, bid, departments.get(1));
         var second = taskId(legal, other, departments.get(1));
 
@@ -97,6 +99,7 @@ class HubPolicyTest extends HubTestSupport {
         when(aiClient.workPackage(any())).thenReturn(packageOf(proposals));
         createHub(admin, hubBody(bid, departments.get(0), departments.get(1))).andExpect(status().isCreated());
         saveAgent(admin, bid, departments.get(0), config("Agent riêng của gói", null)).andExpect(status().isOk());
+        confirmFacts(admin, bid, "").andExpect(status().isOk());
         var task = taskId(admin, bid, departments.get(0));
 
         send(admin, task, "dispatches", "").andExpect(status().isOk());

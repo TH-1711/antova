@@ -67,6 +67,12 @@ export function TeamTab({ bid }: { bid: Bid }) {
   return (
     <div className="grid gap-4">
       <p className="text-muted">Thay đổi ở đây áp dụng từ lần chạy sau của agent. Task đã chạy giữ nguyên kết quả.</p>
+      {admin && (
+        <div className="flex flex-wrap gap-3">
+          <LinkButton to={`/ai-hub/new?bid=${bid.id}&step=facts`}>Số liệu chung</LinkButton>
+          <LinkButton to={`/ai-hub/new?bid=${bid.id}&step=review`}>Kiểm tra và gửi task</LinkButton>
+        </div>
+      )}
       {error && <Alert>{error}</Alert>}
       <TeamList bidId={bid.id} members={members} admin={admin} onChanged={reload} />
       {outside.length > 0 && <AddMember bidId={bid.id} agents={outside} onAdded={reload} />}

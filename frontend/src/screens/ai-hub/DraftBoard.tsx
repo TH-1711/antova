@@ -5,7 +5,8 @@ import type { Bid } from '@/lib/bids';
 import { hubLink } from '@/lib/hubs';
 import { DocumentList } from './DocumentList';
 import { DraftSection } from './DraftSection';
-import type { Draft } from '@/lib/aiHub';
+import { aiHubApi, type Draft } from '@/lib/aiHub';
+import { useSession } from '@/lib/session';
 import type { useRuns } from '@/lib/useRuns';
 import { SECTIONS, agentState, type Section } from '@/lib/agents';
 
@@ -15,6 +16,9 @@ type ReviewProps = { bid: Bid; hub: HubRuns; section: Section };
 
 function Review({ bid, hub, section }: ReviewProps) {
   const [versionId, setVersionId] = useState<string>();
+  const admin = useSession()?.user.role === 'ADMIN';
+  // Đơn dự thầu do Bid Manager soạn, không phụ thuộc phòng nào.
+  const request = () => void hub.start(() => aiHubApi.requestDraft(bid.id, section.kind));
   return (
     <>
       <BackLink to={hubLink(bid.id, { tab: 'docs' })}>Bộ hồ sơ</BackLink>
@@ -26,6 +30,8 @@ function Review({ bid, hub, section }: ReviewProps) {
         shownId={versionId}
         onShow={setVersionId}
         onReviewed={hub.reload}
+        onDraft={admin && section.kind === 'COVER_LETTER' ? request : undefined}
+        drafting={hub.running}
       />
     </>
   );

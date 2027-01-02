@@ -12,6 +12,7 @@ import vn.antova.agents.dto.WorkPackage;
 import vn.antova.agents.entity.MessageKind;
 import vn.antova.agents.entity.Task;
 import vn.antova.agents.entity.TaskStatus;
+import vn.antova.agents.logic.HubLogic;
 import vn.antova.agents.logic.TaskLogic;
 import vn.antova.aihub.dto.CitationData;
 import vn.antova.aihub.service.DraftService;
@@ -41,13 +42,16 @@ public class TaskDossierService {
     private final DepartmentService departmentService;
     private final DraftService draftService;
     private final JsonMapper json;
+    private final HubLogic hubLogic;
 
     public TaskDossierService(
-            TaskLogic taskLogic, DepartmentService departmentService, DraftService draftService, JsonMapper json) {
+            TaskLogic taskLogic, DepartmentService departmentService, DraftService draftService, JsonMapper json,
+            HubLogic hubLogic) {
         this.taskLogic = taskLogic;
         this.departmentService = departmentService;
         this.draftService = draftService;
         this.json = json;
+        this.hubLogic = hubLogic;
     }
 
     /** Gọi sau khi task chuyển sang Đã đóng. */
@@ -55,12 +59,13 @@ public class TaskDossierService {
         var brief = approved.getBrief();
         var departments = departmentService.list(user).stream()
                 .collect(Collectors.toMap(DepartmentResponse::id, d -> d));
-        var section = SECTIONS.get(departments.get(brief.departmentId()).code());
+        var hub = !hubLogic.team(user.companyId(), brief.bidId()).isEmpty();
+        var section = sectionOf(departments.get(brief.departmentId()).code(), hub);
         if (section == null || brief.parentId() != null || brief.assignerDepartmentId() != null) {
             return;
         }
         var parts = taskLogic.list(user.companyId()).stream()
-                .filter(t -> belongs(t, approved, section, departments))
+                .filter(t -> belongs(t, approved, section, departments, hub))
                 .sorted(Comparator.comparing(Task::getCreatedAt))
                 .toList();
         var citations = parts.stream().flatMap(t -> citations(t).stream()).distinct().toList();
@@ -74,12 +79,18 @@ public class TaskDossierService {
     }
 
     private static boolean belongs(
-            Task task, Task approved, String section, Map<java.util.UUID, DepartmentResponse> departments) {
+            Task task, Task approved, String section, Map<java.util.UUID, DepartmentResponse> departments,
+            boolean hub) {
         var brief = task.getBrief();
         return task.getStatus() == TaskStatus.DONE
                 && brief.bidId().equals(approved.getBrief().bidId())
                 && brief.parentId() == null && brief.assignerDepartmentId() == null
-                && section.equals(SECTIONS.get(departments.get(brief.departmentId()).code()));
+                && section.equals(sectionOf(departments.get(brief.departmentId()).code(), hub));
+    }
+
+    /** Gói có Hub thì Bid Manager tự soạn đơn dự thầu, nên bài của Pháp chế vào mục Năng lực. */
+    private static String sectionOf(String departmentCode, boolean hub) {
+        return hub && "LEGAL".equals(departmentCode) ? "CAPABILITY" : SECTIONS.get(departmentCode);
     }
 
     private static String content(List<Task> parts, Map<java.util.UUID, DepartmentResponse> departments) {

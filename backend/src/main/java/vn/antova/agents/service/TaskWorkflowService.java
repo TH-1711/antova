@@ -12,6 +12,7 @@ import vn.antova.agents.dto.TaskReviewRequest;
 import vn.antova.agents.entity.MessageKind;
 import vn.antova.agents.entity.Task;
 import vn.antova.agents.entity.TaskStatus;
+import vn.antova.agents.logic.BidFactLogic;
 import vn.antova.agents.logic.HubLogic;
 import vn.antova.agents.logic.TaskLogic;
 import vn.antova.agents.logic.TaskPolicyLogic;
@@ -29,16 +30,18 @@ public class TaskWorkflowService {
     private final ApplicationEventPublisher events;
     private final TaskDossierService dossierService;
     private final HubLogic hubLogic;
+    private final BidFactLogic factLogic;
 
     public TaskWorkflowService(TaskService taskService, TaskLogic taskLogic, TaskPolicyLogic policy,
             ApplicationEventPublisher events, TaskDossierService dossierService,
-            HubLogic hubLogic) {
+            HubLogic hubLogic, BidFactLogic factLogic) {
         this.taskService = taskService;
         this.taskLogic = taskLogic;
         this.policy = policy;
         this.events = events;
         this.dossierService = dossierService;
         this.hubLogic = hubLogic;
+        this.factLogic = factLogic;
     }
 
     public TaskResponse dispatch(CurrentUser current, UUID id) {
@@ -48,6 +51,7 @@ public class TaskWorkflowService {
         if (task.getStatus() != TaskStatus.PROPOSED) {
             throw new ApiException(HttpStatus.CONFLICT, "wrong_state", "Task này đã được gửi hoặc đã bỏ.");
         }
+        requireFacts(task);
         queue(current, task);
         taskLogic.addMessage(task, actor.name(), MessageKind.SYSTEM, "Đã duyệt gửi task.");
         var brief = task.getBrief();
@@ -135,6 +139,16 @@ public class TaskWorkflowService {
             throw new ApiException(HttpStatus.CONFLICT, "wrong_state", "Task này không cần chạy lại.");
         }
         return taskService.get(current, id);
+    }
+
+    /** Gói đã có Hub thì phải chốt số liệu chung trước khi gửi task. */
+    private void requireFacts(Task task) {
+        var bidId = task.getBrief().bidId();
+        if (!hubLogic.team(task.getCompanyId(), bidId).isEmpty()
+                && !factLogic.confirmed(task.getCompanyId(), bidId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "facts_not_confirmed",
+                    "Chốt số liệu chung của gói trước khi gửi task.");
+        }
     }
 
     private void queue(CurrentUser current, Task task) {

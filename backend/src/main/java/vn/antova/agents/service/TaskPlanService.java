@@ -1,6 +1,7 @@
 package vn.antova.agents.service;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -28,7 +29,7 @@ import vn.antova.company.service.DepartmentService;
 public class TaskPlanService {
 
     private static final Duration BEFORE_CLOSING = Duration.ofDays(3);
-    private static final int MAX_TITLE = 200;
+    static final int MAX_TITLE = 200;
     private static final int MAX_DETAIL = 4000;
 
     private final TaskService taskService;
@@ -68,8 +69,7 @@ public class TaskPlanService {
                 .filter(t -> t.getStatus() != TaskStatus.OBSOLETE)
                 .map(t -> t.getBrief().departmentId())
                 .collect(Collectors.toSet());
-        var closing = context.tender().closingAt();
-        var deadline = closing == null ? null : closing.minus(BEFORE_CLOSING);
+        var deadline = deadline(context.tender().closingAt());
         var created = routing.route(context.requirements()).entrySet().stream()
                 .map(entry -> departments.stream()
                         .filter(d -> d.code().equals(entry.getKey()) && !taken.contains(d.id()))
@@ -83,18 +83,26 @@ public class TaskPlanService {
         return created.stream().map(id -> taskService.get(current, id)).toList();
     }
 
+    static Instant deadline(Instant closing) {
+        return closing == null ? null : closing.minus(BEFORE_CLOSING);
+    }
+
+    static String line(RequirementResponse r) {
+        return "- %s: %s (trang %d)".formatted(r.name(), r.condition(), r.page());
+    }
+
     private static String title(String department, String tenderCode) {
         return cut("Phần %s cho gói %s".formatted(department, tenderCode), MAX_TITLE);
     }
 
-    private static String detail(List<RequirementResponse> requirements) {
+    static String detail(List<RequirementResponse> requirements) {
         var lines = requirements.stream()
-                .map(r -> "- %s: %s (trang %d)".formatted(r.name(), r.condition(), r.page()))
+                .map(TaskPlanService::line)
                 .collect(Collectors.joining("\n"));
         return cut("Yêu cầu HSMT phòng phải đáp ứng:\n" + lines, MAX_DETAIL);
     }
 
-    private static String cut(String value, int max) {
+    static String cut(String value, int max) {
         return value.substring(0, Math.min(value.length(), max));
     }
 }

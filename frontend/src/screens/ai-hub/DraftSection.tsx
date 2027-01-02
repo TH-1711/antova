@@ -8,6 +8,7 @@ import { Panel } from '@/components/Panel';
 import { SourceList } from '@/components/SourceList';
 import { Tag } from '@/components/Tag';
 import { aiHubApi, type Draft } from '@/lib/aiHub';
+import { Button } from '@/components/Button';
 import { useSession } from '@/lib/session';
 import type { Bid } from '@/lib/bids';
 import { hubLink } from '@/lib/hubs';
@@ -24,6 +25,9 @@ type Props = {
   shownId?: string;
   onShow: (id: string) => void;
   onReviewed: () => void;
+  /** Chỉ mục nào người dùng tự bảo AI soạn được mới có. */
+  onDraft?: () => void;
+  drafting?: boolean;
 };
 
 /** Bản nháp trình bày như một trang giấy. Bản dài thì cuộn bên trong. */
@@ -93,7 +97,7 @@ function Header({ section, state, version }: HeaderProps) {
 }
 
 /** Màn review một tài liệu: xem trước bên trái, căn cứ và quyết định bên phải. */
-export function DraftSection({ bid, section, state, drafts, shownId, onShow, onReviewed }: Props) {
+export function DraftSection({ bid, section, state, drafts, shownId, onShow, onReviewed, ...draft }: Props) {
   const latest = drafts[0];
   // Lần soạn lại bị lỗi thì vẫn giữ bản dùng được gần nhất trên màn hình.
   const versions = drafts.filter((d) => d.status === 'DONE');
@@ -106,6 +110,14 @@ export function DraftSection({ bid, section, state, drafts, shownId, onShow, onR
   return (
     <>
       <Header section={section} state={state} version={shown ? versions.length - versions.indexOf(shown) : 0} />
+      {draft.onDraft && (
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <p className="text-muted">Giá dự thầu để trống. Người lập hồ sơ tự điền trước khi nộp.</p>
+          <Button busy={draft.drafting} busyLabel="Đang soạn…" onClick={draft.onDraft}>
+            AI soạn đơn dự thầu
+          </Button>
+        </div>
+      )}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <Preview
           bidId={bid.id}
