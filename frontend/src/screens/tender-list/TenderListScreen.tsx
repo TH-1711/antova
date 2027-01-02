@@ -105,6 +105,10 @@ export function TenderListScreen() {
     refresh();
     taste.close(true);
   };
+  const decided = () => {
+    bids.reload();
+    market.reload();
+  };
   return (
     <>
       <Header early={view === 'early'} tasteTo={taste.to} />
@@ -112,8 +116,8 @@ export function TenderListScreen() {
       {market.data && listing && <MatchNotice hasProfile={market.data.hasProfile} />}
       <Stats matched={counts?.matched} waiting={waiting} />
       <GroupTabs view={view} linkTo={controls.linkTo} counts={counts} waiting={waiting.length} />
-      {listing && <DiscoveryView {...controls} market={market} />}
-      {view === 'decide' && <DecisionView />}
+      {listing && <DiscoveryView {...controls} market={market} onChanged={decided} />}
+      {view === 'decide' && <DecisionView onChanged={decided} />}
       {view === 'early' && <EarlyAlertsView version={version} />}
       {taste.isOpen && <TasteDialog onClose={() => taste.close()} onSaved={saved} onUnlearned={refresh} />}
     </>

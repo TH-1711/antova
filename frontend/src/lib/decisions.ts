@@ -1,4 +1,5 @@
 import { request, requestData, type Page } from '@/lib/api';
+import { bidApi, type Bid } from '@/lib/bids';
 
 /** Một dòng trong nhật ký quyết định của công ty. reason null khi người dùng không ghi lý do. */
 export type Decision = {
@@ -11,7 +12,7 @@ export type Decision = {
 
 const noGoPath = (tenderId: string) => `/tenders/${encodeURIComponent(tenderId)}/no-go`;
 
-/** GO không có hàm riêng: máy chủ tự ghi khi gói chuyển sang đang soạn. */
+/** NO GO và nhật ký. GO nằm ở decideGo. */
 export const decisionApi = {
   /** NO GO đang có hiệu lực của gói, null khi không có. Nhật ký xếp mới nhất trước. */
   noGoOf: async (tenderId: string, signal: AbortSignal): Promise<Decision | null> => {
@@ -33,3 +34,10 @@ export const decisionApi = {
     requestData<Decision>(noGoPath(tenderId), { method: 'POST', body: { reason } }),
   undo: (tenderId: string) => request<void>(noGoPath(tenderId), { method: 'DELETE' }),
 };
+
+/** GO: tham gia thầu. Gói chưa theo thì tạo trước, rồi chuyển sang đang soạn. Máy chủ tự ghi quyết định. */
+export async function decideGo(tenderId: string, bid?: Bid) {
+  const saved = bid ?? (await bidApi.create(tenderId));
+  await bidApi.move(saved.id, 'PREPARING');
+  return saved.id;
+}

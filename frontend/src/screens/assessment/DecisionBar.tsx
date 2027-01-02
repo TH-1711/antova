@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
+import { DeclineForm } from '@/components/DeclineForm';
 import { LinkButton } from '@/components/LinkButton';
 import { NoGoState } from '@/components/NoGoState';
 import { Panel } from '@/components/Panel';
 import { bidApi, type Bid } from '@/lib/bids';
-import { decisionApi, type Decision } from '@/lib/decisions';
+import { decideGo, decisionApi, type Decision } from '@/lib/decisions';
 import { useAction } from '@/lib/useAction';
 import { useQuery } from '@/lib/useQuery';
-import { DeclineForm } from './DeclineForm';
 
 type ChoicesProps = { tenderId: string; bid?: Bid; onChanged: () => void };
 
@@ -21,9 +21,8 @@ function Choices({ tenderId, bid, onChanged }: ChoicesProps) {
 
   async function join() {
     const done = await run(async () => {
-      const saved = bid ?? (await bidApi.create(tenderId));
-      await bidApi.move(saved.id, 'PREPARING');
-      await navigate(`/bids/${saved.id}`);
+      const id = await decideGo(tenderId, bid);
+      await navigate(`/bids/${id}`);
     });
     if (!done) onChanged();
   }

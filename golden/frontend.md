@@ -93,6 +93,7 @@ Ngoại lệ đang có: dấu mộc "Gây loại" (`rounded-md`), chỗ tô câu
 | Nhãn trạng thái | [Tag](../frontend/src/components/Tag.tsx) |
 | Giai đoạn hồ sơ 7 bước trong một dòng danh sách | [StageMeter](../frontend/src/components/StageMeter.tsx) |
 | Gói đã chọn NO GO và nút bỏ chọn | [NoGoState](../frontend/src/components/NoGoState.tsx) |
+| Nút GO, NO GO trên dòng danh sách, và ô lý do khi NO GO | [GoNoGoButtons](../frontend/src/components/GoNoGoButtons.tsx), [DeclineForm](../frontend/src/components/DeclineForm.tsx), [DeclineDialog](../frontend/src/components/DeclineDialog.tsx) |
 | Đánh dấu yêu cầu trượt cổng chống bịa | [GuardTag](../frontend/src/components/GuardTag.tsx) |
 | Duyệt hoặc trả lại một bản nháp AI | [DraftReview](../frontend/src/components/DraftReview.tsx) |
 | Nút tải file cần đăng nhập | [DownloadButton](../frontend/src/components/DownloadButton.tsx) |
