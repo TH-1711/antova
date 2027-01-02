@@ -1,6 +1,6 @@
 # Kế hoạch: AI Hub theo từng gói
 
-Bản nháp ngày 02/01/2027, chờ duyệt. Chưa sửa mã. Lập trên `main` tại `fcacfb9`.
+Đã duyệt ngày 02/01/2027. Tiến độ: xem [handoff.md](handoff.md). Lập trên `main` tại `fcacfb9`.
 
 Nguồn: [mockup](../ANTOVA-AI-Hub-Prototype.html), [báo cáo so sánh](../bao-cao-so-sanh-ai-hub.html), 18 câu đã chốt. Bản này nối tiếp [plan.md](plan.md), là kế hoạch của phần đã làm xong.
 
