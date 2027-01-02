@@ -260,6 +260,25 @@ Mỗi agent có tool `score_results` (`app/agents/tools.py`): trước khi viế
 - **Quy tắc viết** ở `app/prompts/agents/_rules.md`: yêu cầu `khong_dat` thì không viết rằng công ty đáp ứng, ghi `[Cần bổ sung: ...]` kèm lý do. Với mô hình thật, việc tuân theo quy tắc này chưa được đo.
 - **Giới hạn đã biết:** khi trả lời, chỉ đầu vào chấm được làm mới. Danh sách năng lực công ty mà agent đọc vẫn là bản lúc mở lượt.
 
+## Agent rút kinh nghiệm từ ca trượt cũ
+
+Agent viết được nhắc cách né, agent soi so bản nháp với các ca trượt thầu cũ mà công ty được thấy. Thiết kế chung: [rut-kinh-nghiem-ca-truot](../docs/rut-kinh-nghiem-ca-truot/solution.md).
+
+- **Đầu vào:** `POST /v1/agent-runs` nhận `lossCases` tùy chọn: `id`, `title`, `category`, `reason`, `lesson`, `cause`, `matchedBy`, `requirementIds`, `hasSource`. Không gửi thì agent chạy như trước.
+- **Backend so, ở đây chỉ chia** (`app/agents/lessons.py`): agent nhận ca khớp với yêu cầu của chính nó, cùng chỉ số (`METRIC`) trước, cùng nhóm (`GROUP`) sau, chia lượt giữa các yêu cầu để một yêu cầu có nhiều ca không đẩy mất ca của yêu cầu khác. Ca chưa gắn yêu cầu nào (`TEXT`, hoặc không có `matchedBy`) thì so bằng chữ và chỉ lấp chỗ còn trống. Ca thua giá (`PRICE`) bị bỏ.
+- **Agent viết** chỉ nhận `lessons`: cách né và số thứ tự yêu cầu, của ca `NOT_PROVEN` và `MISSING_DOCUMENT`. Nó không nhận tên, lý do hay số liệu của gói cũ, kể cả qua góp ý: khi viết lại, góp ý dựa vào ca trượt được đổi thành cách né của ca đó (`_for_writer` trong `app/agents/worker.py`).
+- **Cách né về giấy tờ** (`kind` là `DOCUMENT`) thì agent viết hỏi xin giấy khi kho năng lực chưa có, không hứa hẹn trong bản nháp.
+- **Agent soi hỏi về ca trượt ở một lượt riêng** (`_review_cases.md`), tối đa 3 ca, chỉ khi có ca. Gộp chung với lượt soi bản nháp thì SmartBot bỏ sót lỗi của chính bản nháp; đưa 5 ca một lúc thì nó lẫn bài học của ca này sang ca kia.
+- **Code xếp mức, không phải mô hình** (`repeated_faults` trong `app/agents/lessons.py`): ca có căn cứ, cùng chỉ số và `NOT_PROVEN` thì là `BLOCKER` ở bản nháp đầu, nên agent tự sửa một lần. Từ lần sau, và với mọi ca khác, chỉ là `SUGGESTION`, để một nhận xét sai không chặn người dùng duyệt. Góp ý dẫn ca không được gửi thì bị bỏ. Góp ý nhắc tên hay con số chỉ có ở gói cũ thì được thay bằng một câu chung.
+- **Kết quả:** góp ý có thêm `lossCase` gồm `id`, `title`, `reason`, `lesson`, do code điền từ ca đã gửi. Góp ý khác có `lossCase` là `null`.
+- **Giá dự thầu trong ca trượt** bị che ở cửa gửi ra mô hình bên ngoài, như mọi dữ liệu công ty (`app/llm/outbound.py`).
+- **Chạy cả ở `mock`:** bản nháp đã sửa kèm một gợi ý `[Mẫu]` lấy từ ca đầu tiên, không phân tích nội dung.
+- **Đã đo với SmartBot ngày 02/01/2027**, dữ liệu bịa, bộ thử nhỏ:
+  - Lượt hỏi riêng về ca trượt: 12 tình huống, mỗi tình huống 3 lần, đúng 30 trên 36. Sáu lần sai là bản nháp mới sửa một phần (bỏ sót cả 3 lần) và bản tốt đi kèm 5 ca (chê nhầm cả 3 lần). Giới hạn 3 ca được thêm sau đó, đúng 8 trên 8 ở hai tình huống 3 ca.
+  - Agent tài chính có cách né thì nêu thêm điểm giống với gói đang dự, không có thì không nêu. Không bản nháp nào lộ tên hay con số của gói cũ.
+  - Agent nhân sự: cách né đòi cộng số năm làm bản nháp phải sửa nhiều lần, vì bước kiểm số liệu chặn số tự cộng. Cách né nên là việc trình bày, không phải phép tính.
+- **Giới hạn đã biết:** ca trượt là bản lúc mở lượt, không làm mới khi trả lời. Câu agent hỏi người dùng có thể chép thời hạn ghi trong cách né.
+
 ## Agent hỏi agent
 
 Khi một agent thiếu dữ liệu thuộc phần của phòng khác, nó hỏi agent giữ loại dữ liệu đó trước khi hỏi người dùng. Ví dụ `legal` cần giá trị hợp đồng tương tự, là dữ liệu của `finance`.

@@ -17,8 +17,19 @@ class ProblemCode(StrEnum):
     REVIEWER_NOTE = "REVIEWER_NOTE"
 
 
+class CitedCase(ApiModel):
+    """The old lost bid a reviewer's note refers to, as it was when the run started."""
+
+    id: str
+    title: str
+    reason: str
+    lesson: str
+
+
 class Problem(ApiModel):
     code: ProblemCode
     level: IssueLevel
     page: int | None = None
     detail: str = ""
+    # Filled by code from the cases that were sent, never by the model.
+    loss_case: CitedCase | None = None

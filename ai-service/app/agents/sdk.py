@@ -20,6 +20,7 @@ from langgraph.types import StateSnapshot
 from langsmith import tracing_context
 
 from app.agents.agent import Agent, Ask, Level, McpTool, RemoteTools, Task, tool_name
+from app.agents.lessons import cases_for, lessons_for
 from app.agents.worker import (
     ASK_DEPARTMENT, TEAM_SERVER, CheckDraft, Emit, Router, build_worker, make_kit, to_json,
 )
@@ -93,9 +94,11 @@ def check_work(team: Team, agent: str, work: Work) -> TaskState:
     for fact in work.facts:
         if fact.kind not in team.agents[agent].facts:
             peers.setdefault(fact.kind, []).append(fact)
+    ids = [requirement.id for requirement in owned]
     return TaskState(
         agent=agent, context=context, notes=work.notes, input_problems=problems,
-        requirement_ids=[requirement.id for requirement in owned], score=work.score, peer_facts=peers,
+        requirement_ids=ids, score=work.score, peer_facts=peers,
+        loss_cases=cases_for(owned, ids, work.loss_cases), lessons=lessons_for(ids, work.loss_cases),
     )
 
 

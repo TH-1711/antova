@@ -13,7 +13,7 @@ from app.model.orchestration import (
     Assignment, PlanOutput, PlanTask, Route, RouteAction, RouteOutput, RouteTask, Skip, SummaryOutput, SummaryTask,
 )
 from app.reviews import mock as mock_reviews
-from app.reviews.schemas import ReviewedDraft, ReviewOutput, ReviewRequest, ReviewTask
+from app.reviews.schemas import CaseReviewTask, Finding, ReviewedDraft, ReviewOutput, ReviewRequest, ReviewTask
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -26,6 +26,8 @@ class MockLlm:
             return output.model_validate(_write(data, output).model_dump())
         if isinstance(data, ReviewTask):
             return output.model_validate(_review(data).model_dump())
+        if isinstance(data, CaseReviewTask):
+            return output.model_validate(_repeats(data).model_dump())
         if isinstance(data, ConsultTask):
             return output.model_validate(_answer(data).model_dump())
         if isinstance(data, PlanTask):
@@ -113,3 +115,9 @@ def _unmet(task: AgentTask) -> list[str]:
 def _review(task: ReviewTask) -> ReviewOutput:
     draft = ReviewedDraft(content=task.draft)
     return ReviewOutput(issues=mock_reviews.find(ReviewRequest(kind=task.kind, context=task.context, draft=draft)))
+
+
+def _repeats(task: CaseReviewTask) -> ReviewOutput:
+    """GIẢ LẬP: always points at the first old case, so the way of a hint to the user can be followed."""
+    hint = Finding(level="SUGGESTION", text=text("MOCK_LOSS_CASE"), loss_case_id=task.loss_cases[0].id)
+    return ReviewOutput(issues=[hint])
