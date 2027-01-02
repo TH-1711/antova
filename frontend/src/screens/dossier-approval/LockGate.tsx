@@ -1,118 +1,133 @@
+import { useRef, useState, type RefObject } from 'react';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { Panel } from '@/components/Panel';
-import { approvalsApi } from '@/lib/approvals';
+import { Tag } from '@/components/Tag';
+import type { DossierLock, Seal } from '@/lib/approvalsApi';
 import type { Bid } from '@/lib/bids';
+import { openLock } from '@/lib/dossierGates';
 import { formatDateTime } from '@/lib/format';
-import { useAction } from '@/lib/useAction';
+import { useSession } from '@/lib/session';
 import { DownloadSection } from './DownloadSection';
-import { GateTag } from './GateTag';
-import { lockGate } from './gates';
+import { LockHistory } from './LockHistory';
+import { SealControls } from './SealControls';
 import type { ApprovalData } from './useApprovalData';
+import { UnlockForm } from './UnlockForm';
 
-const LOCK_LABELS = { WAITING: 'Chưa khóa', APPROVED: 'Đã khóa thử', STALE: 'Hết hiệu lực' };
+type Props = { bid: Bid; data: ApprovalData; onChanged: () => void };
 
-export function LockGate({ bid, data }: { bid: Bid; data: ApprovalData }) {
+/** Lời cảnh báo và focus sau khi khóa hay mở. Giữ ở LockGate để không mất khi phần bên dưới dựng lại. */
+function useLockFeedback(onChanged: () => void) {
+  // Lời cảnh báo máy chủ trả về lúc vừa khóa.
+  const [seal, setSeal] = useState<Seal>();
+  // Khóa hoặc mở xong thì nút vừa bấm biến mất, nên chuyển focus tới trạng thái của cổng.
+  const status = useRef<HTMLDivElement>(null);
+  const moveFocus = () => status.current?.focus();
+
+  function sealed(result: Seal) {
+    setSeal(result);
+    moveFocus();
+  }
+
+  function unlocked() {
+    moveFocus();
+    onChanged();
+  }
+
+  return { seal, status, sealed, unlocked };
+}
+
+export function LockGate({ bid, data, onChanged }: Props) {
+  const history = data.locks.data ?? [];
+  const open = openLock(history);
+  const { seal, status, sealed, unlocked } = useLockFeedback(onChanged);
+
   return (
     <Panel title="Cổng 4: Duyệt cả bộ và khóa">
-      {bid.dossierLocked ? (
-        <div className="grid gap-3">
-          <p className="text-warning font-semibold">Hồ sơ đã khóa vì gói đã nộp. Bạn chỉ tải được bộ hồ sơ.</p>
-          <DownloadSection bidId={bid.id} allowed onFailed={data.reload} />
-        </div>
-      ) : (
-        <TrialLock bid={bid} data={data} />
-      )}
+      <div className="grid gap-3">
+        <LoadState data={data} locked={open !== undefined} />
+        {data.locks.data && (
+          <>
+            <LockStatus ref={status} lock={open} />
+            {open ? (
+              <Sealed bid={bid} lock={open} seal={seal} onChanged={onChanged} onUnlocked={unlocked} />
+            ) : (
+              <Unsealed bid={bid} review={data.review.data} onSealed={sealed} onChanged={onChanged} />
+            )}
+          </>
+        )}
+        {/* Khóa hay mở khóa thì bỏ lời báo lỗi tải của trạng thái trước. */}
+        <DownloadSection
+          key={open?.id}
+          bid={bid}
+          lock={open}
+          loaded={data.locks.data !== undefined}
+          onFailed={onChanged}
+        />
+        <LockHistory locks={history} />
+      </div>
     </Panel>
   );
 }
 
-function TrialLock({ bid, data }: { bid: Bid; data: ApprovalData }) {
-  const { drafts, files, score, approvals } = data;
-  const error = drafts.error || files.error || score.error || approvals.error;
+/** Đang khóa thì chỉ cần lịch sử khóa; chưa khóa mới cần thêm bản nháp và lượt duyệt. */
+function LoadState({ data, locked }: { data: ApprovalData; locked: boolean }) {
+  const { locks, review, reviewError } = data;
+  const error = locks.error || (locked ? '' : reviewError);
   if (error) return <Alert action={<Button onClick={data.reload}>Tải lại</Button>}>{error}</Alert>;
-  if (!drafts.loaded || !files.data || score.data === undefined || !approvals.data) {
-    return (
-      <p role="status" className="text-muted">
-        Đang kiểm tra điều kiện khóa…
-      </p>
-    );
-  }
-  const view = lockGate({
-    drafts: drafts.runs,
-    files: files.data,
-    score: score.data,
-    approvals: approvals.data,
-    dossierLocked: bid.dossierLocked,
-  });
-
+  if (locks.data && (locked || review.data)) return null;
   return (
-    <div className="grid gap-3">
-      <LockStatus view={view} lockedAt={approvals.data[4]?.approvedAt} />
-      <Blockers reasons={view.blockers} />
-      <LockButton bidId={bid.id} view={view} onChanged={data.reload} />
-      <DownloadSection bidId={bid.id} allowed={view.download} onFailed={data.reload} />
+    <p role="status" className="text-muted">
+      Đang kiểm tra điều kiện khóa…
+    </p>
+  );
+}
+
+type UnsealedProps = {
+  bid: Bid;
+  review: ApprovalData['review']['data'];
+  onSealed: (seal: Seal) => void;
+  onChanged: () => void;
+};
+
+/** Thiếu lượt duyệt thì chưa biết khóa được không, nên không hiện nút. */
+function Unsealed({ bid, review, onSealed, onChanged }: UnsealedProps) {
+  if (!review?.approvals) return null;
+  const { drafts, approvals } = review;
+  return <SealControls bid={bid} drafts={drafts} approvals={approvals} onSealed={onSealed} onChanged={onChanged} />;
+}
+
+function LockStatus({ lock, ref }: { lock?: DossierLock; ref: RefObject<HTMLDivElement | null> }) {
+  return (
+    <div ref={ref} tabIndex={-1}>
+      <div role="status">
+        <Tag tone={lock ? 'success' : 'warning'}>{lock ? 'Đã khóa' : 'Chưa khóa'}</Tag>
+      </div>
     </div>
   );
 }
 
-type LockView = ReturnType<typeof lockGate>;
+type SealedProps = { bid: Bid; lock: DossierLock; seal?: Seal; onChanged: () => void; onUnlocked: () => void };
 
-function LockStatus({ view, lockedAt }: { view: LockView; lockedAt?: string }) {
+function Sealed({ bid, lock, seal, onChanged, onUnlocked }: SealedProps) {
+  const admin = useSession()?.user.role === 'ADMIN';
+  const warnings = seal?.lock.id === lock.id ? seal.warnings : [];
+
   return (
     <>
-      <GateTag state={view.lock} labels={LOCK_LABELS} />
-      {view.lock === 'APPROVED' && lockedAt && <p className="text-muted">Khóa thử lúc {formatDateTime(lockedAt)}.</p>}
-      {view.lock === 'STALE' && (
-        <p className="text-danger">
-          {view.changed
-            ? 'Lượt khóa hết hiệu lực vì tài liệu đã đổi. Xem lại rồi khóa lại.'
-            : 'Lượt khóa hết hiệu lực vì chưa còn đủ điều kiện.'}
+      <p className="text-muted">
+        Phiên bản {lock.version}, khóa lúc {formatDateTime(lock.lockedAt)}.
+      </p>
+      {warnings.map((warning) => (
+        <p key={warning} className="text-warning font-semibold">
+          {warning}
         </p>
+      ))}
+      {admin ? (
+        <UnlockForm key={lock.id} bidId={bid.id} lockId={lock.id} onUnlocked={onUnlocked} onFailed={onChanged} />
+      ) : (
+        <p className="text-muted">Chỉ quản trị viên của công ty mở khóa được.</p>
       )}
     </>
-  );
-}
-
-function Blockers({ reasons }: { reasons: string[] }) {
-  if (reasons.length === 0) return null;
-  return (
-    <div>
-      <p className="font-semibold">Chưa khóa được:</p>
-      <ul className="list-disc pl-5">
-        {reasons.map((reason) => (
-          <li key={reason}>{reason}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-type LockProps = { bidId: string; view: LockView; onChanged: () => void };
-
-function LockButton({ bidId, view, onChanged }: LockProps) {
-  const { pending, error, run } = useAction();
-  const locked = view.lock === 'APPROVED';
-
-  async function act() {
-    if (pending) return;
-    const action = () =>
-      locked ? approvalsApi.revoke(bidId, 4) : approvalsApi.approve(bidId, 4, view.fingerprint);
-    if (await run(action)) onChanged();
-  }
-
-  return (
-    <div className="grid justify-items-start gap-3">
-      {error && <Alert>{error}</Alert>}
-      <Button
-        variant={locked ? 'secondary' : 'primary'}
-        aria-disabled={pending}
-        className="aria-disabled:opacity-60"
-        disabled={!locked && view.blockers.length > 0}
-        onClick={() => void act()}
-      >
-        {locked ? 'Mở khóa' : 'Duyệt cả bộ và khóa'}
-      </Button>
-    </div>
   );
 }

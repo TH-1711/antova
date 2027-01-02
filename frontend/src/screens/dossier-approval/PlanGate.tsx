@@ -3,48 +3,53 @@ import { Link } from 'react-router';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { Panel } from '@/components/Panel';
-import { DRAFT_SECTIONS, planFingerprint } from '@/lib/approvalRules';
-import { approvalsApi } from '@/lib/approvals';
+import { approvalsApi, type Approval } from '@/lib/approvalsApi';
 import type { Bid } from '@/lib/bids';
+import { gateState, sectionsFor } from '@/lib/dossierGates';
+import type { SavedScore } from '@/lib/dossiersApi';
 import { formatDateTime } from '@/lib/format';
+import { useSession } from '@/lib/session';
 import { useAction } from '@/lib/useAction';
 import { GateTag } from './GateTag';
-import { planGate, unmetOf } from './gates';
-import type { SavedScore } from '@/lib/dossiersApi';
 import type { ApprovalData } from './useApprovalData';
 
 export function PlanGate({ bid, data }: { bid: Bid; data: ApprovalData }) {
-  const error = data.score.error ?? data.approvals.error;
-  const ready = data.score.data !== undefined && data.approvals.data !== undefined;
+  const { review, reviewError, score } = data;
+  const approvals = review.data?.approvals;
+  const error = reviewError || score.error;
+  const sections = sectionsFor([]);
 
   return (
-    <Panel title="Cổng 2: Duyệt đội agent">
+    <Panel title="Cổng 2: Duyệt kế hoạch soạn">
       <div className="grid gap-3">
         <div>
-          <p>AI sẽ soạn {DRAFT_SECTIONS.length} mục:</p>
+          <p>AI sẽ soạn {sections.length} mục:</p>
           <ul className="list-disc pl-5">
-            {DRAFT_SECTIONS.map((s) => (
+            {sections.map((s) => (
               <li key={s.kind}>{s.title}</li>
             ))}
           </ul>
         </div>
         {error && <Alert action={<Button onClick={data.reload}>Tải lại</Button>}>{error}</Alert>}
-        {!ready && !error && (
+        {/* Điểm chỉ để tham khảo: máy chủ tự tính lúc duyệt, nên hỏng hay chậm vẫn duyệt được. */}
+        {score.data !== undefined && <UnmetCount score={score.data} tenderId={bid.tender.id} />}
+        {!approvals && !reviewError && (
           <p role="status" className="text-muted">
-            Đang tải kết quả chấm…
+            Đang tải lượt duyệt…
           </p>
         )}
-        {ready && <PlanStatus bid={bid} data={data} />}
+        {approvals && <PlanStatus bid={bid} approvals={approvals} onChanged={data.reload} />}
       </div>
     </Panel>
   );
 }
 
-function UnmetCount({ unmet, score, tenderId }: { unmet: string[] | null; score: SavedScore | null; tenderId: string }) {
-  if (unmet === null) {
+/** score là null khi hồ sơ chưa được chấm. */
+function UnmetCount({ score, tenderId }: { score: SavedScore | null; tenderId: string }) {
+  if (!score || score.stale) {
     return (
       <p>
-        {score?.stale
+        {score
           ? 'Yêu cầu đã được trích lại sau lần chấm, nên điểm đã cũ.'
           : 'Hồ sơ chưa được chấm, nên chưa biết còn yêu cầu nào chưa đạt.'}{' '}
         <Link to={`/tenders/${tenderId}/dossier`} className="text-primary inline-flex min-h-11 items-center underline">
@@ -53,48 +58,59 @@ function UnmetCount({ unmet, score, tenderId }: { unmet: string[] | null; score:
       </p>
     );
   }
-  if (unmet.length === 0) return <p>Bộ chấm không thấy yêu cầu nào chưa đạt.</p>;
-  return <p className="font-semibold">Còn {unmet.length} yêu cầu chưa đạt.</p>;
+  const unmet = score.results.filter((r) => r.status !== 'dat').length;
+  if (unmet === 0) return <p>Bộ chấm không thấy yêu cầu nào chưa đạt.</p>;
+  return <p className="font-semibold">Còn {unmet} yêu cầu chưa đạt.</p>;
 }
 
-/** Chỉ hiện khi đã tải xong kết quả chấm và lượt duyệt. */
-function PlanStatus({ bid, data }: { bid: Bid; data: ApprovalData }) {
+type StatusProps = { bid: Bid; approvals: Approval[]; onChanged: () => void };
+
+function PlanStatus({ bid, approvals, onChanged }: StatusProps) {
   const { pending, error, run } = useAction();
   // Duyệt xong thì nút biến mất, nên chuyển focus tới trạng thái của cổng.
   const status = useRef<HTMLDivElement>(null);
-  const score = data.score.data ?? null;
-  const approvals = data.approvals.data ?? {};
-  const unmet = unmetOf(score);
-  const state = planGate(approvals, score);
+  const state = gateState(approvals, 2);
+  const approved = approvals.find((a) => a.gate === 2 && a.valid);
 
   async function approve() {
-    const done = await run(() => approvalsApi.approve(bid.id, 2, planFingerprint(unmet)));
-    status.current?.focus();
-    if (done) data.approvals.reload();
+    if (await run(() => approvalsApi.approve(bid.id, 2))) status.current?.focus();
+    // Lỗi cũng đọc lại, vì hồ sơ có thể đã đổi hoặc bị khóa ở nơi khác.
+    onChanged();
   }
 
   return (
     <>
-      <UnmetCount unmet={unmet} score={score} tenderId={bid.tender.id} />
-      {!bid.dossierLocked && (
-        <div ref={status} tabIndex={-1}>
-          <GateTag state={state} />
-        </div>
-      )}
-      {!bid.dossierLocked && state === 'APPROVED' && approvals[2] && (
-        <p className="text-muted">Duyệt thử lúc {formatDateTime(approvals[2].approvedAt)}.</p>
-      )}
-      {!bid.dossierLocked && state === 'STALE' && (
-        <p className="text-danger">Danh sách yêu cầu chưa đạt đã đổi. Xem lại rồi duyệt lại.</p>
+      <div ref={status} tabIndex={-1}>
+        <GateTag state={state} />
+      </div>
+      {approved && <p className="text-muted">Duyệt lúc {formatDateTime(approved.approvedAt)}.</p>}
+      {state === 'STALE' && (
+        <p className="text-danger">HSMT, yêu cầu hoặc danh sách chưa đạt đã đổi. Xem lại rồi duyệt lại.</p>
       )}
       {error && <Alert>{error}</Alert>}
-      {!bid.dossierLocked && state !== 'APPROVED' && (
-        <div>
-          <Button variant="primary" busy={pending} onClick={() => void approve()}>
-            Duyệt đội agent
-          </Button>
-        </div>
-      )}
+      <PlanAction
+        done={state === 'APPROVED'}
+        locked={bid.lockReason === 'LOCKED'}
+        pending={pending}
+        onApprove={() => void approve()}
+      />
     </>
+  );
+}
+
+type ActionProps = { done: boolean; locked: boolean; pending: boolean; onApprove: () => void };
+
+/** Nút duyệt, hoặc lý do chưa bấm được. */
+function PlanAction({ done, locked, pending, onApprove }: ActionProps) {
+  const admin = useSession()?.user.role === 'ADMIN';
+  if (!admin) return <p className="text-muted">Chỉ quản trị viên của công ty duyệt được kế hoạch soạn.</p>;
+  if (done) return null;
+  if (locked) return <p className="text-muted">Hồ sơ đang được khóa. Mở khóa rồi mới duyệt được.</p>;
+  return (
+    <div>
+      <Button variant="primary" busy={pending} onClick={onApprove}>
+        Duyệt kế hoạch soạn
+      </Button>
+    </div>
   );
 }
