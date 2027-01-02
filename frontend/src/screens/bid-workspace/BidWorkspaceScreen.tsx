@@ -13,11 +13,11 @@ import { useQuery } from '@/lib/useQuery';
 import { stageOf, type Execution } from '@/lib/bidStage';
 import { WorkspaceBody } from './WorkspaceBody';
 
-/** Chỉ còn việc người làm được: đánh dấu đã nộp, quay lại soạn, bỏ theo dõi. Kết quả không bấm tay. */
+/** Việc người làm được: đánh dấu đã nộp, quay lại soạn, bỏ theo dõi, và ghi gói đã trượt để rút kinh nghiệm. */
 function Actions({ bid, onChanged }: { bid: Bid; onChanged: () => void }) {
   const navigate = useNavigate();
   const { pending, error, run } = useAction();
-  const move = async (status: 'SUBMITTED' | 'PREPARING') => {
+  const move = async (status: 'SUBMITTED' | 'PREPARING' | 'LOST') => {
     if (await run(() => bidApi.move(bid.id, status))) onChanged();
   };
   const back = bid.status === 'SUBMITTED' && bid.nextStatuses.includes('PREPARING');
@@ -32,6 +32,16 @@ function Actions({ bid, onChanged }: { bid: Bid; onChanged: () => void }) {
       {back && (
         <Button disabled={pending} onClick={() => void move('PREPARING')}>
           Quay lại đang soạn
+        </Button>
+      )}
+      {bid.status === 'SUBMITTED' && bid.nextStatuses.includes('LOST') && (
+        <Button disabled={pending} onClick={() => void move('LOST')}>
+          Ghi kết quả trượt
+        </Button>
+      )}
+      {bid.status === 'LOST' && bid.nextStatuses.includes('SUBMITTED') && (
+        <Button disabled={pending} onClick={() => void move('SUBMITTED')}>
+          Ghi nhầm, chờ kết quả
         </Button>
       )}
       {bid.dossierLocked && <Tag tone="warning">Đã khóa</Tag>}

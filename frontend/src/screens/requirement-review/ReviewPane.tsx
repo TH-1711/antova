@@ -3,6 +3,7 @@ import { AiModeTag } from '@/components/AiModeTag';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import type { Requirement } from '@/lib/api';
+import { conditionRewritten } from '@/lib/requirementRules';
 import { OtherRequirements } from './OtherRequirements';
 import { RequirementActions } from './RequirementActions';
 import { RequirementDetails } from './RequirementDetails';
@@ -74,11 +75,6 @@ export function ReviewPane({ requirements, selected, selection, redoing, aiMode,
       )}
     </section>
   );
-}
-
-/** Cùng quy tắc với backend: chỉ điều kiện đã khác bản AI trích mới tính là sửa câu trượt cổng. */
-function conditionRewritten({ edited, condition, originalCondition }: Requirement) {
-  return edited && originalCondition?.trim() !== condition.trim();
 }
 
 type NavProps ={ requirements: Requirement[]; selected: Requirement; onSelect: (id: string) => void };
