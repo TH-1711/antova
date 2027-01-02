@@ -2,6 +2,7 @@ package vn.antova.aihub.service;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,7 @@ import vn.antova.aihub.dto.AgentSessionResponse;
 import vn.antova.aihub.dto.AgentSessionResponse.Rejected;
 import vn.antova.aihub.dto.AgentSessionResponse.ScoreWarning;
 import vn.antova.aihub.dto.BidContext;
+import vn.antova.aihub.dto.LossCasesNeeded;
 import vn.antova.aihub.dto.RequirementResponse;
 import vn.antova.aihub.dto.ScoreInput;
 import vn.antova.aihub.entity.AgentSession;
@@ -50,11 +52,12 @@ public class AgentSessionService {
     private final BidService bidService;
     private final ScoreService scoreService;
     private final DossierLockService lockService;
+    private final ApplicationEventPublisher events;
 
     public AgentSessionService(
             AgentSessionLogic sessionLogic, DraftLogic draftLogic, DossierScoreLogic scoreLogic,
             InfoRequestLogic requestLogic, BidContextService bidContextService, BidService bidService,
-            ScoreService scoreService, DossierLockService lockService) {
+            ScoreService scoreService, DossierLockService lockService, ApplicationEventPublisher events) {
         this.sessionLogic = sessionLogic;
         this.draftLogic = draftLogic;
         this.scoreLogic = scoreLogic;
@@ -63,6 +66,7 @@ public class AgentSessionService {
         this.bidService = bidService;
         this.scoreService = scoreService;
         this.lockService = lockService;
+        this.events = events;
     }
 
     /**
@@ -235,7 +239,7 @@ public class AgentSessionService {
         return snapshot(user, id, run);
     }
 
-    private static AgentRunStart startOf(
+    private AgentRunStart startOf(
             CurrentUser user, AgentSession session, BidContext context, List<RequirementResponse> grouped,
             List<String> agents, ScoreInput score) {
         var closingAt = context.tender().closingAt();
@@ -247,10 +251,12 @@ public class AgentSessionService {
                 .map(r -> new AgentRunStart.Requirement(
                         r.id(), r.group(), r.name(), r.condition(), r.page(), r.quote()))
                 .toList();
+        var lessons = LossCasesNeeded.toWrite(user, context.tender(), grouped);
+        events.publishEvent(lessons);
         return new AgentRunStart(
                 session.getId(), user.companyId(), session.getBidId(), closingAt,
                 agents == null || agents.isEmpty() ? TEAM : agents, context.tender(), requirements,
-                context.capabilities(), score);
+                context.capabilities(), score, lessons.cases());
     }
 
     private AgentSessionResponse toResponse(AgentSession session, AgentRunView run) {

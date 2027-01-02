@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.ApiException;
 import vn.antova.riskradar.dto.FieldPackResponse;
-import vn.antova.riskradar.dto.LossCaseResponse;
+import vn.antova.riskradar.dto.RelevantCase;
 import vn.antova.riskradar.dto.PackCheck;
 import vn.antova.riskradar.entity.FieldPackCheck;
 import vn.antova.riskradar.entity.FieldPackVersion;
@@ -54,8 +54,8 @@ public class FieldPackService {
 
     /** Các ca gửi cho AI, kèm điểm kiểm đã duyệt của bản mới nhất theo lĩnh vực từng ca. */
     @Transactional(readOnly = true)
-    public List<LossCaseResponse> annotate(UUID companyId, List<LossCaseResponse> cases) {
-        var categories = cases.stream().map(LossCaseResponse::category).distinct().toList();
+    public List<RelevantCase> annotate(UUID companyId, List<RelevantCase> cases) {
+        var categories = cases.stream().map(RelevantCase::category).distinct().toList();
         return packLogic.annotate(cases, latestOf(companyId, categories));
     }
 

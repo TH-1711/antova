@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, JsonValue, computed_field, model_validator
@@ -14,6 +14,7 @@ from app.model.problem import Problem, ProblemCode
 from app.model.score import ScoreRequest
 from app.requirements.criteria import Group
 from app.model.orchestration import Plan, Summary
+from app.reviews.schemas import ReviewLossCase
 from app.shared import ApiModel, BidContext, Capability, Citation, DraftKind, Mode, SourcedRequirement, Tender
 
 Note = Annotated[str, Field(min_length=1, max_length=300)]
@@ -149,6 +150,22 @@ class Answered(ApiModel):
     answer: Annotated[str, Label.FREE_TEXT]
 
 
+class MatchedCase(ReviewLossCase):
+    """An old lost bid. requirement_ids are the requirements of this bid that the backend matched it to."""
+
+    requirement_ids: list[str] = []
+
+
+class Lesson(ApiModel):
+    """What a writer should do this time. The old bid, its reason and its figures stay out, so they cannot end up in
+    a draft. requirements are the numbers the writer sees. DOCUMENT: the lesson is about a paper to ask the user for,
+    because no wording makes up for a paper that is missing."""
+
+    kind: Literal["WRITE", "DOCUMENT"] = "WRITE"
+    requirements: Annotated[list[int], Label.PUBLIC]
+    avoid: Annotated[str, Label.COMPANY]
+
+
 class Work(CleanInput):
     """What the company hands to its agents. notes are standing wishes about wording and priorities."""
 
@@ -158,6 +175,8 @@ class Work(CleanInput):
     notes: list[Note] = Field(default=[], max_length=10)
     # What the backend sends to /v1/score, for the whole bid. Agents then read the verdict on their own part.
     score: ScoreRequest | None = None
+    # Old lost bids the company may see. They are lessons, never a source for a draft, see app/agents/lessons.py.
+    loss_cases: list[MatchedCase] = []
 
 
 class StartRun(Work):
@@ -215,6 +234,10 @@ class TaskState(BaseModel):
     # One for each requirement of the context, in the same order. None where the backend sent no id.
     requirement_ids: list[str | None] = []
     score: ScoreRequest | None = None
+    # The few lost bids closest to this agent's requirements, for its reviewer, and what its writer learns from them.
+    # Both are empty in work saved before these fields existed.
+    loss_cases: list[MatchedCase] = []
+    lessons: list[Lesson] = []
     notes: list[str] = []
     note: str | None = None
     input_problems: list[Problem] = []

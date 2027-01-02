@@ -102,6 +102,7 @@ def test_return_needs_a_note(client: TestClient) -> None:
 def test_api_mode_needs_a_database(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ANTOVA_AI_MODE", "api")
     monkeypatch.setenv("ANTOVA_LLM_API_KEY", "not-a-key")
+    monkeypatch.setenv("ANTOVA_LLM_AGENTS", "claude")
     with TestClient(app) as client:
         response = client.post(URL, json=body())
     assert (response.status_code, response.json()["detail"]["code"]) == (503, "DATABASE_REQUIRED")

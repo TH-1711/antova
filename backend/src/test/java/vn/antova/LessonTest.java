@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -55,6 +57,27 @@ class LessonTest extends ApiTestSupport {
         } finally {
             shared.forEach(id -> jdbc.update("update loss_case set company_id = null where id = ?", id));
         }
+    }
+
+    /** Người dùng hỏi được về mọi lần trượt, kể cả thua giá, dù có nhiều ca khác mới hơn ở lĩnh vực khác. */
+    @Test
+    void caThuaGiaCungLinhVucVanToiTovaBotKhiCoNhieuCa() throws Exception {
+        var token = register(newEmail());
+        var company = ExplanationTest.companyOf(token);
+        insert(company, "Thua giá", "Phần mềm", "PRICE", 0);
+        for (int i = 1; i <= 35; i++) {
+            insert(company, "Ca khác", "Xây lắp", null, i);
+        }
+
+        assertThat(JsonPath.<List<String>>read(askAndCapture(token), "$[*].title")).contains("Thua giá");
+    }
+
+    private void insert(UUID company, String title, String category, String cause, int minutes) {
+        jdbc.update("""
+                insert into loss_case (id, company_id, title, category, reason, lesson, created_at, cause)
+                values (?, ?, ?, ?, 'Thiếu', 'Đủ', ?, ?)
+                """, UUID.randomUUID(), company, title, category,
+                Timestamp.from(Instant.now().plusSeconds(60L * minutes)), cause);
     }
 
     private void addCase(String token, String title) throws Exception {

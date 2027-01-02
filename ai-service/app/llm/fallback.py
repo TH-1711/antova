@@ -32,6 +32,8 @@ SMARTBOT_REWRITE_SECONDS = 8
 SMARTBOT_ANSWER_SECONDS = 50
 # Moderation runs inside the request that starts an agent run, before anything is saved.
 SMARTBOT_MODERATE_SECONDS = 15
+# Agents work in the background, so this only keeps a silent bot from holding a worker.
+SMARTBOT_AGENT_SECONDS = 50
 
 
 def with_fallback(models: Sequence[Llm], seconds: float | None = None) -> Llm:
@@ -50,6 +52,20 @@ def claude_models(settings: Settings) -> Llm:
 def answering_model(settings: Settings) -> Llm | None:
     """SmartBot alone, never Claude behind it: it retries by itself. None when TovaBot uses the model of the rest."""
     return _smartbot(settings.smartbot, SMARTBOT_ANSWER_SECONDS) if settings.smartbot else None
+
+
+def team_model(settings: Settings, main: Llm | None) -> Llm | None:
+    """For the agents that write a bid, their reviewer and their orchestrator: SmartBot alone, or main when that was
+    asked for. main is the model of the rest, None in mock mode. None: the team runs on sample data.
+
+    Raises instead of using Claude when nobody chose it: the company data of a bid would go abroad unnoticed.
+    """
+    if settings.agents:
+        return _smartbot(settings.agents, SMARTBOT_AGENT_SECONDS)
+    if main is None or settings.agents_on_main_model:
+        return main
+    raise RuntimeError("Đội agent chạy bằng SmartBot nhưng chưa có khóa. Điền bốn biến ANTOVA_VNPT_SMARTBOT_*, "
+                       "hoặc đặt ANTOVA_LLM_AGENTS=claude.")
 
 
 def moderating_model(settings: Settings) -> Llm | None:

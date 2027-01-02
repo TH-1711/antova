@@ -330,7 +330,7 @@ def open_run_service(
     model: Llm | None, url: str | None, moderator: Llm | None = None, remote: RemoteTools | None = None,
     colleagues: RemoteTools | None = None, orchestrator: Llm | None = None,
 ) -> Iterator[RunService | None]:
-    """model is None in mock mode. Without a database only mock mode runs, because paid work must not vanish.
+    """model is None in mock mode. Without a database only sample runs are made, because paid work must not vanish.
 
     remote is the gateway to MCP servers, for the tools agents attach. colleagues is the gateway through which
     agents ask each other, used in mock mode too. orchestrator is the model of the orchestrator agent.
@@ -350,7 +350,7 @@ def open_run_service(
         with _running(model, *memory, moderator, remote, stores, colleagues, orchestrator) as service:
             yield service
     else:
-        LOG.warning("%s is not set: agent runs are off in api mode", DATABASE_URL)
+        LOG.warning("%s is not set: agent runs are off, a real model may only write runs that are kept", DATABASE_URL)
         yield None
 
 

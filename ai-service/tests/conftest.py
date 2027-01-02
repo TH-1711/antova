@@ -1,5 +1,11 @@
+import os
 from collections.abc import Iterator
 from typing import Any
+
+# npm test hands over the .env of this machine. Its keys and its database must never be used by a test, so they are
+# gone before the application is loaded. Only the variables made for tests stay.
+for _name in [name for name in os.environ if name.startswith("ANTOVA_") and not name.startswith("ANTOVA_TEST_")]:
+    del os.environ[_name]
 
 import pytest
 from fastapi.testclient import TestClient

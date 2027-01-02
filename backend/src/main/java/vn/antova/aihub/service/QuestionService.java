@@ -46,7 +46,7 @@ public class QuestionService {
         }
         var question = questionLogic.start(user.companyId(), bidId, text);
         var pages = documentService.pages(user, context.tender().id());
-        var lessons = new LossCasesNeeded(user, context.tender().category());
+        var lessons = LossCasesNeeded.toAnswer(user, context.tender());
         events.publishEvent(lessons);
         events.publishEvent(new QuestionAsked(
                 question.getId(), user.companyId(), question.getText(), context, pages, lessons.cases(), lessons.caseIds()));

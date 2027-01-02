@@ -1,8 +1,10 @@
 package vn.antova.forecast.service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +52,12 @@ public class BidService {
     public Optional<BidResponse> lockByTender(CurrentUser user, UUID tenderId) {
         return bidLogic.findByTender(user.companyId(), tenderId)
                 .map(bid -> toResponse(bidLogic.lock(user.companyId(), bid.getId())));
+    }
+
+    /** Các gói công ty đang ghi là trượt: mã gói dự thầu và mã gói thầu của nó. */
+    @Transactional(readOnly = true)
+    public Map<UUID, UUID> lostBids(CurrentUser user) {
+        return bidLogic.lost(user.companyId()).stream().collect(Collectors.toMap(Bid::getId, Bid::getTenderId));
     }
 
     @Transactional(readOnly = true)

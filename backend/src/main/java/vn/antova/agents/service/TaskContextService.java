@@ -77,7 +77,7 @@ public class TaskContextService {
         if (!scopes.contains("LOSS_CASES")) {
             return List.of();
         }
-        var needed = new LossCasesNeeded(user, context.tender().category());
+        var needed = LossCasesNeeded.toWrite(user, context.tender(), context.requirements());
         events.publishEvent(needed);
         return needed.cases();
     }

@@ -48,7 +48,11 @@ public record AgentRunView(
         }
     }
 
-    public record Problem(String code, String level, Integer page, String detail, String text) {}
+    /** lossCase chỉ có khi bước soi thấy bản nháp lặp lại lý do của một ca trượt cũ. */
+    public record Problem(String code, String level, Integer page, String detail, String text, LossCase lossCase) {}
+
+    /** Ca trượt như lúc mở phiên, nên vẫn đọc được khi ca gốc đã bị xóa. */
+    public record LossCase(String id, String title, String reason, String lesson) {}
 
     public record Question(String capabilityKind, String question, Integer page) {}
 

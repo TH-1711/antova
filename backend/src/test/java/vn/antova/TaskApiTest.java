@@ -2,28 +2,42 @@ package vn.antova;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
+import vn.antova.agents.dto.WorkPackageInput;
 import vn.antova.common.ai.AiClient;
 import vn.antova.common.ai.AiException;
 import vn.antova.common.persistence.AiMode;
+import vn.antova.riskradar.dto.RelevantCase;
 
 /** Đề xuất, duyệt gửi, làm, duyệt kết quả và giới hạn giao tiếp giữa các phòng. */
 @ExtendWith(OutputCaptureExtension.class)
 class TaskApiTest extends RoleTestSupport {
 
     private static final String TASKS = "/api/v1/tasks";
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     String admin;
     String legal;
@@ -162,6 +176,42 @@ class TaskApiTest extends RoleTestSupport {
                 .andExpect(jsonPath("$.data[0].status").value("PROPOSED"))
                 .andExpect(jsonPath("$.data[0].parentId").value(task))
                 .andExpect(jsonPath("$.data[0].canApprove").value(false));
+    }
+
+    /** Phòng được đọc ca trượt thì nhận ca giúp được cho việc soạn. Thua giá không né được bằng hồ sơ. */
+    @Test
+    void chiPhongDuocDocCaTruotMoiNhanVaKhongNhanCaThuaGia() throws Exception {
+        insertLossCase("Thiếu hợp đồng", null);
+        insertLossCase("Thua giá", "PRICE");
+
+        assertThat(lossCasesSentTo(departments[0])).isEmpty();
+
+        var agent = """
+                {"name":"Pháp lý","icon":"shield","description":"Hồ sơ pháp lý","actions":["A02"],"rules":"",
+                 "dataScopes":["LOSS_CASES"],"tools":["FIND_LOSS_CASES"],"steps":["USE_TOOLS"],"enabled":true}
+                """;
+        mvc.perform(json(put("/api/v1/agents/" + departments[0]), agent).header("Authorization", admin))
+                .andExpect(status().isOk());
+
+        assertThat(lossCasesSentTo(departments[0])).contains("Thiếu hợp đồng").doesNotContain("Thua giá");
+    }
+
+    private void insertLossCase(String title, String cause) {
+        jdbc.update("""
+                insert into loss_case (id, company_id, title, category, reason, lesson, created_at, cause)
+                values (?, ?, ?, 'Phần mềm', 'Thiếu', 'Đủ', ?, ?)
+                """, UUID.randomUUID(), ExplanationTest.companyOf(admin), title, Timestamp.from(Instant.now()), cause);
+    }
+
+    /** Gửi một task cho phòng rồi trả tên các ca trượt đã đưa cho AiClient. */
+    private List<String> lossCasesSentTo(String department) throws Exception {
+        clearInvocations(aiClient);
+        var task = propose(admin, department, null);
+        send(admin, task, "dispatches", "").andExpect(status().isOk());
+        waitFor(admin, task, "REVIEW");
+        var sent = ArgumentCaptor.forClass(WorkPackageInput.class);
+        verify(aiClient).workPackage(sent.capture());
+        return sent.getValue().lossCases().stream().map(c -> ((RelevantCase) c).title()).toList();
     }
 
     private static AiClient.WorkResult packageOf(

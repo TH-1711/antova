@@ -255,6 +255,8 @@ Sửa, thêm, xóa đều qua `PUT /api/v1/agent-profiles/{kind}` với cả dan
 
 ### 4.6 Ca trượt có lý do
 
+> Đã thay bằng [rút kinh nghiệm từ ca trượt](rut-kinh-nghiem-ca-truot/solution.md): `reasonCode` được tách thành nhóm yêu cầu (rớt ở đâu) và `cause` (vì sao).
+
 `POST /api/v1/loss-cases` thêm ba trường, đều tùy chọn để không hỏng màn hiện tại:
 
 ```json

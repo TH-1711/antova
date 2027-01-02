@@ -14,6 +14,7 @@ import { TaskTodo } from '@/components/TaskTodo';
 import { AGENT_STATES, tasksOf, type Task } from '@/lib/agents';
 import { DossierProgress } from '@/components/DossierProgress';
 import { blockersOf, stageOf, type Execution } from '@/lib/bidStage';
+import { LossReasons } from './LossReasons';
 
 const STEPS = [
   { title: 'Chuẩn bị', icon: 'list', stages: ['Chuẩn bị'] },
@@ -103,6 +104,7 @@ export function WorkspaceBody({ bid, header }: Props) {
       <Stats row={row} />
       <RouteSteps label="Vòng đời gói thầu" steps={stepsOf(row)} />
       <TabLinks label="Phần của gói thầu" tabs={tabsOf(bid)} />
+      {bid.status === 'LOST' && <LossReasons bid={bid} />}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid gap-4">
           <TaskTodo bidId={bid.id} tasks={tasks} />

@@ -18,12 +18,15 @@ from app.mcp.law_server import LAWS_SERVER, law_server
 from app.mcp.server import local_client
 from app.model.orchestration import PlanTask, RouteTask, SummaryTask
 from app.model.run import RunView, StartRun, Work
-from app.reviews.schemas import ReviewTask
+from app.reviews.schemas import CaseReviewTask, ReviewTask
 from app.service.moderation import ModerationOutput
 from app.service.run_service import RunService
 
 BLOCKER = {"level": "BLOCKER", "text": "Say which contract", "page": 22}
-KINDS = {ReviewTask: "review", ConsultTask: "consult", PlanTask: "plan", SummaryTask: "summary", RouteTask: "route"}
+KINDS = {
+    ReviewTask: "review", CaseReviewTask: "cases", ConsultTask: "consult", PlanTask: "plan", SummaryTask: "summary",
+    RouteTask: "route",
+}
 
 
 def law_tools(store: IndexStore | None = None) -> McpGateway:

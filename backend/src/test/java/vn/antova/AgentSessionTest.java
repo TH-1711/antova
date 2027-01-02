@@ -31,6 +31,7 @@ import vn.antova.common.ai.AiClient.ScoreRow;
 import vn.antova.common.ai.AiException;
 import vn.antova.common.web.ApiException;
 import vn.antova.forecast.service.DossierLockService;
+import vn.antova.riskradar.dto.RelevantCase;
 
 /** Phiên làm việc với đội agent soạn hồ sơ: mở, đọc, trả lời, lưu phần đã duyệt. ai-service là bản giả. */
 class AgentSessionTest extends AgentSessionTestSupport {
@@ -89,6 +90,24 @@ class AgentSessionTest extends AgentSessionTestSupport {
         assertThat(sent.score().requirements()).extracting(t -> t.id())
                 .contains(sent.requirements().getFirst().id());
         assertThat(sent.score().requirements()).anySatisfy(t -> assertThat(t.metric()).isEqualTo("avg_revenue"));
+    }
+
+    @Test
+    void caTruotCuaMinhDiKemPhienVaYSoiDanCaVeToiGiaoDien() throws Exception {
+        var token = register(newEmail());
+        addLossCase(token, "Ca của mình");
+        addLossCase(register(newEmail()), "Ca công ty khác");
+        var bid = saveBid(token);
+        confirmAll(extract(token, true), token);
+        aiStarts(waiting("finance", "CAPABILITY"));
+
+        open(bid, token).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.tasks[0].problems[0].lossCase.title").value("Ca của mình"))
+                .andExpect(jsonPath("$.data.tasks[0].problems[0].lossCase.reason").value("Thiếu hợp đồng"));
+
+        assertThat(started.getFirst().lossCases()).extracting(one -> ((RelevantCase) one).title())
+                .contains("Ca của mình")
+                .doesNotContain("Ca công ty khác");
     }
 
     @Test
@@ -294,6 +313,13 @@ class AgentSessionTest extends AgentSessionTestSupport {
     }
 
     // ---- hàm dùng chung ----
+
+    private void addLossCase(String token, String title) throws Exception {
+        var body = """
+                {"title":"%s","category":"Phần mềm","reason":"Thiếu hợp đồng","lesson":"Đối chiếu trước"}
+                """.formatted(title);
+        mvc.perform(json("/api/v1/loss-cases", body).header("Authorization", token)).andExpect(status().isCreated());
+    }
 
     private void score(String token, String requirementId, String result) throws Exception {
         var row = new ScoreRow(requirementId, result, "gay_loai", "Doanh thu 4 tỷ, yêu cầu từ 5 tỷ", 1, List.of());

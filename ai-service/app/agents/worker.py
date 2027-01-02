@@ -12,10 +12,11 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import interrupt
-from pydantic import JsonValue, TypeAdapter
+from pydantic import Field, JsonValue, TypeAdapter
 
 from app.agents.agent import Agent, Ask, McpTool, RemoteTools, Task, Tool, tool_name
 from app.agents.consult import foreign_needs, other_kinds, owner_of
+from app.agents.lessons import FOR_WRITER, for_reviewer, repeated_faults
 from app.drafts.agent import allowed_questions, citations, numbered
 from app.drafts.schemas import (
     AgentOutput,
@@ -31,8 +32,10 @@ from app.core.text import text, without_hidden
 from app.model.event import ORCHESTRATOR, USER, EventKind
 from app.model.orchestration import RouteAction, Routed
 from app.model.problem import Problem, ProblemCode
-from app.model.run import Answered, Consult, ConsultStatus, ReplyAction, TaskState, TaskStatus, problem_text
-from app.reviews.schemas import ReviewOutput, ReviewTask
+from app.model.run import (
+    Answered, Consult, ConsultStatus, Lesson, ReplyAction, TaskState, TaskStatus, problem_text,
+)
+from app.reviews.schemas import CaseReviewTask, ReviewOutput, ReviewTask
 from app.shared import BidContext, Capability, Citation
 
 MAX_FIXES = 2
@@ -58,6 +61,8 @@ class WriteTask(AgentTask):
     answers: list[Answered]
     # Kinds of data a colleague owns and may be asked about. Empty when agents cannot ask each other.
     other_kinds: Annotated[list[str], Label.COMPANY] = []
+    # What to do differently from a bid that was lost. Left out of the JSON when there is none.
+    lessons: list[Lesson] = Field(default=[], exclude_if=lambda lessons: not lessons)
 
 
 Emit = Callable[[str, EventKind, dict[str, JsonValue]], None]
@@ -95,7 +100,7 @@ def make_kit(
     agents: Mapping[str, Agent], ask: Ask, check_draft: CheckDraft, remote: RemoteTools | None = None,
     emit: Emit | None = None, colleagues: RemoteTools | None = None, route: Router | None = None,
 ) -> Kit:
-    names = {"_rules.md", "_revise.md", "_ask.md", "_ask_others.md", "_review.md"}
+    names = {"_rules.md", "_revise.md", "_ask.md", "_ask_others.md", "_review.md", "_review_cases.md", "_lessons.md"}
     names |= {agent.prompt for agent in agents.values()}
     prompts = {name: (PROMPTS / name).read_text(encoding="utf-8").strip() for name in names}
     return Kit(agents=agents, prompts=prompts, ask=ask, check_draft=check_draft, remote=remote,
@@ -187,8 +192,9 @@ def write(kit: Kit, state: TaskState) -> Update:
         tool_results=state.tool_results,
         answers=state.answers,
         other_kinds=others,
+        lessons=state.lessons,
     )
-    instructions = _instructions(kit, agent, data.brief, others)
+    instructions = _instructions(kit, agent, data)
     output = kit.ask(agent.level, instructions, data, AskingOutput if can_ask else AgentOutput)
     asked = output.missing if isinstance(output, AskingOutput) else []
     return {
@@ -281,7 +287,19 @@ def review(kit: Kit, state: TaskState) -> Update:
         for issue in found
         if issue.page is None or issue.page in pages
     ]
-    return {"problems": [*state.problems, *notes], "calls": state.calls + 1}
+    if not state.loss_cases:
+        return {"problems": [*state.problems, *notes], "calls": state.calls + 1}
+    return {"problems": [*state.problems, *notes, *_review_cases(kit, state)], "calls": state.calls + 2}
+
+
+def _review_cases(kit: Kit, state: TaskState) -> list[Problem]:
+    """Whether the draft repeats what lost a bid before. A question of its own: asked together with the general
+    review, the old cases drew a real model away from plain faults of the draft."""
+    data = CaseReviewTask(
+        kind=kit.agents[state.agent].section, context=state.context, draft=state.content or "",
+        loss_cases=for_reviewer(state.loss_cases),
+    )
+    return repeated_faults(kit.ask("smart", kit.prompts["_review_cases.md"], data, ReviewOutput).issues, state)
 
 
 def wait_user(state: TaskState) -> Update:
@@ -322,19 +340,32 @@ def _has_blocker(state: TaskState) -> bool:
     return any(problem.level == "BLOCKER" for problem in state.problems)
 
 
-def _instructions(kit: Kit, agent: Agent, brief: Brief, others: list[str]) -> str:
+def _instructions(kit: Kit, agent: Agent, data: WriteTask) -> str:
     parts = [kit.prompts[agent.prompt], kit.prompts["_rules.md"]]
-    if brief.previous:
+    if data.lessons:
+        parts.append(kit.prompts["_lessons.md"])
+    if data.brief.previous:
         parts.append(kit.prompts["_revise.md"])
-    if brief.can_ask:
+    if data.brief.can_ask:
         parts.append(kit.prompts["_ask.md"].format(kinds=", ".join(agent.facts)))
-    if others:
-        parts.append(kit.prompts["_ask_others.md"].format(kinds=", ".join(others)))
+    if data.other_kinds:
+        parts.append(kit.prompts["_ask_others.md"].format(kinds=", ".join(data.other_kinds)))
     return "\n\n".join(parts)
 
 
 def _previous(state: TaskState) -> PreviousDraft | None:
     if state.content is None:
         return None
-    issues = [PreviousIssue(level=problem.level, text=problem_text(problem)) for problem in state.problems]
+    issues = [issue for problem in state.problems if (issue := _for_writer(state, problem))]
     return PreviousDraft(content=state.content, issues=issues, note=state.note)
+
+
+def _for_writer(state: TaskState, problem: Problem) -> PreviousIssue | None:
+    """What the reviewer wrote about an old lost bid may name it or quote its figures. The writer gets the lesson in
+    its place, and nothing when writing cannot fix it. The user still sees the note with the case."""
+    if problem.loss_case is None:
+        return PreviousIssue(level=problem.level, text=problem_text(problem))
+    case = next((one for one in state.loss_cases if one.id == problem.loss_case.id), None)
+    if case is None or case.cause not in FOR_WRITER:
+        return None
+    return PreviousIssue(level=problem.level, text=text("LESSON_MISSED", page=problem.page or "?", detail=case.lesson))
