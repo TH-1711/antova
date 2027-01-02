@@ -2,10 +2,12 @@ package vn.antova.aihub.service;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.antova.aihub.dto.DossierSealResponse;
+import vn.antova.aihub.dto.LockRequested;
 import vn.antova.aihub.entity.Approval;
 import vn.antova.aihub.logic.ApprovalLogic;
 import vn.antova.aihub.logic.DossierScoreLogic;
@@ -24,16 +26,19 @@ public class DossierSealService {
     private final DossierScoreLogic scoreLogic;
     private final ManifestService manifestService;
     private final DossierLockService lockService;
+    private final ApplicationEventPublisher events;
 
     public DossierSealService(
             ApprovalLogic approvalLogic,
             DossierScoreLogic scoreLogic,
             ManifestService manifestService,
-            DossierLockService lockService) {
+            DossierLockService lockService,
+            ApplicationEventPublisher events) {
         this.approvalLogic = approvalLogic;
         this.scoreLogic = scoreLogic;
         this.manifestService = manifestService;
         this.lockService = lockService;
+        this.events = events;
     }
 
     public DossierSealResponse lock(CurrentUser user, UUID bidId) {
@@ -44,7 +49,9 @@ public class DossierSealService {
                 .filter(a -> a.getContentHash().equals(hash))
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "approval_required",
                         "Hồ sơ chưa được duyệt cuối, hoặc đã đổi sau khi duyệt. Duyệt cả bộ rồi mới khóa."));
-        return new DossierSealResponse(lockService.lock(user, bidId, manifest), warnings(user, bidId));
+        var locked = lockService.lock(user, bidId, manifest);
+        events.publishEvent(new LockRequested(user, bidId));
+        return new DossierSealResponse(locked, warnings(user, bidId));
     }
 
     public DossierLockResponse unlock(CurrentUser user, UUID bidId, UUID lockId, String reason) {

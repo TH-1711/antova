@@ -35,6 +35,7 @@ public class Task {
     private Instant createdAt;
     private Instant updatedAt;
     private Instant sentAt;
+    private boolean reapprovalPending;
 
     protected Task() {}
 
@@ -45,6 +46,15 @@ public class Task {
         this.status = TaskStatus.PROPOSED;
         this.createdAt = Instant.now();
         this.updatedAt = createdAt;
+    }
+
+    /** Đã duyệt rồi mà chạy lại: chưa duyệt bản mới thì chưa khóa được hồ sơ. */
+    public void setReapprovalPending(boolean pending) {
+        this.reapprovalPending = pending;
+    }
+
+    public boolean isReapprovalPending() {
+        return reapprovalPending;
     }
 
     /** Bên gọi phải kiểm canBecome trước. */

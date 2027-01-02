@@ -28,12 +28,21 @@ public class BidFile {
     private UUID uploadedBy;
     private Instant uploadedAt;
 
+    /** DOSSIER là file của bộ hồ sơ, ANSWER là file kèm câu trả lời của task. */
+    private String purpose = "DOSSIER";
+
     protected BidFile() {}
 
     public BidFile(UUID companyId, UUID bidId, String fileName) {
         this.companyId = companyId;
         this.bidId = bidId;
         this.fileName = fileName;
+    }
+
+    public static BidFile answer(UUID companyId, UUID bidId, String fileName) {
+        var file = new BidFile(companyId, bidId, fileName);
+        file.purpose = "ANSWER";
+        return file;
     }
 
     /** Lần tải đầu hoặc tải đè file cùng tên. */

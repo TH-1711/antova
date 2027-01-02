@@ -2,7 +2,9 @@ import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
 import { TextAreaField } from '@/components/TextAreaField';
 import { formatDateTime } from '@/lib/format';
+import { saveBlob } from '@/lib/saveBlob';
 import { taskApi, type Task } from '@/lib/tasks';
+import { useAction } from '@/lib/useAction';
 import { useSubmit } from '@/lib/useSubmit';
 
 const KINDS: Record<string, string> = { QUESTION: 'Hỏi', ANSWER: 'Trả lời', RETURN: 'Yêu cầu sửa', SYSTEM: 'Hệ thống' };
@@ -12,7 +14,9 @@ type Props = { task: Task; onChanged: () => void };
 function MessageForm({ task, onChanged }: Props) {
   const answering = task.status === 'NEEDS_ANSWER' && task.canWork;
   const { pending, error, fields, onSubmit } = useSubmit(async (form) => {
-    await taskApi.message(task.id, String(form.get('content') ?? ''));
+    const file = form.get('file');
+    if (file instanceof File && file.size > 0) await taskApi.answer(task.id, form);
+    else await taskApi.message(task.id, String(form.get('content') ?? ''));
     onChanged();
   });
   return (
@@ -26,6 +30,11 @@ function MessageForm({ task, onChanged }: Props) {
         maxLength={2000}
         error={fields.content}
       />
+      <label className="grid gap-1.5 text-sm font-semibold">
+        Đính kèm file (PDF hoặc TXT, không bắt buộc)
+        <input type="file" name="file" accept=".pdf,.txt" className="min-h-11 font-normal" />
+      </label>
+      <p className="text-muted text-sm">File không vào bộ hồ sơ. Trang scan trong PDF có thể được gửi sang VNPT để đọc chữ.</p>
       {error && <Alert>{error}</Alert>}
       <div>
         <Button type="submit" busy={pending}>
@@ -33,6 +42,20 @@ function MessageForm({ task, onChanged }: Props) {
         </Button>
       </div>
     </form>
+  );
+}
+
+function FileButton({ taskId, fileId, body }: { taskId: string; fileId: string; body: string }) {
+  const { pending, error, run } = useAction();
+  const name = body.split('Đính kèm: ').at(-1) ?? 'file';
+  const download = () => void run(async () => saveBlob(await taskApi.file(taskId, fileId), name));
+  return (
+    <div className="grid justify-start gap-1">
+      <Button busy={pending} onClick={download}>
+        Tải file đính kèm
+      </Button>
+      {error && <Alert>{error}</Alert>}
+    </div>
   );
 }
 
@@ -48,6 +71,7 @@ export function TaskThread({ task, onChanged }: Props) {
               {[m.authorName, KINDS[m.kind], formatDateTime(m.createdAt)].filter(Boolean).join(' · ')}
             </p>
             <p className="whitespace-pre-wrap wrap-break-word">{m.body}</p>
+            {m.fileId && <FileButton taskId={task.id} fileId={m.fileId} body={m.body} />}
           </li>
         ))}
       </ul>

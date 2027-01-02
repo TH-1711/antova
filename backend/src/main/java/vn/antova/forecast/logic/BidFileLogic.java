@@ -44,10 +44,40 @@ public class BidFileLogic {
         var type = BidFileType.match(name, content)
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "file_type_not_allowed",
                         "Chỉ nhận file PDF, JPG, PNG hoặc TXT (UTF-8) có nội dung đúng với đuôi tên."));
-        var file = fileRepo.findByCompanyIdAndBidIdAndFileName(bid.getCompanyId(), bid.getId(), name)
+        var file = fileRepo
+                .findByCompanyIdAndBidIdAndPurposeAndFileName(bid.getCompanyId(), bid.getId(), "DOSSIER", name)
                 .orElseGet(() -> newFile(bid, name));
         file.store(type.contentType(), content, userId, Instant.now().truncatedTo(ChronoUnit.MICROS));
         return fileRepo.save(file);
+    }
+
+    /** File kèm câu trả lời: chỉ PDF, TXT. Trùng tên thì thêm số, không đè file của câu trả lời khác. */
+    public BidFile attach(Bid bid, UUID userId, String originalName, byte[] content) {
+        requireOpen(bid);
+        checkSize(content);
+        var name = cleanName(originalName);
+        var type = BidFileType.match(name, content)
+                .filter(t -> t.contentType().startsWith("text/") || t.contentType().equals("application/pdf"))
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "file_type_not_allowed",
+                        "Chỉ nhận file PDF hoặc TXT (UTF-8) có nội dung đúng với đuôi tên."));
+        var file = BidFile.answer(bid.getCompanyId(), bid.getId(), freeName(bid, name));
+        file.store(type.contentType(), content, userId, Instant.now().truncatedTo(ChronoUnit.MICROS));
+        return fileRepo.save(file);
+    }
+
+    public BidFile attachment(UUID companyId, UUID bidId, UUID id) {
+        return fileRepo.findByIdAndCompanyIdAndBidIdAndPurpose(id, companyId, bidId, "ANSWER")
+                .orElseThrow(BidFileLogic::notFound);
+    }
+
+    private String freeName(Bid bid, String name) {
+        var dot = name.lastIndexOf('.');
+        var candidate = name;
+        for (var n = 2; fileRepo.findByCompanyIdAndBidIdAndPurposeAndFileName(
+                bid.getCompanyId(), bid.getId(), "ANSWER", candidate).isPresent(); n++) {
+            candidate = dot < 0 ? name + " (" + n + ")" : name.substring(0, dot) + " (" + n + ")" + name.substring(dot);
+        }
+        return candidate;
     }
 
     public List<BidFileResponse> list(UUID companyId, UUID bidId) {
@@ -67,7 +97,8 @@ public class BidFileLogic {
     }
 
     public BidFile get(UUID companyId, UUID bidId, UUID id) {
-        return fileRepo.findByIdAndCompanyIdAndBidId(id, companyId, bidId).orElseThrow(BidFileLogic::notFound);
+        return fileRepo.findByIdAndCompanyIdAndBidIdAndPurpose(id, companyId, bidId, "DOSSIER")
+                .orElseThrow(BidFileLogic::notFound);
     }
 
     public void delete(Bid bid, UUID id) {
@@ -78,7 +109,7 @@ public class BidFileLogic {
     }
 
     private BidFile newFile(Bid bid, String name) {
-        if (fileRepo.countByCompanyIdAndBidId(bid.getCompanyId(), bid.getId()) >= MAX_FILES) {
+        if (fileRepo.countByCompanyIdAndBidIdAndPurpose(bid.getCompanyId(), bid.getId(), "DOSSIER") >= MAX_FILES) {
             throw new ApiException(HttpStatus.CONFLICT, "file_limit",
                     "Mỗi hồ sơ có tối đa 50 file. Xóa bớt file cũ rồi tải lại.");
         }

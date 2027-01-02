@@ -26,7 +26,9 @@ public record TaskResponse(
         Instant sentAt,
         boolean canApprove,
         boolean canWork,
+        boolean outdated,
         List<Message> messages) {
 
-    public record Message(UUID id, String authorName, String kind, String body, Instant createdAt) {}
+    public record Message(
+            UUID id, String authorName, String kind, String body, UUID fileId, Instant createdAt) {}
 }

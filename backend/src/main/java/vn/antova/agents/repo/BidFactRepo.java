@@ -11,4 +11,7 @@ import vn.antova.common.persistence.BaseRepo;
 public interface BidFactRepo extends BaseRepo<BidFact, UUID> {
 
     List<BidFact> findByCompanyIdAndBidId(UUID companyId, UUID bidId);
+
+    /** Dòng đầu bảng của mọi gói. */
+    List<BidFact> findByCompanyIdAndKindIsNull(UUID companyId);
 }

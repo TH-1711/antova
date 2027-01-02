@@ -42,7 +42,8 @@ public enum TaskStatus {
             case NEEDS_ANSWER, FAILED -> Set.of(QUEUED, REVIEW);
             case BLOCKED -> Set.of(QUEUED, REVIEW);
             case REVIEW -> Set.of(DONE, QUEUED, BLOCKED, REVIEW);
-            case DONE, OBSOLETE -> Set.of();
+            case DONE -> Set.of(QUEUED);
+            case OBSOLETE -> Set.of();
         };
     }
 }

@@ -69,6 +69,10 @@ public class BidFact {
         return new FactValue(capabilityId, kind, name, detail, amount, expiresOn);
     }
 
+    public UUID getBidId() {
+        return bidId;
+    }
+
     public UUID getId() {
         return id;
     }

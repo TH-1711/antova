@@ -47,6 +47,8 @@ export function TaskDecision({ task, onChanged }: Props) {
       onChanged();
     });
   const rerunnable = STUCK.includes(task.status) && (task.canWork || task.canApprove);
+  const redoable =
+    (task.status === 'REVIEW' && (task.canWork || task.canApprove)) || (task.status === 'DONE' && task.canApprove);
   const closable = task.canApprove && task.status !== 'DONE' && task.status !== 'OBSOLETE';
 
   return (
@@ -58,6 +60,17 @@ export function TaskDecision({ task, onChanged }: Props) {
           <Button variant="primary" busy={pending} onClick={() => send(() => taskApi.dispatch(task.id))}>
             Duyệt gửi
           </Button>
+        )}
+        {redoable && (
+          <ConfirmButton
+            label={`Chạy lại agent cho task ${task.title}`}
+            question="Chạy lại tốn một lượt AI. Bản đã duyệt vẫn nằm trong hồ sơ tới khi bản mới được duyệt."
+            busy={pending}
+            busyLabel="Đang gửi…"
+            onConfirm={() => send(() => taskApi.rerun(task.id))}
+          >
+            Chạy lại agent
+          </ConfirmButton>
         )}
         {rerunnable && (
           <Button disabled={pending} onClick={() => send(() => taskApi.rerun(task.id))}>

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.antova.agents.dto.TaskPlanRequest;
+import vn.antova.agents.dto.TaskRunResponse;
 import vn.antova.agents.dto.TaskRequest;
 import vn.antova.agents.dto.TaskResponse;
 import vn.antova.agents.dto.TaskReviewRequest;
@@ -91,6 +92,11 @@ public class TaskController {
     @PostMapping("/{id}/runs")
     public DataResponse<TaskResponse> rerun(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return new DataResponse<>(workflowService.rerun(CurrentUser.from(jwt), id));
+    }
+
+    @GetMapping("/{id}/runs")
+    public DataResponse<List<TaskRunResponse>> runs(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return new DataResponse<>(taskService.runs(CurrentUser.from(jwt), id));
     }
 
     @PostMapping("/{id}/cancellations")

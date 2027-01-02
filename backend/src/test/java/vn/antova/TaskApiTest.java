@@ -146,7 +146,10 @@ class TaskApiTest extends RoleTestSupport {
         send(legal, task, "runs", "").andExpect(status().isOk());
 
         waitFor(admin, task, "REVIEW");
-        send(legal, task, "runs", "").andExpect(status().isConflict());
+        // Đang chờ duyệt vẫn chạy lại được, bản trước còn trong lịch sử.
+        send(legal, task, "runs", "").andExpect(status().isOk());
+        waitFor(admin, task, "REVIEW");
+        fetch(TASKS + "/" + task + "/runs", admin).andExpect(jsonPath("$.data.length()").value(2));
     }
 
     @Test

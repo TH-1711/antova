@@ -1,4 +1,4 @@
-import { requestData } from '@/lib/api';
+import { requestBlob, requestData } from '@/lib/api';
 
 export type TaskStatus =
   | 'PROPOSED'
@@ -30,7 +30,23 @@ export type WorkPackage = {
   notes: string[];
 };
 
-export type TaskMessage = { id: string; authorName: string; kind: string; body: string; createdAt: string };
+export type TaskMessage = {
+  id: string;
+  authorName: string;
+  kind: string;
+  body: string;
+  fileId: string | null;
+  createdAt: string;
+};
+
+export type TaskRun = {
+  seq: number;
+  byAi: boolean;
+  author: string;
+  factsVersion: number;
+  result: string;
+  createdAt: string;
+};
 
 export type Task = {
   id: string;
@@ -51,6 +67,8 @@ export type Task = {
   createdAt: string;
   canApprove: boolean;
   canWork: boolean;
+  /** Lần chạy gần nhất dùng bảng số liệu cũ. */
+  outdated: boolean;
   /** Chỉ có khi xem một task. */
   messages: TaskMessage[];
 };
@@ -82,4 +100,8 @@ export const taskApi = {
   submit: (id: string, content: string) => post(path(id, '/results'), { content }),
   cancel: (id: string) => post(path(id, '/cancellations')),
   rerun: (id: string) => post(path(id, '/runs')),
+  runs: (id: string, signal: AbortSignal) => requestData<TaskRun[]>(path(id, '/runs'), { signal }),
+  /** Form có "content" và "file". */
+  answer: (id: string, form: FormData) => post(path(id, '/answers'), form),
+  file: (id: string, fileId: string) => requestBlob(path(id, `/files/${encodeURIComponent(fileId)}`)),
 };

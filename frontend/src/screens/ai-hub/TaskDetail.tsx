@@ -7,6 +7,7 @@ import { Tag } from '@/components/Tag';
 import { formatDate } from '@/lib/format';
 import { TASK_STATES, taskApi, type Task } from '@/lib/tasks';
 import { useQuery } from '@/lib/useQuery';
+import { RunHistory } from './RunHistory';
 import { TaskDecision } from './TaskDecision';
 import { TaskResult } from './TaskResult';
 import { TaskThread } from './TaskThread';
@@ -33,10 +34,12 @@ function Body({ task, nameOf, onChanged }: { task: Task } & Pick<Props, 'nameOf'
         <p className="text-muted">{meta.join(' · ')}</p>
         <p className="whitespace-pre-wrap wrap-break-word">{task.detail}</p>
         <AiModeTag mode={task.aiMode} />
+        {task.outdated && <Tag tone="warning">Cần xem lại: số liệu chung đã đổi</Tag>}
         {task.status === 'FAILED' && task.failureReason && <Alert>{task.failureReason}</Alert>}
         {task.workPackage && <WorkPackageView pack={task.workPackage} />}
         <TaskResult task={task} onChanged={onChanged} />
         <TaskDecision task={task} onChanged={onChanged} />
+        <RunHistory key={`${task.id}:${task.status}`} taskId={task.id} />
         <TaskThread task={task} onChanged={onChanged} />
       </div>
     </Panel>

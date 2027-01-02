@@ -27,6 +27,8 @@ public class TaskMessage {
 
     private String body;
     private Instant createdAt;
+    private UUID fileId;
+    private String fileText;
 
     protected TaskMessage() {}
 
@@ -37,6 +39,20 @@ public class TaskMessage {
         this.kind = kind;
         this.body = body;
         this.createdAt = Instant.now();
+    }
+
+    /** Chữ đọc từ file, gửi AI cùng câu trả lời. */
+    public void attach(UUID fileId, String fileText) {
+        this.fileId = fileId;
+        this.fileText = fileText;
+    }
+
+    public UUID getFileId() {
+        return fileId;
+    }
+
+    public String getFileText() {
+        return fileText;
     }
 
     public UUID getId() {

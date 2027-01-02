@@ -16,6 +16,9 @@ import vn.antova.agents.logic.BidFactLogic;
 import vn.antova.agents.logic.HubLogic;
 import vn.antova.agents.logic.TaskLogic;
 import vn.antova.agents.logic.TaskPolicyLogic;
+import vn.antova.agents.logic.TaskRunLogic;
+import vn.antova.forecast.service.DossierLockService;
+import vn.antova.agents.dto.Attachment;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.ApiException;
 
@@ -31,10 +34,12 @@ public class TaskWorkflowService {
     private final TaskDossierService dossierService;
     private final HubLogic hubLogic;
     private final BidFactLogic factLogic;
+    private final TaskRunLogic runLogic;
+    private final DossierLockService lockService;
 
     public TaskWorkflowService(TaskService taskService, TaskLogic taskLogic, TaskPolicyLogic policy,
             ApplicationEventPublisher events, TaskDossierService dossierService,
-            HubLogic hubLogic, BidFactLogic factLogic) {
+            HubLogic hubLogic, BidFactLogic factLogic, TaskRunLogic runLogic, DossierLockService lockService) {
         this.taskService = taskService;
         this.taskLogic = taskLogic;
         this.policy = policy;
@@ -42,6 +47,8 @@ public class TaskWorkflowService {
         this.dossierService = dossierService;
         this.hubLogic = hubLogic;
         this.factLogic = factLogic;
+        this.runLogic = runLogic;
+        this.lockService = lockService;
     }
 
     public TaskResponse dispatch(CurrentUser current, UUID id) {
@@ -71,6 +78,7 @@ public class TaskWorkflowService {
         switch (request.decision()) {
             case "APPROVE" -> {
                 taskLogic.move(task, TaskStatus.DONE);
+                task.setReapprovalPending(false);
                 taskLogic.addMessage(task, actor.name(), MessageKind.SYSTEM, "Đã duyệt kết quả.");
                 dossierService.collect(current, task);
             }
@@ -90,12 +98,19 @@ public class TaskWorkflowService {
 
     /** Đang chờ trả lời mà phòng nhận nhắn thì đó là câu trả lời, task chạy tiếp. */
     public TaskResponse message(CurrentUser current, UUID id, String content) {
+        return message(current, id, content, null);
+    }
+
+    TaskResponse message(CurrentUser current, UUID id, String content, Attachment file) {
         var actor = taskService.actor(current);
         var task = taskService.visible(current, id, actor);
         policy.require(policy.canWork(task, actor) || policy.canApprove(task, actor));
         var answering = task.getStatus() == TaskStatus.NEEDS_ANSWER && policy.canWork(task, actor);
-        taskLogic.addMessage(task, actor.name(), answering ? MessageKind.ANSWER : MessageKind.COMMENT,
-                content.strip());
+        var added = taskLogic.addMessage(task, actor.name(),
+                answering ? MessageKind.ANSWER : MessageKind.COMMENT, content.strip());
+        if (file != null) {
+            added.attach(file.fileId(), file.text());
+        }
         if (answering) {
             queue(current, task);
         }
@@ -112,6 +127,7 @@ public class TaskWorkflowService {
         }
         taskLogic.move(task, TaskStatus.REVIEW);
         task.record(content.strip(), task.getAiMode());
+        runLogic.submitted(task, actor.name(), content.strip());
         taskLogic.addMessage(task, actor.name(), MessageKind.SYSTEM, "Đã nộp kết quả chờ duyệt.");
         return taskService.get(current, id);
     }
@@ -122,21 +138,31 @@ public class TaskWorkflowService {
         var task = taskService.visible(current, id, actor);
         policy.require(policy.canApprove(task, actor));
         taskLogic.move(task, TaskStatus.OBSOLETE);
+        task.setReapprovalPending(false);
         taskLogic.addMessage(task, actor.name(), MessageKind.SYSTEM, "Đã bỏ task.");
         return taskService.get(current, id);
     }
 
-    /** Chạy lại task bị lỗi, bị kẹt, hoặc còn chờ chạy vì backend tắt giữa chừng. */
+    /**
+     * Chạy lại task bị lỗi, bị kẹt, còn chờ chạy vì backend tắt giữa chừng, hoặc người dùng muốn có bản mới.
+     * Bài đã duyệt thì chỉ người duyệt chạy lại được.
+     */
     public TaskResponse rerun(CurrentUser current, UUID id) {
         var actor = taskService.actor(current);
         var task = taskService.visible(current, id, actor);
         policy.require(policy.canWork(task, actor) || policy.canApprove(task, actor));
-        if (task.getStatus() == TaskStatus.QUEUED) {
+        lockService.requireUnlocked(current, task.getBrief().bidId());
+        var status = task.getStatus();
+        if (status == TaskStatus.QUEUED) {
             events.publishEvent(new TaskQueued(current, task.getId()));
-        } else if (task.getStatus() == TaskStatus.FAILED || task.getStatus() == TaskStatus.BLOCKED) {
+        } else if (status == TaskStatus.FAILED || status == TaskStatus.BLOCKED || status == TaskStatus.REVIEW) {
             queue(current, task);
+        } else if (status == TaskStatus.DONE) {
+            policy.require(policy.canApprove(task, actor));
+            queue(current, task);
+            task.setReapprovalPending(true);
         } else {
-            throw new ApiException(HttpStatus.CONFLICT, "wrong_state", "Task này không cần chạy lại.");
+            throw new ApiException(HttpStatus.CONFLICT, "wrong_state", "Task này không chạy lại được.");
         }
         return taskService.get(current, id);
     }

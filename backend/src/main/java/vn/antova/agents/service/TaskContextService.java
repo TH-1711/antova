@@ -55,7 +55,9 @@ public class TaskContextService {
         var messages = taskLogic.messages(task);
         var note = messages.stream().filter(m -> m.getKind() == MessageKind.RETURN)
                 .reduce((first, second) -> second).map(m -> m.getBody()).orElse(null);
-        var answers = messages.stream().filter(m -> m.getKind() == MessageKind.ANSWER).map(m -> m.getBody()).toList();
+        var answers = messages.stream().filter(m -> m.getKind() == MessageKind.ANSWER)
+                .map(m -> m.getFileText() == null ? m.getBody() : m.getBody() + "\n" + m.getFileText())
+                .toList();
         var previous = task.getResult() == null ? null : new WorkPackageInput.Previous(task.getResult(), note);
         var closing = full.tender().closingAt();
         return new WorkPackageInput(

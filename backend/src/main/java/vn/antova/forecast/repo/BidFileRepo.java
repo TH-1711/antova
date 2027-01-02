@@ -15,18 +15,19 @@ import vn.antova.forecast.entity.BidFile;
 @Transactional(propagation = Propagation.MANDATORY)
 public interface BidFileRepo extends BaseRepo<BidFile, UUID> {
 
-    Optional<BidFile> findByIdAndCompanyIdAndBidId(UUID id, UUID companyId, UUID bidId);
+    Optional<BidFile> findByIdAndCompanyIdAndBidIdAndPurpose(UUID id, UUID companyId, UUID bidId, String purpose);
 
-    Optional<BidFile> findByCompanyIdAndBidIdAndFileName(UUID companyId, UUID bidId, String fileName);
+    Optional<BidFile> findByCompanyIdAndBidIdAndPurposeAndFileName(
+            UUID companyId, UUID bidId, String purpose, String fileName);
 
-    long countByCompanyIdAndBidId(UUID companyId, UUID bidId);
+    long countByCompanyIdAndBidIdAndPurpose(UUID companyId, UUID bidId, String purpose);
 
     /** Không lấy cột content. Số dòng đã bị chặn bởi BidFileLogic.MAX_FILES. */
     @Query("""
             select new vn.antova.forecast.dto.BidFileResponse(
                 f.id, f.fileName, f.contentType, f.sizeBytes, f.uploadedAt)
             from BidFile f
-            where f.companyId = :companyId and f.bidId = :bidId
+            where f.companyId = :companyId and f.bidId = :bidId and f.purpose = 'DOSSIER'
             order by f.fileName, f.id
             """)
     List<BidFileResponse> listInfo(UUID companyId, UUID bidId);
@@ -35,13 +36,13 @@ public interface BidFileRepo extends BaseRepo<BidFile, UUID> {
     @Query("""
             select new vn.antova.forecast.dto.BidFileHash(f.id, f.fileName, f.sha256)
             from BidFile f
-            where f.companyId = :companyId and f.bidId = :bidId
+            where f.companyId = :companyId and f.bidId = :bidId and f.purpose = 'DOSSIER'
             order by f.fileName, f.id
             """)
     List<BidFileHash> listHashes(UUID companyId, UUID bidId);
 
     /** Xóa thẳng, không nạp nội dung file lên trước. Trả số dòng đã xóa. */
     @Modifying
-    @Query("delete from BidFile f where f.id = :id and f.companyId = :companyId and f.bidId = :bidId")
+    @Query("delete from BidFile f where f.id = :id and f.companyId = :companyId and f.bidId = :bidId and f.purpose = 'DOSSIER'")
     int deleteOwned(UUID id, UUID companyId, UUID bidId);
 }

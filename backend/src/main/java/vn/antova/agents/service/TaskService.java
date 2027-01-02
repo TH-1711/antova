@@ -19,6 +19,8 @@ import vn.antova.agents.logic.AgentLogic;
 import vn.antova.agents.logic.HubLogic;
 import vn.antova.agents.logic.TaskLogic;
 import vn.antova.agents.logic.TaskPolicyLogic;
+import vn.antova.agents.logic.TaskRunLogic;
+import vn.antova.agents.dto.TaskRunResponse;
 import vn.antova.common.security.CurrentUser;
 import vn.antova.common.web.ApiException;
 import vn.antova.company.service.DepartmentService;
@@ -37,10 +39,11 @@ public class TaskService {
     private final DepartmentService departmentService;
     private final BidService bidService;
     private final JsonMapper json;
+    private final TaskRunLogic runLogic;
 
     public TaskService(TaskLogic taskLogic, TaskPolicyLogic policy, AgentLogic agentLogic,
             HubLogic hubLogic, MemberService memberService, DepartmentService departmentService, BidService bidService,
-            JsonMapper json) {
+            JsonMapper json, TaskRunLogic runLogic) {
         this.taskLogic = taskLogic;
         this.policy = policy;
         this.agentLogic = agentLogic;
@@ -49,15 +52,17 @@ public class TaskService {
         this.departmentService = departmentService;
         this.bidService = bidService;
         this.json = json;
+        this.runLogic = runLogic;
     }
 
     @Transactional(readOnly = true)
     public List<TaskResponse> list(CurrentUser current, UUID bidId) {
         var actor = actor(current);
+        var outdated = runLogic.outdated(current.companyId());
         return taskLogic.list(current.companyId()).stream()
                 .filter(task -> bidId == null || task.getBrief().bidId().equals(bidId))
                 .filter(task -> policy.canView(task, actor))
-                .map(task -> toResponse(task, actor, List.of()))
+                .map(task -> toResponse(task, actor, List.of(), outdated.contains(task.getId())))
                 .toList();
     }
 
@@ -67,9 +72,10 @@ public class TaskService {
         var task = visible(current, id, actor);
         var messages = taskLogic.messages(task).stream()
                 .map(m -> new TaskResponse.Message(
-                        m.getId(), m.getAuthorName(), m.getKind().name(), m.getBody(), m.getCreatedAt()))
+                        m.getId(), m.getAuthorName(), m.getKind().name(), m.getBody(), m.getFileId(),
+                        m.getCreatedAt()))
                 .toList();
-        return toResponse(task, actor, messages);
+        return toResponse(task, actor, messages, runLogic.outdated(current.companyId()).contains(id));
     }
 
     /** Bid Manager giao từ chính mình, hoặc thay phòng của task cha. Người khác giao từ phòng mình. */
@@ -82,7 +88,7 @@ public class TaskService {
                 request.parentId(), request.title().strip(), request.detail().strip(), request.actionCode(),
                 request.deadline());
         var task = taskLogic.propose(current.companyId(), current.userId(), brief);
-        return toResponse(task, actor, List.of());
+        return toResponse(task, actor, List.of(), false);
     }
 
     private UUID assigner(CurrentUser current, TaskActor actor, TaskRequest request) {
@@ -143,12 +149,24 @@ public class TaskService {
         return task.getPackageJson() == null ? null : json.readTree(task.getPackageJson());
     }
 
-    private TaskResponse toResponse(Task task, TaskActor actor, List<TaskResponse.Message> messages) {
+    @Transactional(readOnly = true)
+    public List<TaskRunResponse> runs(CurrentUser current, UUID id) {
+        var task = visible(current, id, actor(current));
+        return runLogic.runs(task).stream()
+                .filter(run -> run.getResult() != null)
+                .map(run -> new TaskRunResponse(run.getSeq(), run.isByAi(), run.getAuthor(), run.getFactsVersion(),
+                        run.getResult(), run.getAiMode(), run.getCreatedAt()))
+                .toList();
+    }
+
+    private TaskResponse toResponse(
+            Task task, TaskActor actor, List<TaskResponse.Message> messages, boolean outdated) {
         var brief = task.getBrief();
         return new TaskResponse(task.getId(), brief.bidId(), brief.departmentId(), brief.assignerDepartmentId(),
                 brief.parentId(), brief.title(), brief.detail(), brief.actionCode(), brief.deadline(),
                 task.getStatus().name(), task.getResult(), workPackage(task), task.getAiMode(), task.getFailureReason(),
                 task.getCreatedAt(), task.getUpdatedAt(), task.getSentAt(),
-                policy.canApprove(task, actor), policy.canWork(task, actor), messages);
+                policy.canApprove(task, actor), policy.canWork(task, actor),
+                outdated, messages);
     }
 }

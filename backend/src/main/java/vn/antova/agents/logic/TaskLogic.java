@@ -98,8 +98,8 @@ public class TaskLogic {
         task.moveTo(next);
     }
 
-    public void addMessage(Task task, String author, MessageKind kind, String body) {
-        messageRepo.save(new TaskMessage(task, author, kind, body));
+    public TaskMessage addMessage(Task task, String author, MessageKind kind, String body) {
+        return messageRepo.save(new TaskMessage(task, author, kind, body));
     }
 
     public List<TaskMessage> messages(Task task) {

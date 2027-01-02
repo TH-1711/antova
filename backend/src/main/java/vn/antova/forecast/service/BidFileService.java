@@ -47,6 +47,17 @@ public class BidFileService {
         return new BidFileContent(file.getFileName(), file.getContentType(), file.getContent());
     }
 
+    public BidFileResponse attach(CurrentUser user, UUID bidId, String fileName, byte[] content) {
+        var bid = bidLogic.lock(user.companyId(), bidId);
+        return toResponse(fileLogic.attach(bid, user.userId(), fileName, content));
+    }
+
+    @Transactional(readOnly = true)
+    public BidFileContent attachment(CurrentUser user, UUID bidId, UUID id) {
+        var file = fileLogic.attachment(user.companyId(), bidId, id);
+        return new BidFileContent(file.getFileName(), file.getContentType(), file.getContent());
+    }
+
     public void delete(CurrentUser user, UUID bidId, UUID id) {
         fileLogic.delete(bidLogic.lock(user.companyId(), bidId), id);
     }

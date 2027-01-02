@@ -3,7 +3,12 @@ package vn.antova.agents.service;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.event.EventListener;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import vn.antova.agents.logic.TaskRunLogic;
+import vn.antova.aihub.dto.LockRequested;
+import vn.antova.common.web.ApiException;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 import vn.antova.agents.dto.WorkPackage;
@@ -34,15 +39,17 @@ public class TaskRunService {
     private final DepartmentService departmentService;
     private final TaskContextService contextService;
     private final JsonMapper json;
+    private final TaskRunLogic runLogic;
 
     public TaskRunService(TaskLogic taskLogic, AgentLogic agentLogic, HubLogic hubLogic, DepartmentService departmentService,
-            TaskContextService contextService, JsonMapper json) {
+            TaskContextService contextService, JsonMapper json, TaskRunLogic runLogic) {
         this.taskLogic = taskLogic;
         this.agentLogic = agentLogic;
         this.hubLogic = hubLogic;
         this.departmentService = departmentService;
         this.contextService = contextService;
         this.json = json;
+        this.runLogic = runLogic;
     }
 
     /** Trống khi task không còn chờ chạy, hoặc agent của phòng đang tắt và phòng tự làm. */
@@ -55,6 +62,7 @@ public class TaskRunService {
             return Optional.empty();
         }
         taskLogic.move(task, TaskStatus.RUNNING);
+        runLogic.start(task, agent.name(), json.writeValueAsString(agent));
         return Optional.of(contextService.build(user, task, agent, reachable(task, departments, team)));
     }
 
@@ -66,6 +74,7 @@ public class TaskRunService {
         }
         task.record(content, aiMode);
         task.attach(json.writeValueAsString(pack));
+        runLogic.finish(task, content, aiMode);
         var departments = departmentService.list(user);
         var team = hubLogic.team(user.companyId(), task.getBrief().bidId());
         var name = agent(user, task, departments, team).name();
@@ -82,6 +91,17 @@ public class TaskRunService {
         var message = reason == null ? "AI chưa làm được task này. Bấm chạy lại." : reason;
         task.failed(message.substring(0, Math.min(message.length(), MAX_REASON)));
         taskLogic.move(task, TaskStatus.FAILED);
+    }
+
+    /** Khóa hồ sơ hỏi trước: còn bài chạy lại chưa được duyệt thì chưa khóa. */
+    @EventListener
+    public void onLock(LockRequested event) {
+        var pending = taskLogic.list(event.user().companyId()).stream()
+                .anyMatch(t -> t.getBrief().bidId().equals(event.bidId()) && t.isReapprovalPending());
+        if (pending) {
+            throw new ApiException(HttpStatus.CONFLICT, "rerun_pending",
+                    "Còn task chạy lại chưa được duyệt. Duyệt hoặc bỏ task đó rồi mới khóa.");
+        }
     }
 
     /** Gói có Hub thì lấy cấu hình của gói, kể cả phòng vừa ra khỏi đội để còn tên agent. */
